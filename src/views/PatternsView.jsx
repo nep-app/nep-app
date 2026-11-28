@@ -10,7 +10,7 @@ import { safeToISODate, getTodayKey, subtractDays, getDateKeyFromItem, datesInRa
 import { getEmotionCategory, EMOTION_CATEGORIES, EMOTION_EN, applyWordForm, emotionLabel } from '../constants/emotions';
 import HeatmapChart from '../components/HeatmapChart';
 import { PeriodBar, ViewTabs } from '../components/ui/PeriodBar';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ComposedChart, Line, Cell, ReferenceLine, ReferenceArea } from 'recharts';
 
 import { spearmanPermutation, rangePermutation, MIN_SHIFT, walkForwardSignals, WF_MIN_TRAIN, WF_MIN_TEST } from '../utils/stats';
 
@@ -964,168 +964,346 @@ export function PatternsView({
                                                                         days={90}
                                                     />
 
-                                                    {/* Evolução da Frequência */}
-                                                    {Object.keys(byDate).length > 0 && (
-                                                        <div className={'bg-gray-800 border-gray-700' + ' rounded-xl p-6 border'}>
-                                                            <div className="mb-4">
-                                                                <h3 className={'font-semibold ' + ('text-white')}>
-                                                                    {t('patterns.freq.title')}
-                                                                </h3>
-                                                                <p className={'text-xs mt-1 ' + ('text-gray-400')}>
-                                                                    {t('patterns.freq.desc')}
-                                                                </p>
-                                                            </div>
-                                                            {(() => {
-                                                                // Preparar dados ordenados por data
-                                                                const sortedDates = Object.keys(byDate).sort();
-                                                                const maxCount = Math.max(...Object.values(byDate));
+                                                    {/* Consumos e mg, dia a dia (antes: "Evolução da frequência", só com os
+                                                        consumos). Juntou-se aqui o mg por dia, para não haver dois gráficos dos
+                                                        consumos por dia lado a lado. Barras = consumos (eixo da esquerda), linha
+                                                        = mg (eixo da direita).
+                                                        mg — nunca inventado: só dailySummary.mg (registo à mão, ou pesagem
+                                                        medida a 100% em MetricsContext), > 0 como no resto dos Padrões.
+                                                        Dias PARCIAIS (mgPartialByDate: "≥ X mg", parte das doses sem medição)
+                                                        e o mg de HOJE (até agora) aparecem como círculo VAZIO, sem linha: são um
+                                                        mínimo, não o valor do dia — por isso não entram em nenhuma conta.
+                                                        Dias atípicos / "não registei" / sem registo nenhum: buraco no gráfico,
+                                                        fora das contas. As contas (mg por consumo, a pergunta "mais consumos,
+                                                        mais mg?") usam só DIAS COMPLETOS (periodDoneDays: sem hoje). */}
+                                                    {(() => {
+                                                        const summaryD = metrics?.dailySummary || {};
+                                                        const partialD = metrics?.mgPartialByDate || {};
+                                                        const unloggedD = metrics?.unloggedDates || new Set();
+                                                        const fmtDayShort = (d) => new Date(d + 'T12:00:00').toLocaleDateString(i18n.language, { day: '2-digit', month: 'short' }).replace(/\./g, '');
+                                                        const mgOf = (d) => { const v = summaryD[d]?.mg; return (v != null && Number.isFinite(v) && v > 0) ? v : null; };
+                                                        const partialOf = (d) => { const v = partialD[d]?.mg; return (v != null && Number.isFinite(v) && v > 0) ? v : null; };
+                                                        const fmtMg = (v) => fmtNum(v, 0);
+                                                        // Meta de mg da pessoa (reduzir ou manter): só ela dá linha/faixa no
+                                                        // gráfico. As bolinhas de mg ficam sempre na mesma cor (sem juízo).
+                                                        const mgGoal = activeGoal('reduce_quantity') || activeGoal('keep_quantity');
+                                                        const mgGoalTg = mgGoal ? parseFloat(mgGoal.target) : NaN;
+                                                        const mgGoalKeep = !!mgGoal && isKeepGoal(mgGoal.type) && Number.isFinite(mgGoalTg);
+                                                        const mgGoalTol = mgGoalKeep ? readTolerance(mgGoal.tolerance) : 0;
+                                                        const MG_COLOR = '#7dd3fc'; // sky-300: neutro, distinto do roxo das barras
+                                                        // Topo "redondo" do eixo dos mg (195 → 200), para os números do eixo serem legíveis.
+                                                        const niceCeil = (v) => { const step = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1)))) / 2; return Math.ceil(v / step) * step; };
+                                                        const GOAL_LINE = '#9ca3af';
 
-                                                                // Cor das barras (regra do elogio):
-                                                                // - Dia com meta de reduzir a frequência em vigor → verde se cumpre,
-                                                                //   amarelo se passa (como a semana no Início; nunca vermelho).
-                                                                // - Sem meta (ou dia antes de a meta existir) → só quantidade, num
-                                                                //   só roxo como o mapa de calor (limites 3/6/9). Antes ia de verde
-                                                                //   (1-3) a vermelho (10+) para toda a gente, com ou sem meta.
-                                                                // A altura da barra mostra sempre a quantidade.
-                                                                const BAR_SHADES = ['#7c3aed40', '#7c3aed70', '#7c3aeda0', '#7c3aed'];
-                                                                const GOAL_OK = '#10b981';   // emerald-500
-                                                                const GOAL_OVER = '#eab308'; // yellow-500
-                                                                const GOAL_BELOW = '#6b7280'; // gray-500 — abaixo do intervalo (manter): só descrição
-                                                                // A meta que dá cor às barras: a de reduzir; sem ela, a de manter.
-                                                                const barGoal = freqGoal || keepFreqGoal;
-                                                                const barKeep = !freqGoal && !!keepFreqGoal;
-                                                                const dayTarget = (date) => {
-                                                                    if (!barGoal) return NaN;
-                                                                    return parseFloat(goalTargetForDay(barGoal, date));
-                                                                };
-                                                                const barColor = (count, date) => {
-                                                                    const tg = dayTarget(date);
-                                                                    if (Number.isFinite(tg) && barKeep) {
-                                                                        // Manter: acima = amarelo; dentro = verde (menos hoje, que
-                                                                        // vai a meio — não se "premeia" chegar ao intervalo);
-                                                                        // abaixo = cinzento (abaixo não é falhar).
-                                                                        const zone = keepGoalZone(count, tg, goalToleranceForDay(barGoal, date));
-                                                                        if (zone === 'above') return GOAL_OVER;
-                                                                        if (zone === 'below') return GOAL_BELOW;
-                                                                        if (zone === 'in' && date !== getTodayKey()) return GOAL_OK;
-                                                                    } else if (Number.isFinite(tg)) return meetsGoal('reduce_frequency', count, tg) ? GOAL_OK : GOAL_OVER;
-                                                                    if (count >= 10) return BAR_SHADES[3];
-                                                                    if (count > 6) return BAR_SHADES[2];
-                                                                    if (count > 3) return BAR_SHADES[1];
-                                                                    return BAR_SHADES[0];
-                                                                };
-                                                                // Hoje: mesma cor da quantidade, com contorno claro.
-                                                                const TODAY_RING = '0 0 0 1.5px #c4b5fd';
+                                                        // ===== Período "Hoje": só o resumo (um dia não faz gráfico) =====
+                                                        if (patternsPeriod === 'hoje') {
+                                                            const d = dateRange.start ? safeToISODate(dateRange.start) : todayKeyP;
+                                                            const isT = d === todayKeyP;
+                                                            const out = excludedDates.has(d);
+                                                            const c = rollup[d]?.count || 0;
+                                                            const mg = mgOf(d), part = mg == null ? partialOf(d) : null;
+                                                            const mgTxt = mg != null
+                                                                ? (isT ? t('patterns.mgDay.mgSoFar', '{{mg}} mg até agora', { mg: fmtMg(mg) }) : `${fmtMg(mg)} mg`)
+                                                                : part != null
+                                                                    ? t('patterns.mgDay.mgPartial', '≥ {{mg}} mg (parte das doses sem medição)', { mg: fmtMg(part) })
+                                                                    : t('patterns.mgDay.noMg', 'sem mg medido');
+                                                            return (
+                                                                <div className="bg-gray-800 border-gray-700 rounded-xl p-6 border">
+                                                                    <h3 className="font-semibold text-white">{t('patterns.mgDay.title', '📈 Consumos e mg, dia a dia')}</h3>
+                                                                    {out ? (
+                                                                        <p className="text-sm text-gray-400 mt-2">{t('patterns.mgDay.dayOut', 'Este dia está marcado como atípico ou "não registei" e fica de fora.')}</p>
+                                                                    ) : (
+                                                                        <>
+                                                                            <div className="text-xs text-gray-400 mt-2">{isT ? t('patterns.mgDay.todaySoFarHead', 'Hoje, até agora') : fmtDayShort(d)}</div>
+                                                                            <div className="text-white mt-1">
+                                                                                <span className="text-2xl font-bold font-mono-theme">{c}</span> <span className="text-sm text-gray-300">{t('patterns.mgDay.consumptions', 'consumos')}</span>
+                                                                                <span className="text-gray-500"> · </span>
+                                                                                <span className="text-sm text-gray-200 font-mono-theme">{mgTxt}</span>
+                                                                            </div>
+                                                                            {isT && <p className="text-xs text-gray-500 mt-2">{t('patterns.mgDay.todayHalf', 'Hoje ainda vai a meio. O gráfico dia a dia, o mg por consumo e a relação entre consumos e mg usam dias completos — vê em Semana, Mês ou Tudo.')}</p>}
+                                                                        </>
+                                                                    )}
+                                                                </div>
+                                                            );
+                                                        }
 
-                                                                // Determinar quantos dias mostrar baseado no período
-                                                                let daysToShow = sortedDates.length;
-                                                                if (patternsPeriod === 'hoje') daysToShow = Math.min(7, sortedDates.length);
-                                                                else if (patternsPeriod === 'semana') daysToShow = Math.min(14, sortedDates.length);
-                                                                else if (patternsPeriod === 'mes') daysToShow = Math.min(30, sortedDates.length);
-                                                                else daysToShow = Math.min(60, sortedDates.length);
+                                                        // ===== Dias do eixo: do início do período (ou do 1.º registo) até hoje =====
+                                                        const fromKeyM = [dateRange.start ? safeToISODate(dateRange.start) : null, firstRecordDay].filter(Boolean).sort().pop();
+                                                        const toKeyM = [dateRange.end ? safeToISODate(dateRange.end) : todayKeyP, todayKeyP].sort()[0];
+                                                        const axisDays = (fromKeyM && toKeyM) ? datesInRange(fromKeyM, toKeyM) : [];
+                                                        if (axisDays.length === 0) return null;
+                                                        // No gráfico, no máximo os últimos 60 dias (como antes); as contas
+                                                        // usam o período todo.
+                                                        const CHART_MAX = 60;
+                                                        const chartDays = axisDays.slice(-CHART_MAX);
 
-                                                                const recentDates = sortedDates.slice(-daysToShow);
+                                                        // Cor das barras (regra do elogio) — igual ao gráfico de antes:
+                                                        // - Dia com meta de reduzir a frequência em vigor → verde se cumpre,
+                                                        //   amarelo se passa (como a semana no Início; nunca vermelho).
+                                                        // - Sem meta (ou dia antes de a meta existir) → só quantidade, num
+                                                        //   só roxo como o mapa de calor (limites 3/6/9).
+                                                        const BAR_SHADES = ['#7c3aed40', '#7c3aed70', '#7c3aeda0', '#7c3aed'];
+                                                        const GOAL_OK = '#10b981';   // emerald-500
+                                                        const GOAL_OVER = '#eab308'; // yellow-500
+                                                        const GOAL_BELOW = '#6b7280'; // gray-500 — abaixo do intervalo (manter): só descrição
+                                                        const barGoal = freqGoal || keepFreqGoal;
+                                                        const barKeep = !freqGoal && !!keepFreqGoal;
+                                                        const dayTarget = (date) => {
+                                                            if (!barGoal) return NaN;
+                                                            return parseFloat(goalTargetForDay(barGoal, date));
+                                                        };
+                                                        const barColor = (count, date) => {
+                                                            const tg = dayTarget(date);
+                                                            if (Number.isFinite(tg) && barKeep) {
+                                                                // Manter: acima = amarelo; dentro = verde (menos hoje, que vai a
+                                                                // meio); abaixo = cinzento (abaixo não é falhar).
+                                                                const zone = keepGoalZone(count, tg, goalToleranceForDay(barGoal, date));
+                                                                if (zone === 'above') return GOAL_OVER;
+                                                                if (zone === 'below') return GOAL_BELOW;
+                                                                if (zone === 'in' && date !== getTodayKey()) return GOAL_OK;
+                                                            } else if (Number.isFinite(tg)) return meetsGoal('reduce_frequency', count, tg) ? GOAL_OK : GOAL_OVER;
+                                                            if (count >= 10) return BAR_SHADES[3];
+                                                            if (count > 6) return BAR_SHADES[2];
+                                                            if (count > 3) return BAR_SHADES[1];
+                                                            return BAR_SHADES[0];
+                                                        };
+                                                        const TODAY_STROKE = '#c4b5fd';
 
-                                                                return (
-                                                                    <div className="space-y-4">
-                                                                        {/* Gráfico de barras */}
-                                                                        <div className="flex items-end justify-between gap-1 h-48 relative overflow-hidden">
-                                                                            {recentDates.map((date, idx) => {
-                                                                                const count = byDate[date];
-                                                                                const heightPercent = maxCount > 0 ? (count / maxCount) * 100 : 0;
-                                                                                const heightPx = Math.max((heightPercent / 100) * 192, 8); // 192px = h-48, min 8px
-                                                                                const isToday = date === getTodayKey();
+                                                        const rows = chartDays.map(d => {
+                                                            const isToday = d === todayKeyP;
+                                                            const label = fmtDayShort(d);
+                                                            const out = excludedDates.has(d)
+                                                                ? (unloggedD.has(d) ? 'unlogged' : 'atypical')
+                                                                : (!isToday && !knownDays.has(d)) ? 'unknown' : null;
+                                                            if (out) return { d, label, out, count: null, mg: null, mgMin: null };
+                                                            const count = rollup[d]?.count || 0;
+                                                            const mg = mgOf(d);
+                                                            const part = mg == null ? partialOf(d) : null;
+                                                            return {
+                                                                d, label, isToday, count,
+                                                                // linha: só dias completos com medição fiável
+                                                                mg: isToday ? null : mg,
+                                                                // círculo vazio: mínimo (hoje até agora, ou dia parcial)
+                                                                mgMin: isToday ? (mg ?? part ?? null) : part,
+                                                                mgMinKind: isToday ? 'today' : part != null ? 'partial' : null,
+                                                            };
+                                                        });
+                                                        const anyMgShown = rows.some(r => r.mg != null || r.mgMin != null);
+                                                        const anyPartial = rows.some(r => r.mgMinKind === 'partial');
+                                                        const anyTodayMg = rows.some(r => r.mgMinKind === 'today' && r.mgMin != null);
+                                                        const hasToday = rows.some(r => r.isToday);
 
-                                                                                return (
-                                                                                    <div key={date} className="flex-1 flex flex-col items-center gap-1 group relative" style={{ minWidth: '2px' }}>
-                                                                                        {/* Tooltip */}
-                                                                                        <div className={'absolute bottom-full mb-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 whitespace-nowrap px-2 py-1 rounded text-xs ' + 'bg-gray-700 text-gray-200'}>
-                                                                                            {new Date(date + 'T12:00:00').toLocaleDateString(i18n.language, { day: '2-digit', month: 'short' })}: {count}x
-                                                                                        </div>
+                                                        // ===== Contas: só dias completos (sem hoje), com mg medido =====
+                                                        const measured = periodDoneDays
+                                                            .filter(d => mgOf(d) != null)
+                                                            .map(d => ({ d, c: rollup[d]?.count || 0, mg: mgOf(d) }));
+                                                        // mg por consumo: total de mg ÷ total de consumos nesses dias (os dias
+                                                        // com mais consumos pesam mais — é o mg "típico" de um consumo). Dias
+                                                        // medidos com 0 consumos não entram aqui (não há divisão).
+                                                        const MIN_PER_CONS = 3;
+                                                        const perCons = measured.filter(r => r.c > 0);
+                                                        const perConsAvg = perCons.length >= MIN_PER_CONS
+                                                            ? perCons.reduce((s, r) => s + r.mg, 0) / perCons.reduce((s, r) => s + r.c, 0)
+                                                            : null;
+                                                        // Sobe ou desce? Dia (posição no calendário) × mg/consumo desse dia,
+                                                        // por deslocamento (spearmanPermutation), como a Tendência. Só se diz
+                                                        // "a subir"/"a descer" se se distinguir do acaso.
+                                                        const minTrendN = 2 * MIN_SHIFT + 1;
+                                                        let perConsTrend = null;
+                                                        if (perConsAvg != null) {
+                                                            if (perCons.length < minTrendN) perConsTrend = { status: 'few', n: perCons.length, min: minTrendN };
+                                                            else {
+                                                                const t0 = new Date(perCons[0].d + 'T12:00:00').getTime();
+                                                                const xs = perCons.map(r => Math.round((new Date(r.d + 'T12:00:00').getTime() - t0) / 86400000));
+                                                                const ys = perCons.map(r => r.mg / r.c);
+                                                                const test = spearmanPermutation(xs, ys);
+                                                                if (test.rho == null) perConsTrend = { status: 'flat', n: perCons.length };
+                                                                else {
+                                                                    const sig = Number(test.p.toFixed(3)) < 0.05;
+                                                                    perConsTrend = { status: 'tested', ...test, sig, dir: !sig ? 'chance' : test.rho > 0 ? 'up' : 'down' };
+                                                                }
+                                                            }
+                                                        }
+                                                        // "Nos dias com mais consumos, há mais mg?" — consumos/dia × mg/dia nos
+                                                        // dias medidos completos, por ordem de data. Mínimo MIN_CORRELATION_N.
+                                                        const MIN_CORR = analyticsService.MIN_CORRELATION_N || 20;
+                                                        let corr;
+                                                        if (measured.length < MIN_CORR) corr = { status: 'few', n: measured.length, min: MIN_CORR };
+                                                        else {
+                                                            const test = spearmanPermutation(measured.map(r => r.c), measured.map(r => r.mg));
+                                                            if (test.rho == null) corr = { status: 'flat', n: measured.length };
+                                                            else corr = { status: 'tested', ...test, sig: Number(test.p.toFixed(3)) < 0.05 };
+                                                        }
 
-                                                                                        {/* Barra */}
-                                                                                        <div
-                                                                                            className="w-full rounded-t transition-all duration-300"
-                                                                                            style={{ height: `${heightPx}px`, minHeight: '8px', background: barColor(count, date), boxShadow: isToday ? TODAY_RING : undefined }}
-                                                                                        />
-                                                                                    </div>
-                                                                                );
-                                                                            })}
-                                                                        </div>
+                                                        // Dica (toque/hover) de um dia.
+                                                        const DayTip = ({ active, payload }) => {
+                                                            if (!active || !payload || !payload.length) return null;
+                                                            const r = payload[0]?.payload;
+                                                            if (!r) return null;
+                                                            let lines;
+                                                            if (r.out) {
+                                                                lines = [r.out === 'unlogged' ? t('patterns.mgDay.tipUnlogged', 'marcado "não registei" — fica de fora')
+                                                                    : r.out === 'atypical' ? t('patterns.mgDay.tipAtypical', 'dia atípico — fica de fora')
+                                                                    : t('patterns.mgDay.tipUnknown', 'sem registos — não se sabe')];
+                                                            } else {
+                                                                lines = [
+                                                                    r.isToday ? t('patterns.mgDay.tipCountToday', '{{n}} consumos até agora', { n: r.count }) : t('patterns.mgDay.tipCount', '{{n}} consumos', { n: r.count }),
+                                                                    r.mg != null ? `${fmtMg(r.mg)} mg`
+                                                                        : r.mgMinKind === 'today' && r.mgMin != null ? t('patterns.mgDay.mgSoFar', '{{mg}} mg até agora', { mg: fmtMg(r.mgMin) })
+                                                                        : r.mgMinKind === 'partial' ? t('patterns.mgDay.tipPartial', '≥ {{mg}} mg (parcial)', { mg: fmtMg(r.mgMin) })
+                                                                        : t('patterns.mgDay.noMg', 'sem mg medido'),
+                                                                ];
+                                                            }
+                                                            return (
+                                                                <div className="bg-gray-800 border border-gray-600 rounded-md px-2 py-1 text-xs text-gray-200">
+                                                                    <div className="text-gray-400">{r.label}{r.isToday ? ` · ${t('home.today')}` : ''}</div>
+                                                                    {lines.map((l, i) => <div key={i} className="font-mono-theme">{l}</div>)}
+                                                                </div>
+                                                            );
+                                                        };
+                                                        // Círculo vazio (mínimo: hoje até agora, ou dia parcial).
+                                                        const HollowDot = (props) => {
+                                                            const { cx, cy, payload } = props;
+                                                            if (cx == null || cy == null || payload?.mgMin == null) return null;
+                                                            return <circle key={`m-${payload.d}`} cx={cx} cy={cy} r={3.5} fill="#1f2937" stroke={MG_COLOR} strokeWidth={1.5} strokeDasharray={payload.mgMinKind === 'today' ? '2 1.5' : undefined} />;
+                                                        };
 
-                                                                        {/* Eixo X - Datas */}
-                                                                        <div className="flex items-center justify-between gap-1 w-full">
-                                                                            {recentDates.filter((_, idx) => {
-                                                                                // Mostrar apenas algumas labels para não ficar congestionado
-                                                                                if (recentDates.length <= 7) return true;
-                                                                                if (recentDates.length <= 14) return idx % 2 === 0;
-                                                                                if (recentDates.length <= 30) return idx % 4 === 0 || idx === recentDates.length - 1;
-                                                                                return idx % 7 === 0 || idx === recentDates.length - 1;
-                                                                            }).map(date => (
-                                                                                <div key={date} className={'text-xs flex-1 text-center ' + ('text-gray-400')}>
-                                                                                    {new Date(date + 'T12:00:00').toLocaleDateString(i18n.language, { day: '2-digit', month: 'short' })}
-                                                                                </div>
-                                                                            ))}
-                                                                        </div>
+                                                        const pStr = (r) => fmtP(r);
+                                                        let perConsMain = null, perConsDetail = null;
+                                                        if (perConsAvg == null) {
+                                                            perConsMain = t('patterns.mgDay.perConsFew', 'Ainda há poucos dias com mg medido — há {{n}} dias completos com mg e consumos; são precisos {{min}}.', { n: perCons.length, min: MIN_PER_CONS });
+                                                        } else {
+                                                            const tot = { mg: fmtMg(perCons.reduce((s, r) => s + r.mg, 0)), c: perCons.reduce((s, r) => s + r.c, 0), n: perCons.length, avg: fmtNum(perConsAvg, 0) };
+                                                            perConsMain = t('patterns.mgDay.perConsAvg', '~{{avg}} mg por consumo, em {{n}} dias medidos ({{mg}} mg em {{c}} consumos).', tot);
+                                                            if (perConsTrend?.status === 'few') perConsDetail = t('patterns.mgDay.perConsTrendFew', 'Se está a subir ou a descer: ainda há poucos dias — há {{n}}, são precisos {{min}}.', perConsTrend);
+                                                            else if (perConsTrend?.status === 'flat') perConsDetail = t('patterns.mgDay.perConsTrendFlat', 'Igual em todos os dias medidos — não há subida nem descida.');
+                                                            else if (perConsTrend) {
+                                                                const v = { n: perConsTrend.n, rho: fmtNum(perConsTrend.rho, 2), p: pStr(perConsTrend) };
+                                                                perConsDetail = perConsTrend.dir === 'up'
+                                                                    ? t('patterns.mgDay.perConsUp', 'Ao longo do período, o mg por consumo anda a subir (ρ = {{rho}}, {{p}}, {{n}} dias).', v)
+                                                                    : perConsTrend.dir === 'down'
+                                                                        ? t('patterns.mgDay.perConsDown', 'Ao longo do período, o mg por consumo anda a descer (ρ = {{rho}}, {{p}}, {{n}} dias).', v)
+                                                                        : t('patterns.mgDay.perConsChance', 'Sem subida nem descida que se distinga do acaso (ρ = {{rho}}, {{p}}, {{n}} dias).', v);
+                                                            }
+                                                        }
+                                                        let corrMain, corrDetail = null;
+                                                        if (corr.status === 'few') corrMain = t('patterns.mgDay.corrFew', 'Ainda não se sabe: há {{n}} dias completos com mg medido; são precisos {{min}}.', corr);
+                                                        else if (corr.status === 'flat') corrMain = t('patterns.mgDay.corrFlat', 'Os consumos ou os mg são iguais em todos os dias medidos — não há nada a comparar ({{n}} dias).', corr);
+                                                        else {
+                                                            const v = { n: corr.n, rho: fmtNum(corr.rho, 2), p: pStr(corr) };
+                                                            corrMain = !corr.sig
+                                                                ? t('patterns.mgDay.corrChance', 'Não se distingue do acaso.')
+                                                                : corr.rho > 0
+                                                                    ? t('patterns.mgDay.corrPos', 'Sim: nos dias com mais consumos, tende a haver mais mg.')
+                                                                    : t('patterns.mgDay.corrNeg', 'Ao contrário: nos dias com mais consumos, tende a haver menos mg.');
+                                                            corrDetail = t('patterns.mgDay.corrDetail', '{{n}} dias completos com mg medido · ρ = {{rho}} · {{p}}. Andar junto não diz porquê.', v);
+                                                        }
 
-                                                                        {/* Legenda */}
-                                                                        <div className={'text-xs mt-2 pt-3 border-t flex items-center justify-center gap-4 flex-wrap ' + 'text-gray-400 border-gray-700'}>
-                                                                            {(() => {
-                                                                                const anyGoalDay = recentDates.some(d => Number.isFinite(dayTarget(d)));
-                                                                                const anyFreeDay = recentDates.some(d => !Number.isFinite(dayTarget(d)));
-                                                                                const tgNow = freqGoal ? parseFloat(freqGoal.target) : NaN;
-                                                                                const en = i18n.language === 'en';
-                                                                                const kNow = barKeep ? parseFloat(keepFreqGoal.target) : NaN;
-                                                                                const kTolNow = barKeep ? readTolerance(keepFreqGoal.tolerance) : 0;
-                                                                                return (
+                                                        return (
+                                                            <div className="bg-gray-800 border-gray-700 rounded-xl p-6 border">
+                                                                <div className="mb-3">
+                                                                    <h3 className="font-semibold text-white">{t('patterns.mgDay.title', '📈 Consumos e mg, dia a dia')}</h3>
+                                                                    <p className="text-xs mt-1 text-gray-400">
+                                                                        {t('patterns.mgDay.desc', 'Barras: consumos por dia (eixo da esquerda). Linha: mg por dia, só nos dias com medição fiável (eixo da direita).')}
+                                                                        {axisDays.length > CHART_MAX && ` ${t('patterns.mgDay.lastN', 'No gráfico: os últimos {{n}} dias.', { n: CHART_MAX })}`}
+                                                                    </p>
+                                                                </div>
+                                                                {/* Nomes dos eixos por cima (de lado, em pé, tapavam os números). */}
+                                                                <div className="flex justify-between text-[10px] font-mono-theme tracking-widest uppercase text-gray-500 mb-1">
+                                                                    <span>{t('patterns.mgDay.axisCons', 'consumos')}</span>
+                                                                    <span style={{ color: MG_COLOR }}>mg</span>
+                                                                </div>
+                                                                <div style={{ width: '100%', height: 220 }}>
+                                                                    <ResponsiveContainer>
+                                                                        <ComposedChart data={rows} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
+                                                                            <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
+                                                                            <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#9ca3af' }} interval="preserveStartEnd" minTickGap={18} tickLine={false} />
+                                                                            <YAxis yAxisId="c" allowDecimals={false} width={26} tick={{ fontSize: 10, fill: '#9ca3af' }} tickLine={false} axisLine={false} />
+                                                                            <YAxis yAxisId="mg" orientation="right" width={36} tick={{ fontSize: 10, fill: MG_COLOR }} tickLine={false} axisLine={false} allowDecimals={false}
+                                                                                domain={[0, (max) => niceCeil(Math.max(Number.isFinite(max) ? max : 0, mgGoalKeep ? mgGoalTg + mgGoalTol : (Number.isFinite(mgGoalTg) ? mgGoalTg : 0), 1))]} />
+                                                                            <Tooltip content={<DayTip />} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
+                                                                            {mgGoalKeep && (
+                                                                                <ReferenceArea yAxisId="mg" y1={Math.max(0, mgGoalTg - mgGoalTol)} y2={mgGoalTg + mgGoalTol} fill={GOAL_LINE} fillOpacity={0.12} stroke={GOAL_LINE} strokeOpacity={0.5} strokeDasharray="4 3" ifOverflow="extendDomain" />
+                                                                            )}
+                                                                            {mgGoal && !mgGoalKeep && Number.isFinite(mgGoalTg) && (
+                                                                                <ReferenceLine yAxisId="mg" y={mgGoalTg} stroke={GOAL_LINE} strokeDasharray="4 3" ifOverflow="extendDomain" />
+                                                                            )}
+                                                                            <Bar yAxisId="c" dataKey="count" radius={[3, 3, 0, 0]} isAnimationActive={false} maxBarSize={18}>
+                                                                                {rows.map(r => (
+                                                                                    <Cell key={r.d} fill={r.count == null ? 'transparent' : barColor(r.count, r.d)} stroke={r.isToday ? TODAY_STROKE : undefined} strokeWidth={r.isToday ? 1.5 : 0} strokeDasharray={r.isToday ? '3 2' : undefined} />
+                                                                                ))}
+                                                                            </Bar>
+                                                                            <Line yAxisId="mg" type="linear" dataKey="mg" stroke={MG_COLOR} strokeWidth={2} dot={{ r: 2.5, fill: MG_COLOR, stroke: MG_COLOR }} activeDot={{ r: 4 }} connectNulls={false} isAnimationActive={false} />
+                                                                            <Line yAxisId="mg" dataKey="mgMin" stroke="none" dot={<HollowDot />} activeDot={false} isAnimationActive={false} />
+                                                                        </ComposedChart>
+                                                                    </ResponsiveContainer>
+                                                                </div>
+
+                                                                {/* Legenda */}
+                                                                <div className="text-xs mt-2 pt-3 border-t flex items-center justify-center gap-x-4 gap-y-1.5 flex-wrap text-gray-400 border-gray-700">
+                                                                    {(() => {
+                                                                        const anyGoalDay = rows.some(r => r.count != null && Number.isFinite(dayTarget(r.d)));
+                                                                        const anyFreeDay = rows.some(r => r.count != null && !Number.isFinite(dayTarget(r.d)));
+                                                                        const tgNow = freqGoal ? parseFloat(freqGoal.target) : NaN;
+                                                                        const kNow = barKeep ? parseFloat(keepFreqGoal.target) : NaN;
+                                                                        const kTolNow = barKeep ? readTolerance(keepFreqGoal.tolerance) : 0;
+                                                                        return (
+                                                                            <>
+                                                                                {anyGoalDay && barKeep && (
                                                                                     <>
-                                                                                        {anyGoalDay && barKeep && (
-                                                                                            <>
-                                                                                                <div className="flex items-center gap-1">
-                                                                                                    <div className="w-3 h-3 rounded" style={{ background: GOAL_OK }}></div>
-                                                                                                    <span>{t('patterns.keep.inRange', 'dentro do intervalo')}{Number.isFinite(kNow) ? ` (${Math.max(0, kNow - kTolNow)}–${kNow + kTolNow})` : ''}</span>
-                                                                                                </div>
-                                                                                                <div className="flex items-center gap-1">
-                                                                                                    <div className="w-3 h-3 rounded" style={{ background: GOAL_OVER }}></div>
-                                                                                                    <span>{t('patterns.keep.above', 'acima do intervalo')}</span>
-                                                                                                </div>
-                                                                                                <div className="flex items-center gap-1">
-                                                                                                    <div className="w-3 h-3 rounded" style={{ background: GOAL_BELOW }}></div>
-                                                                                                    <span>{t('patterns.keep.below', 'abaixo do intervalo')}</span>
-                                                                                                </div>
-                                                                                            </>
-                                                                                        )}
-                                                                                        {anyGoalDay && !barKeep && (
-                                                                                            <>
-                                                                                                <div className="flex items-center gap-1">
-                                                                                                    <div className="w-3 h-3 rounded" style={{ background: GOAL_OK }}></div>
-                                                                                                    <span>{en ? 'within goal' : 'dentro da meta'}{Number.isFinite(tgNow) ? ` (≤${tgNow})` : ''}</span>
-                                                                                                </div>
-                                                                                                <div className="flex items-center gap-1">
-                                                                                                    <div className="w-3 h-3 rounded" style={{ background: GOAL_OVER }}></div>
-                                                                                                    <span>{en ? 'over goal' : 'acima da meta'}</span>
-                                                                                                </div>
-                                                                                            </>
-                                                                                        )}
-                                                                                        {anyFreeDay && [['1-3', 0], ['4-6', 1], ['7-9', 2], ['10+', 3]].map(([label, i]) => (
-                                                                                            <div key={label} className="flex items-center gap-1">
-                                                                                                <div className="w-3 h-3 rounded" style={{ background: BAR_SHADES[i] }}></div>
-                                                                                                <span>{label}</span>
-                                                                                            </div>
-                                                                                        ))}
-                                                                                        <div className="flex items-center gap-1">
-                                                                                            <div className="w-3 h-3 rounded" style={{ background: 'transparent', boxShadow: TODAY_RING }}></div>
-                                                                                            <span>{t('patterns.freq.todaySoFar', 'hoje (até agora)')}</span>
-                                                                                        </div>
+                                                                                        <div className="flex items-center gap-1"><div className="w-3 h-3 rounded" style={{ background: GOAL_OK }}></div><span>{t('patterns.keep.inRange', 'dentro do intervalo')}{Number.isFinite(kNow) ? ` (${Math.max(0, kNow - kTolNow)}–${kNow + kTolNow})` : ''}</span></div>
+                                                                                        <div className="flex items-center gap-1"><div className="w-3 h-3 rounded" style={{ background: GOAL_OVER }}></div><span>{t('patterns.keep.above', 'acima do intervalo')}</span></div>
+                                                                                        <div className="flex items-center gap-1"><div className="w-3 h-3 rounded" style={{ background: GOAL_BELOW }}></div><span>{t('patterns.keep.below', 'abaixo do intervalo')}</span></div>
                                                                                     </>
-                                                                                );
-                                                                            })()}
-                                                                        </div>
+                                                                                )}
+                                                                                {anyGoalDay && !barKeep && (
+                                                                                    <>
+                                                                                        <div className="flex items-center gap-1"><div className="w-3 h-3 rounded" style={{ background: GOAL_OK }}></div><span>{t('patterns.mgDay.legWithinFreq', 'consumos dentro da meta')}{Number.isFinite(tgNow) ? ` (≤${tgNow})` : ''}</span></div>
+                                                                                        <div className="flex items-center gap-1"><div className="w-3 h-3 rounded" style={{ background: GOAL_OVER }}></div><span>{t('patterns.mgDay.legOverFreq', 'consumos acima da meta')}</span></div>
+                                                                                    </>
+                                                                                )}
+                                                                                {anyFreeDay && (
+                                                                                    <div className="flex items-center gap-1">
+                                                                                        {BAR_SHADES.map(c => <div key={c} className="w-2 h-3 rounded-sm" style={{ background: c }}></div>)}
+                                                                                        <span>{t('patterns.mgDay.legBars', 'consumos (1-3 · 4-6 · 7-9 · 10+)')}</span>
+                                                                                    </div>
+                                                                                )}
+                                                                                {anyMgShown && (
+                                                                                    <div className="flex items-center gap-1"><div className="w-4 h-0.5 rounded" style={{ background: MG_COLOR }}></div><span>{t('patterns.mgDay.legMg', 'mg medidos')}</span></div>
+                                                                                )}
+                                                                                {(anyPartial || anyTodayMg) && (
+                                                                                    <div className="flex items-center gap-1"><div className="w-2.5 h-2.5 rounded-full border" style={{ borderColor: MG_COLOR }}></div><span>{t('patterns.mgDay.legMin', 'mínimo: dia parcial ou hoje (fora das contas)')}</span></div>
+                                                                                )}
+                                                                                {mgGoal && Number.isFinite(mgGoalTg) && (
+                                                                                    <div className="flex items-center gap-1"><div className="w-4 border-t border-dashed" style={{ borderColor: GOAL_LINE }}></div><span>{mgGoalKeep ? t('patterns.mgDay.legGoalKeep', 'a tua meta de mg ({{lo}}–{{hi}})', { lo: fmtMg(Math.max(0, mgGoalTg - mgGoalTol)), hi: fmtMg(mgGoalTg + mgGoalTol) }) : t('patterns.mgDay.legGoal', 'a tua meta de mg (≤{{tg}})', { tg: fmtMg(mgGoalTg) })}</span></div>
+                                                                                )}
+                                                                                {hasToday && (
+                                                                                    <div className="flex items-center gap-1"><div className="w-3 h-3 rounded" style={{ background: 'transparent', border: `1.5px dashed ${TODAY_STROKE}` }}></div><span>{t('patterns.freq.todaySoFar', 'hoje (até agora)')}</span></div>
+                                                                                )}
+                                                                            </>
+                                                                        );
+                                                                    })()}
+                                                                </div>
+                                                                {!anyMgShown && <p className="text-xs text-gray-500 mt-2 text-center">{t('patterns.mgDay.noMgInChart', 'Sem dias com mg medido neste período.')}</p>}
+                                                                {mgGoal && metrics?.mgByCycleMode && <p className="text-[11px] text-gray-500 mt-2 text-center">{t('patterns.mgDay.goalCycleNote', 'A tua meta de mg conta por ciclo de sono; aqui os mg estão por dia de calendário.')}</p>}
+
+                                                                {/* mg por consumo + "mais consumos, mais mg?" — sempre descritivo, cor neutra. */}
+                                                                <div className="mt-4 pt-3 border-t border-gray-700 space-y-3">
+                                                                    <div>
+                                                                        <div className="text-[10px] font-mono-theme tracking-widest uppercase text-gray-500 mb-1">{t('patterns.mgDay.perConsTitle', 'mg por consumo')}</div>
+                                                                        <div className="text-sm text-gray-200 leading-relaxed">{perConsMain}</div>
+                                                                        {perConsDetail && <div className="text-xs text-gray-400 mt-0.5">{perConsDetail}</div>}
                                                                     </div>
-                                                                );
-                                                            })()}
-                                                        </div>
-                                                    )}
+                                                                    <div>
+                                                                        <div className="text-[10px] font-mono-theme tracking-widest uppercase text-gray-500 mb-1">{t('patterns.mgDay.corrTitle', 'Nos dias com mais consumos, há mais mg?')}</div>
+                                                                        <div className="text-sm text-gray-200 leading-relaxed">{corrMain}</div>
+                                                                        {corrDetail && <div className="text-xs text-gray-400 mt-0.5">{corrDetail}</div>}
+                                                                    </div>
+                                                                    {hasToday && <p className="text-[11px] text-gray-500">{t('patterns.mgDay.todayOut', 'Hoje fica fora das contas: ainda vai a meio.')}</p>}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })()}
 
                                                     {/* Insights Summary */}
                                                     {insights.length > 0 && (
