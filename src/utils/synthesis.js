@@ -49,7 +49,7 @@ const MIN_DIAS_SEMANA = 4; // o mesmo da Reflexão Geral (dias da semana)
 // Ordem FIXA das áreas no texto.
 export const AREAS = [
     'corr:sono', 'corr:humor', 'corr:bem', 'corr:emocoes', 'corr:mg', 'corr:dia',
-    'periodo', 'micro', 'semanaCons', 'cascata', 'madrugada', 'noitesCurtas',
+    'periodo', 'micro', 'semanaCons', 'madrugada', 'noitesCurtas',
     'emocoes', 'gatilhos', 'semanaEmo', 'exercicio', 'autocuidado', 'sintomas', 'energiaAntes',
     'impacto', 'intencao',
 ];
@@ -410,30 +410,10 @@ export function computeSynthesis({
     const consPD = {};
     analysisConsumptions.forEach(c => { const d = diaDe(c); if (d) consPD[d] = (consPD[d] || 0) + 1; });
 
-    // L1. Dia acima da meta → dia seguinte acima? Só com meta de reduzir a
-    // frequência. "Acima" = MAIS do que a meta (decidido a 29-11-2026: antes
-    // era a partir de meta + 2, o que não batia com os números do topo).
-    // Pares de dias de calendário seguidos, entre os dias com registos (c.date,
-    // como no bloco antigo); 0/1 por par; diffPermutation.
-    if (metaFreq && analysisConsumptions.length >= 15) {
-        const limiar = Number(metaFreq.target) + 1;
-        const porData = {};
-        analysisConsumptions.forEach(c => { if (c.date) porData[c.date] = (porData[c.date] || 0) + 1; });
-        const datas = Object.keys(porData).sort();
-        const seguidos = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000) === 1;
-        const depoisAcima = [], depoisOutro = [];
-        datas.forEach((d, i) => {
-            if (i === 0 || !seguidos(datas[i - 1], d)) return;
-            const v = porData[d] >= limiar ? 1 : 0;
-            (porData[datas[i - 1]] >= limiar ? depoisAcima : depoisOutro).push(v);
-        });
-        if (depoisAcima.length < MIN_PER_WINDOW || depoisOutro.length < MIN_PER_WINDOW) {
-            itens.push({ area: 'cascata', tipo: 'cascata', estado: 'poucos', nA: depoisAcima.length, nB: depoisOutro.length });
-        } else {
-            const r = diffPermutation(depoisOutro, depoisAcima);
-            itens.push({ area: 'cascata', tipo: 'cascata', estado: passaMostrado(r.p) ? 'sinal' : 'acaso', a: media(depoisAcima), b: media(depoisOutro), nA: depoisAcima.length, nB: depoisOutro.length, alvo: Number(metaFreq.target), p: r.p });
-        }
-    }
+    // L1 (dia acima da meta → dia seguinte acima) SAIU a 29-11-2026: é quase a
+    // mesma pergunta que "consumos de um dia → consumos no dia seguinte" das
+    // Correlações (consAutocorr), que já entra aqui. Duas medidas da mesma
+    // coisa contavam como duas "descobertas" e inchavam as muitas perguntas.
 
     // L2. Dias com consumos entre as 00h e as 06h: mais noites com menos de
     // 6h de sono do que nos outros dias com consumo? (sono dos ciclos; 0/1 por dia)
@@ -626,7 +606,7 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
         'corr:emocoes': 'emoções negativas e autocuidado', 'corr:mg': 'quantidade em mg', 'corr:dia': 'ritmo dos consumos',
         periodo: 'este período contra o anterior', micro: 'últimos 7 dias contra as 3 semanas antes', semanaCons: 'consumos por dia da semana',
         emocoes: 'emoções e consumos', gatilhos: 'gatilhos e consumos', semanaEmo: 'emoções por dia da semana',
-        cascata: 'dia acima da meta e o seguinte', madrugada: 'consumos de madrugada e sono', noitesCurtas: 'noites de 3h ou menos',
+        madrugada: 'consumos de madrugada e sono', noitesCurtas: 'noites de 3h ou menos',
         autocuidado: 'autocuidado e consumos', energiaAntes: 'energia antes de consumir',
         exercicio: 'dias com exercício', sintomas: 'dias com sintomas', impacto: 'humor depois de consumir', intencao: '«correu como querias»',
     };
@@ -716,9 +696,6 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
                 case 'via':
                     f.push(t('sintese.route', { label: t(`substances.route.${x.key}`, ROUTE_PT[x.key]), a: x.a, b: x.b, c: x.c, d: x.d, defaultValue: 'Pela via «{{label}}», «correu como querias» teve «sim» em {{a}} de {{b}}, contra {{c}} de {{d}} pelas outras vias.' }));
                     break;
-                case 'cascata':
-                    f.push(t('sintese.cascade', { target: x.alvo, a: n0(x.a * 100), b: n0(x.b * 100), nA: x.nA, nB: x.nB, defaultValue: 'Depois de um dia acima da tua meta (mais de {{target}} consumos), o dia seguinte também ficou acima em {{a}}% das vezes; depois dos outros dias, em {{b}}% ({{nA}} e {{nB}} pares de dias seguidos).' }));
-                    break;
                 case 'madrugada':
                     f.push(t('sintese.lateSleep', { a: n0(x.a * 100), b: n0(x.b * 100), nA: x.nA, nB: x.nB, defaultValue: 'Nos dias com consumos entre as 00h e as 06h, {{a}}% tinham menos de 6h de sono registado; nos outros dias com consumo, {{b}}% ({{nA}} e {{nB}} dias).' }));
                     break;
@@ -805,9 +782,6 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
                     break;
                 case 'impacto':
                     partes.push(t('sintese.fewImpact', { min: MIN_PER_WINDOW, defaultValue: 'humor depois de consumir: são precisos {{min}} registos de humor na hora do consumo e {{min}} em cada momento depois' }));
-                    break;
-                case 'cascata':
-                    partes.push(t('sintese.fewCascade', { min: MIN_PER_WINDOW, nA: x.nA, nB: x.nB, defaultValue: 'dia acima da meta e o seguinte: são precisos {{min}} pares de dias seguidos de cada tipo (há {{nA}} e {{nB}})' }));
                     break;
                 case 'madrugada':
                     partes.push(t('sintese.fewLateSleep', { min: MIN_PER_WINDOW, nA: x.nA, nB: x.nB, defaultValue: 'consumos de madrugada e sono: são precisos {{min}} dias com e {{min}} sem, com sono registado (há {{nA}} e {{nB}})' }));
