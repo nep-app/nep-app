@@ -49,10 +49,11 @@ const MIN_DIAS_SEMANA = 4; // o mesmo da Reflexão Geral (dias da semana)
 // Ordem FIXA das áreas no texto.
 export const AREAS = [
     'corr:sono', 'corr:humor', 'corr:bem', 'corr:emocoes', 'corr:mg', 'corr:dia',
-    'periodo', 'micro', 'semanaCons',
-    'emocoes', 'gatilhos', 'semanaEmo', 'exercicio', 'sintomas',
+    'periodo', 'micro', 'semanaCons', 'cascata', 'madrugada', 'noitesCurtas',
+    'emocoes', 'gatilhos', 'semanaEmo', 'exercicio', 'autocuidado', 'sintomas', 'energiaAntes',
     'impacto', 'intencao',
 ];
+const temSono = (x) => !!x && x.sleep != null && x.sleep !== '' && !isNaN(parseFloat(x.sleep));
 
 // ---------------------------------------------------------------------------
 // AS CONTAS
@@ -402,6 +403,155 @@ export function computeSynthesis({
         }
     }
 
+    // --- L. Os testes que antes viviam só nos blocos de pormenor (pedido da
+    // Teresa, 29-11-2026: "faz o que achares melhor"). Mesmas contas e mínimos
+    // que esses blocos tinham; os blocos saíram, para nada aparecer duas vezes
+    // e para o total de perguntas bater certo.
+    const consPD = {};
+    analysisConsumptions.forEach(c => { const d = diaDe(c); if (d) consPD[d] = (consPD[d] || 0) + 1; });
+
+    // L1. Dia acima da meta → dia seguinte acima? Só com meta de reduzir a
+    // frequência. "Acima" = MAIS do que a meta (decidido a 29-11-2026: antes
+    // era a partir de meta + 2, o que não batia com os números do topo).
+    // Pares de dias de calendário seguidos, entre os dias com registos (c.date,
+    // como no bloco antigo); 0/1 por par; diffPermutation.
+    if (metaFreq && analysisConsumptions.length >= 15) {
+        const limiar = Number(metaFreq.target) + 1;
+        const porData = {};
+        analysisConsumptions.forEach(c => { if (c.date) porData[c.date] = (porData[c.date] || 0) + 1; });
+        const datas = Object.keys(porData).sort();
+        const seguidos = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000) === 1;
+        const depoisAcima = [], depoisOutro = [];
+        datas.forEach((d, i) => {
+            if (i === 0 || !seguidos(datas[i - 1], d)) return;
+            const v = porData[d] >= limiar ? 1 : 0;
+            (porData[datas[i - 1]] >= limiar ? depoisAcima : depoisOutro).push(v);
+        });
+        if (depoisAcima.length < MIN_PER_WINDOW || depoisOutro.length < MIN_PER_WINDOW) {
+            itens.push({ area: 'cascata', tipo: 'cascata', estado: 'poucos', nA: depoisAcima.length, nB: depoisOutro.length });
+        } else {
+            const r = diffPermutation(depoisOutro, depoisAcima);
+            itens.push({ area: 'cascata', tipo: 'cascata', estado: passaMostrado(r.p) ? 'sinal' : 'acaso', a: media(depoisAcima), b: media(depoisOutro), nA: depoisAcima.length, nB: depoisOutro.length, alvo: Number(metaFreq.target), p: r.p });
+        }
+    }
+
+    // L2. Dias com consumos entre as 00h e as 06h: mais noites com menos de
+    // 6h de sono do que nos outros dias com consumo? (sono dos ciclos; 0/1 por dia)
+    if (analysisConsumptions.length >= 10 && analysisCycles.length >= 5) {
+        const sonoPorDia = new Map();
+        analysisCycles.forEach(c => { const d = diaDe(c); if (d && temSono(c)) sonoPorDia.set(d, parseFloat(c.sleep)); });
+        const tardios = new Set(analysisConsumptions.filter(c => { const h = new Date(c.timestamp).getHours(); return h >= 0 && h < 6; }).map(diaDe));
+        const com = [], sem = [];
+        Object.keys(consPD).forEach(d => {
+            if (!sonoPorDia.has(d)) return;
+            (tardios.has(d) ? com : sem).push(sonoPorDia.get(d) < 6 ? 1 : 0);
+        });
+        if (com.length > 0) {
+            if (com.length < MIN_PER_WINDOW || sem.length < MIN_PER_WINDOW) {
+                itens.push({ area: 'madrugada', tipo: 'madrugada', estado: 'poucos', nA: com.length, nB: sem.length });
+            } else {
+                const r = diffPermutation(sem, com);
+                itens.push({ area: 'madrugada', tipo: 'madrugada', estado: passaMostrado(r.p) ? 'sinal' : 'acaso', a: media(com), b: media(sem), nA: com.length, nB: sem.length, p: r.p });
+            }
+        }
+    }
+
+    // L3. Noites de 3h ou menos (MEDIDAS; sem registo fica de fora) vs as
+    // outras: consumos, humor e energia desse dia.
+    if (analysisConsumptions.length > 0) {
+        const horas = new Map();
+        [...analysisCycles, ...analysisWellbeing].forEach(x => {
+            const d = x.date || (x.timestamp ? safeToISODate(x.timestamp) : null);
+            const v = parseFloat(x.sleep);
+            if (d && !isNaN(v)) horas.set(d, Math.min(horas.get(d) ?? Infinity, v));
+        });
+        const curtas = new Set(), normais = new Set();
+        new Set(analysisConsumptions.map(c => c.date).filter(Boolean)).forEach(d => {
+            const h = horas.get(d);
+            if (h == null) return;
+            (h <= 3 ? curtas : normais).add(d);
+        });
+        if (curtas.size > 0) {
+            const porDiaMedia = (campo, dias) => {
+                const m = {};
+                analysisWellbeing.forEach(w => {
+                    const d = w.date || (w.timestamp ? safeToISODate(w.timestamp) : null);
+                    if (!d || !dias.has(d) || w[campo] == null || isNaN(parseFloat(w[campo]))) return;
+                    (m[d] = m[d] || []).push(parseFloat(w[campo]));
+                });
+                return Object.values(m).map(media);
+            };
+            const pares = {
+                cons: [[...curtas].map(d => consPD[d] || 0), [...normais].map(d => consPD[d] || 0)],
+                mood: [porDiaMedia('mood', curtas), porDiaMedia('mood', normais)],
+                energy: [porDiaMedia('energy', curtas), porDiaMedia('energy', normais)],
+            };
+            ['cons', 'mood', 'energy'].forEach(what => {
+                const [a, b] = pares[what];
+                if (what !== 'cons' && (a.length === 0 || b.length === 0)) return;
+                if (a.length < MIN_PER_WINDOW || b.length < MIN_PER_WINDOW) {
+                    itens.push({ area: 'noitesCurtas', tipo: 'noitesCurtas', what, estado: 'poucos', nA: a.length, nB: b.length });
+                    return;
+                }
+                const r = diffPermutation(b, a);
+                itens.push({ area: 'noitesCurtas', tipo: 'noitesCurtas', what, estado: passaMostrado(r.p) ? 'sinal' : 'acaso', a: media(a), b: media(b), nA: a.length, nB: b.length, p: r.p });
+            });
+        }
+    }
+
+    // L4. Autocuidado (água, comida, estar com pessoas): consumos nos dias com
+    // vs nos outros dias com registo de bem-estar. Ordem fixa.
+    if (analysisWellbeing.length >= 5) {
+        const areasAC = { water: new Set(), food: new Set(), social: new Set() };
+        const diasBE = new Set();
+        analysisWellbeing.forEach(w => {
+            const d = diaDe(w); if (!d) return;
+            diasBE.add(d);
+            if (w.water === true || (w.waterGlasses > 0)) areasAC.water.add(d);
+            if (w.food === true) areasAC.food.add(d);
+            if (w.social === true) areasAC.social.add(d);
+        });
+        ['water', 'food', 'social'].forEach(k => {
+            const com = [...areasAC[k]].map(d => consPD[d] || 0);
+            const sem = [...diasBE].filter(d => !areasAC[k].has(d)).map(d => consPD[d] || 0);
+            if (com.length === 0) return;
+            if (com.length < MIN_PER_WINDOW || sem.length < MIN_PER_WINDOW) {
+                itens.push({ area: 'autocuidado', tipo: 'autocuidado', key: k, estado: 'poucos', nA: com.length, nB: sem.length });
+                return;
+            }
+            const r = diffPermutation(sem, com);
+            itens.push({ area: 'autocuidado', tipo: 'autocuidado', key: k, estado: passaMostrado(r.p) ? 'sinal' : 'acaso', a: media(com), b: media(sem), nA: com.length, nB: sem.length, p: r.p });
+        });
+    }
+
+    // L5. Energia baixa (< 4) no registo logo antes de consumir (mesmo dia,
+    // últimos 10 consumos) vs nos outros registos de energia. 0/1 por registo.
+    if (analysisConsumptions.length > 0) {
+        const ult = [...analysisConsumptions].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 10);
+        const usados = new Set();
+        ult.forEach(c => {
+            const t0 = new Date(c.timestamp);
+            const antes = analysisWellbeing.filter(w => diaDe(w) === c.date && w.energy != null && new Date(w.timestamp) <= t0);
+            if (!antes.length) return;
+            usados.add(antes.reduce((l, x) => (new Date(x.timestamp) > new Date(l.timestamp) ? x : l)));
+        });
+        if (usados.size >= 5) {
+            const a = [...usados].map(w => (parseInt(w.energy) < 4 ? 1 : 0));
+            const b = analysisWellbeing.filter(w => w.energy != null && !isNaN(parseInt(w.energy)) && !usados.has(w)).map(w => (parseInt(w.energy) < 4 ? 1 : 0));
+            if (a.length < MIN_PER_WINDOW || b.length < MIN_PER_WINDOW) {
+                itens.push({ area: 'energiaAntes', tipo: 'energiaAntes', estado: 'poucos', nA: a.length, nB: b.length });
+            } else {
+                const r = diffPermutation(b, a);
+                itens.push({ area: 'energiaAntes', tipo: 'energiaAntes', estado: passaMostrado(r.p) ? 'sinal' : 'acaso', a: media(a), b: media(b), nA: a.length, nB: b.length, p: r.p });
+            }
+        }
+    }
+
+    // Ordem FIXA das áreas (nunca pela força nem pelo p): ordena-se pela lista
+    // AREAS; dentro de cada área fica a ordem do código.
+    const ordem = new Map(AREAS.map((a, i) => [a, i]));
+    itens.sort((x, y) => (ordem.get(x.area) ?? 99) - (ordem.get(y.area) ?? 99));
+
     const testados = itens.filter(x => x.estado === 'sinal' || x.estado === 'acaso');
     return {
         numeros,
@@ -476,9 +626,13 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
         'corr:emocoes': 'emoções negativas e autocuidado', 'corr:mg': 'quantidade em mg', 'corr:dia': 'ritmo dos consumos',
         periodo: 'este período contra o anterior', micro: 'últimos 7 dias contra as 3 semanas antes', semanaCons: 'consumos por dia da semana',
         emocoes: 'emoções e consumos', gatilhos: 'gatilhos e consumos', semanaEmo: 'emoções por dia da semana',
+        cascata: 'dia acima da meta e o seguinte', madrugada: 'consumos de madrugada e sono', noitesCurtas: 'noites de 3h ou menos',
+        autocuidado: 'autocuidado e consumos', energiaAntes: 'energia antes de consumir',
         exercicio: 'dias com exercício', sintomas: 'dias com sintomas', impacto: 'humor depois de consumir', intencao: '«correu como querias»',
     };
     const area = (a) => t(`sintese.area.${a.replace(':', '_')}`, AREA_PT[a]);
+    const SELF_PT = { water: 'água suficiente', food: 'refeições nutritivas', social: 'socialização' };
+    const SELF_KEY = { water: 'coach.selfCareContextWater', food: 'coach.selfCareContextFood', social: 'coach.selfCareContextSocial' };
     const WHAT_PT = { cons: 'consumos por dia', mg: 'mg por dia', sleep: 'sono', mood: 'humor', energy: 'energia' };
     const what = (w) => t(`sintese.what.${w}`, WHAT_PT[w]);
     const WHEN_PT = { '+30min': 'Meia hora', '+1h': 'Uma hora', '+2h': 'Duas horas' };
@@ -562,6 +716,27 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
                 case 'via':
                     f.push(t('sintese.route', { label: t(`substances.route.${x.key}`, ROUTE_PT[x.key]), a: x.a, b: x.b, c: x.c, d: x.d, defaultValue: 'Pela via «{{label}}», «correu como querias» teve «sim» em {{a}} de {{b}}, contra {{c}} de {{d}} pelas outras vias.' }));
                     break;
+                case 'cascata':
+                    f.push(t('sintese.cascade', { target: x.alvo, a: n0(x.a * 100), b: n0(x.b * 100), nA: x.nA, nB: x.nB, defaultValue: 'Depois de um dia acima da tua meta (mais de {{target}} consumos), o dia seguinte também ficou acima em {{a}}% das vezes; depois dos outros dias, em {{b}}% ({{nA}} e {{nB}} pares de dias seguidos).' }));
+                    break;
+                case 'madrugada':
+                    f.push(t('sintese.lateSleep', { a: n0(x.a * 100), b: n0(x.b * 100), nA: x.nA, nB: x.nB, defaultValue: 'Nos dias com consumos entre as 00h e as 06h, {{a}}% tinham menos de 6h de sono registado; nos outros dias com consumo, {{b}}% ({{nA}} e {{nB}} dias).' }));
+                    break;
+                case 'noitesCurtas': {
+                    const DEF = {
+                        cons: 'Nos dias com uma noite de 3h ou menos registada houve em média {{a}} consumos, contra {{b}} nos dias com mais sono registado ({{nA}} e {{nB}} dias).',
+                        mood: 'Nos dias com uma noite de 3h ou menos registada o humor médio foi {{a}}/10, contra {{b}}/10 nos dias com mais sono ({{nA}} e {{nB}} dias).',
+                        energy: 'Nos dias com uma noite de 3h ou menos registada a energia média foi {{a}}/10, contra {{b}}/10 nos dias com mais sono ({{nA}} e {{nB}} dias).',
+                    };
+                    f.push(t(`sintese.shortNight_${x.what}`, { a: n1(x.a), b: n1(x.b), nA: x.nA, nB: x.nB, defaultValue: DEF[x.what] }));
+                    break;
+                }
+                case 'autocuidado':
+                    f.push(t('sintese.selfCare', { area: t(SELF_KEY[x.key], SELF_PT[x.key]), a: n1(x.a), b: n1(x.b), nA: x.nA, nB: x.nB, defaultValue: 'Nos dias com «{{area}}» houve em média {{a}} consumos, contra {{b}} nos outros dias com registo de bem-estar ({{nA}} e {{nB}} dias).' }));
+                    break;
+                case 'energiaAntes':
+                    f.push(t('sintese.energyBefore', { a: n0(x.a * 100), b: n0(x.b * 100), nA: x.nA, nB: x.nB, defaultValue: 'No registo logo antes de consumir, a energia estava baixa (menos de 4) em {{a}}% das vezes; nos outros registos, em {{b}}% ({{nA}} e {{nB}} registos).' }));
+                    break;
                 default: break;
             }
         });
@@ -630,6 +805,21 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
                     break;
                 case 'impacto':
                     partes.push(t('sintese.fewImpact', { min: MIN_PER_WINDOW, defaultValue: 'humor depois de consumir: são precisos {{min}} registos de humor na hora do consumo e {{min}} em cada momento depois' }));
+                    break;
+                case 'cascata':
+                    partes.push(t('sintese.fewCascade', { min: MIN_PER_WINDOW, nA: x.nA, nB: x.nB, defaultValue: 'dia acima da meta e o seguinte: são precisos {{min}} pares de dias seguidos de cada tipo (há {{nA}} e {{nB}})' }));
+                    break;
+                case 'madrugada':
+                    partes.push(t('sintese.fewLateSleep', { min: MIN_PER_WINDOW, nA: x.nA, nB: x.nB, defaultValue: 'consumos de madrugada e sono: são precisos {{min}} dias com e {{min}} sem, com sono registado (há {{nA}} e {{nB}})' }));
+                    break;
+                case 'noitesCurtas':
+                    partes.push(t('sintese.fewShortNight', { min: MIN_PER_WINDOW, nA: x.nA, nB: x.nB, defaultValue: 'noites de 3h ou menos: são precisas {{min}} dessas noites e {{min}} das outras, registadas (há {{nA}} e {{nB}})' }));
+                    break;
+                case 'autocuidado':
+                    partes.push(t('sintese.fewSelfCare', { min: MIN_PER_WINDOW, nA: x.nA, nB: x.nB, defaultValue: 'autocuidado e consumos: são precisos {{min}} dias com e {{min}} sem (há {{nA}} e {{nB}})' }));
+                    break;
+                case 'energiaAntes':
+                    partes.push(t('sintese.fewEnergyBefore', { min: MIN_PER_WINDOW, nA: x.nA, nB: x.nB, defaultValue: 'energia antes de consumir: são precisos {{min}} registos de cada lado (há {{nA}} e {{nB}})' }));
                     break;
                 case 'como':
                     partes.push(t('sintese.fewIntent', { k: x.k, min: MIN_PER_WINDOW, defaultValue: '«correu como querias»: {{k}} respostas do «Como?» ou vias com menos de {{min}} consumos avaliados de cada lado' }));

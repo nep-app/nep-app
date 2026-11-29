@@ -2553,7 +2553,12 @@
       "exercicio": "days with exercise",
       "sintomas": "days with symptoms",
       "impacto": "mood after using",
-      "intencao": "\"did it go as you wanted\""
+      "intencao": "\"did it go as you wanted\"",
+      "cascata": "day above the goal and the next",
+      "madrugada": "late-night use and sleep",
+      "noitesCurtas": "nights of 3 h or less",
+      "autocuidado": "self-care and use",
+      "energiaAntes": "energy before using"
     },
     "what": {
       "cons": "uses a day",
@@ -2565,6 +2570,18 @@
     "boxSinal": "stand out from chance",
     "boxAcaso": "don't stand out",
     "boxFalta": "not enough data yet",
-    "p3Chips": "The number is how many questions were tested in each area."
+    "p3Chips": "The number is how many questions were tested in each area.",
+    "cascade": "After a day above your goal (more than {{target}} uses), the next day was also above {{a}}% of the time; after the other days, {{b}}% ({{nA}} and {{nB}} pairs of consecutive days).",
+    "lateSleep": "On days with use between 00:00 and 06:00, {{a}}% had less than 6 h of logged sleep; on the other days with use, {{b}}% ({{nA}} and {{nB}} days).",
+    "shortNight_cons": "On days with a logged night of 3 h or less there were on average {{a}} uses, against {{b}} on days with more logged sleep ({{nA}} and {{nB}} days).",
+    "shortNight_mood": "On days with a logged night of 3 h or less, average mood was {{a}}/10, against {{b}}/10 on days with more sleep ({{nA}} and {{nB}} days).",
+    "shortNight_energy": "On days with a logged night of 3 h or less, average energy was {{a}}/10, against {{b}}/10 on days with more sleep ({{nA}} and {{nB}} days).",
+    "selfCare": "On days with «{{area}}» there were on average {{a}} uses, against {{b}} on the other days with a wellbeing log ({{nA}} and {{nB}} days).",
+    "energyBefore": "In the log just before using, energy was low (under 4) {{a}}% of the time; in the other logs, {{b}}% ({{nA}} and {{nB}} logs).",
+    "fewCascade": "day above the goal and the next: {{min}} pairs of consecutive days of each kind are needed (there are {{nA}} and {{nB}})",
+    "fewLateSleep": "late-night use and sleep: {{min}} days with and {{min}} without are needed, with logged sleep (there are {{nA}} and {{nB}})",
+    "fewShortNight": "nights of 3 h or less: {{min}} such nights and {{min}} others are needed, logged (there are {{nA}} and {{nB}})",
+    "fewSelfCare": "self-care and use: {{min}} days with and {{min}} without are needed (there are {{nA}} and {{nB}})",
+    "fewEnergyBefore": "energy before using: {{min}} logs on each side are needed (there are {{nA}} and {{nB}})"
   }
 }

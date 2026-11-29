@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { analyzeMultipleNotes, identifyThemes } from '../../utils/sentimentAnalysis';
 import { safeToISODate, getTodayKey } from '../../utils/helpers';
 import { useCrossMountMemo } from '../../hooks/useCrossMountMemo';
-import { diffPermutation, MIN_PER_WINDOW } from '../../utils/stats';
 import { useData } from '../../contexts/DataContext';
 import { useMetrics } from '../../contexts/MetricsContext';
 import { computeSynthesis, buildSynthesisParagraphs } from '../../utils/synthesis';
@@ -24,16 +23,14 @@ const diaSeguinte = (key) => somaDias(key, 1);
 // dormi", uma noite real de 0 h. Só falta o valor quando o campo não existe
 // (ou vem vazio). Com `c.sleep &&` as noites sem dormir desapareciam das
 // contas — e eram justamente as que mais pesam.
-const temSono = (x) => !!x && x.sleep != null && x.sleep !== '' && !isNaN(parseFloat(x.sleep));
 
 // ===== "A APP TEM DE PODER DIZER NÃO SEI" (CLAUDE.md) =====
-// Toda a frase deste separador que diz que duas coisas andam juntas ou que dois
-// grupos de dias são diferentes passa por um teste e tem um ramo onde recusa:
-//   - dois grupos de dias/registos → diffPermutation (stats.js);
-// Poucos dados → diz quantos há e quantos faltam. p ≥ 0,05 → "não se distingue
-// do acaso". E nada de linguagem de causa ("afeta", "provoca"): "anda junto".
-const PERM_M = 2000; // baralhações do diffPermutation (o valor por omissão)
-const media = (arr) => arr.reduce((s, v) => s + v, 0) / arr.length;
+// Todos os TESTES deste separador vivem agora em utils/synthesis.js (o texto
+// de cima), para o total de perguntas bater certo e nada aparecer duas vezes
+// (29-11-2026: saíram daqui os testes de dia acima da meta → seguinte,
+// madrugada e sono, noites de 3h ou menos, autocuidado e energia antes de
+// consumir). Os blocos de pormenor que ficam só DESCREVEM. Quem acrescentar
+// aqui um "anda junto" / "é diferente" tem de o pôr em synthesis.js, com teste.
 
 // ===== O QUE SAIU DAQUI (pedido da Teresa: "tirar o que não faz sentido") =====
 // O texto único lá em cima (utils/synthesis.js) passou a dizer, numa só
@@ -86,8 +83,6 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
         // meta nenhuma. A null obriga cada secção a não se mostrar em vez de
         // assumir um alvo.
         const frequencyGoal = goals.find(g => g.type === 'reduce_frequency');
-        // (Number: um alvo guardado como texto "6" dava "6" + 2 = "62".)
-        const difficultThreshold = frequencyGoal && Number.isFinite(Number(frequencyGoal.target)) ? Number(frequencyGoal.target) + 2 : null;
 
         // Notas do período (ficam no telemóvel; nunca vão para a investigação).
         const allNotes = [
@@ -101,7 +96,7 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
         const sentimentAnalysis = analyzeMultipleNotes(allNotes);
         const sentimentThemes = identifyThemes(allNotes);
 
-        return { frequencyGoal, difficultThreshold, allNotes, sentimentAnalysis, sentimentThemes };
+        return { frequencyGoal, allNotes, sentimentAnalysis, sentimentThemes };
     });
 
     // ===== O TEXTO ÚNICO (utils/synthesis.js) =====
@@ -164,26 +159,11 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
 
     const {
         frequencyGoal,
-        difficultThreshold,
         allNotes,
         sentimentAnalysis,
         sentimentThemes,
     } = coachData;
 
-    // p como aparece no ecrã (3 casas); com b = 0 → "menos de 1 em m", nunca
-    // zero. A decisão (< 0,05) usa o MESMO número que se mostra.
-    const pShown = (p) => Number(p.toFixed(3));
-    const fmtP = (p, m = PERM_M, b = null) => {
-        const hits = b != null ? b : Math.round(p * (m + 1)) - 1;
-        return hits <= 0
-            ? t('coach.pLessThan', { m, defaultValue: 'p: menos de 1 em {{m}}' })
-            : t('coach.pValue', { p: pShown(p).toLocaleString(i18n.language), defaultValue: 'p = {{p}}' });
-    };
-    const isChance = (p) => pShown(p) >= 0.05;
-    // "A diferença …" + veredicto, para juntar a frases que já têm os números.
-    const verdict = (p, m = PERM_M, b = null) => isChance(p)
-        ? t('coach.verdictChance', { p: fmtP(p, m, b), defaultValue: 'não se distingue do acaso ({{p}})' })
-        : t('coach.verdictNotChance', { p: fmtP(p, m, b), defaultValue: 'dificilmente é só acaso ({{p}})' });
 
     const consPorDia = {};
     analysisConsumptions.forEach(c => {
@@ -453,93 +433,6 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
                         );
                     })(),
 
-                    /* Cascade */
-                    (() => {
-                        if (analysisConsumptions.length < 15) return null;
-                        if (difficultThreshold == null) return null; // sem meta, sem "dia difícil"
-
-                        // Agrupar por dia
-                        const consumptionsByDate = {};
-                        analysisConsumptions.forEach(c => {
-                            if (!consumptionsByDate[c.date]) consumptionsByDate[c.date] = 0;
-                            consumptionsByDate[c.date]++;
-                        });
-
-                        // Ordenar por data
-                        const sortedDates = Object.keys(consumptionsByDate).sort();
-
-                        // ⚠️ DUAS CORRECÇÕES AQUI.
-                        //
-                        // 1. Dias SEGUIDOS a sério. `sortedDates` são as datas COM
-                        //    registos, não o calendário: uma "cascata" podia ser
-                        //    dois dias difíceis separados por uma semana.
-                        //
-                        // 2. COMPARAR COM O ACASO. Contar sequências e chamar-lhes
-                        //    "padrão" não prova nada: se uma pessoa tem dias difíceis
-                        //    em 44% dos dias, sequências de 2 e 3 acontecem o tempo
-                        //    todo só por acaso. Nos dados reais da utilizadora um dia
-                        //    difícil é seguido de outro 42,8% das vezes, contra 46,2%
-                        //    depois de um dia normal — diferença NEGATIVA, p = 0,71.
-                        //    A app estava a avisá-la de um arrastamento que não existe.
-                        //    Agora mostra-se o esperado ao acaso ao lado do observado,
-                        //    e o texto só fala em padrão se o observado o ultrapassar.
-                        const saoSeguidos = (a, b) => Math.round(
-                            (new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000
-                        ) === 1;
-
-                        let cascadeEvents = 0, longestCascade = 0, currentCascade = 0;
-                        let diasDificeis = 0;
-
-                        sortedDates.forEach((date, idx) => {
-                            const dificil = consumptionsByDate[date] >= difficultThreshold;
-                            if (dificil) diasDificeis++;
-                            const seguido = idx > 0 && saoSeguidos(sortedDates[idx - 1], date);
-                            if (dificil && (seguido || currentCascade === 0)) {
-                                currentCascade = (dificil && seguido) ? currentCascade + 1 : 1;
-                                if (currentCascade > longestCascade) longestCascade = currentCascade;
-                                if (currentCascade === 2) cascadeEvents++;
-                            } else {
-                                currentCascade = dificil ? 1 : 0;
-                                if (currentCascade > longestCascade) longestCascade = currentCascade;
-                            }
-                        });
-
-                        if (cascadeEvents === 0 && longestCascade < 2) return null;
-
-                        // ⚠️ O "esperado ao acaso" de antes comparava coisas
-                        // diferentes: contava EPISÓDIOS observados (uma sequência de
-                        // 18 dias = 1) contra PARES esperados. Agora testa-se a
-                        // pergunta certa, com pares de dias de calendário seguidos:
-                        // depois de um dia acima, o seguinte é mais vezes acima do
-                        // que depois dos outros dias? (diffPermutation em 0/1)
-                        const depoisDificil = [], depoisOutro = [];
-                        sortedDates.forEach((date, idx) => {
-                            if (idx === 0 || !saoSeguidos(sortedDates[idx - 1], date)) return;
-                            const hoje1 = consumptionsByDate[date] >= difficultThreshold ? 1 : 0;
-                            if (consumptionsByDate[sortedDates[idx - 1]] >= difficultThreshold) depoisDificil.push(hoje1);
-                            else depoisOutro.push(hoje1);
-                        });
-                        const poucos = depoisDificil.length < MIN_PER_WINDOW || depoisOutro.length < MIN_PER_WINDOW;
-                        const test = poucos ? null : diffPermutation(depoisOutro, depoisDificil);
-                        const pctOf = (arr) => arr.length ? Math.round(media(arr) * 100) : 0;
-
-                        return (
-                            <p>
-                                🌊 <strong className={('text-white')}>{t('coach.cascadeLabel')}</strong>
-                                {longestCascade >= 2 ? (
-                                    <> {t('coach.cascadeDetected', { n: cascadeEvents, label: t(cascadeEvents === 1 ? 'coach.episode_singular' : 'coach.episode_plural'), longest: longestCascade, threshold: difficultThreshold })}
-                                    {' '}<span className={('text-gray-400')}>
-                                        {poucos
-                                            ? t('coach.cascadeFew', { nA: depoisDificil.length, nB: depoisOutro.length, min: MIN_PER_WINDOW, defaultValue: 'Para ver se um dia acima puxa o seguinte são precisos {{min}} pares de dias seguidos de cada tipo (há {{nA}} e {{nB}}).' })
-                                            : t('coach.cascadeTest', { a: pctOf(depoisDificil), nA: depoisDificil.length, b: pctOf(depoisOutro), nB: depoisOutro.length, verdict: verdict(test.p), defaultValue: 'Depois de um dia acima, o seguinte também foi acima em {{a}}% das vezes (de {{nA}}); depois dos outros dias, em {{b}}% (de {{nB}}). A diferença {{verdict}}.' })}
-                                    </span>
-                                    </>
-                                ) : (
-                                    <> {t('coach.cascadeNone')}</>
-                                )}
-                            </p>
-                        );
-                    })(),
                     ].filter(Boolean);
                     if (_blocos.length === 0) return <p className="text-gray-500 text-sm italic text-center py-2">{t('coach.noData')}</p>;
                     return _blocos.map((b, i) => <React.Fragment key={`dias-${i}`}>{b}</React.Fragment>);
@@ -617,51 +510,6 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
                         );
                     })(),
 
-                    /* Trigger Mapping */
-                    (() => {
-                        if (analysisConsumptions.length < 10 || analysisCycles.length < 5) return null;
-
-                        // ⚠️ ANTES: "X% dos consumos tardios aconteceram em dias com <6h
-                        // sono. Padrão forte… Melhorar o sono pode ser uma alavanca" —
-                        // sem comparar com os OUTROS dias (se quase todas as noites
-                        // têm <6h, 60% não diz nada), e com linguagem de causa. E uma
-                        // 2.ª parte escolhia a emoção mais comum nos dias de muitos
-                        // consumos e chamava-lhe "trigger primário validado — não é
-                        // especulação". Essa saiu: as emoções são comparadas, com
-                        // teste e todas pela mesma ordem, em "Emoções e consumo".
-                        // Agora: dias com consumos entre as 00h e as 06h vs os outros
-                        // dias com consumo, na parte com menos de 6h de sono.
-                        const sonoPorDia = new Map();
-                        analysisCycles.forEach(c => {
-                            const d = c.date || safeToISODate(c.timestamp);
-                            if (d && temSono(c)) sonoPorDia.set(d, parseFloat(c.sleep));
-                        });
-                        const diasTardios = new Set(analysisConsumptions
-                            .filter(c => { const h = new Date(c.timestamp).getHours(); return h >= 0 && h < 6; })
-                            .map(c => c.date || safeToISODate(c.timestamp)));
-                        const comTardio = [], semTardio = [];
-                        Object.keys(consPorDia).forEach(d => {
-                            if (!sonoPorDia.has(d)) return;
-                            (diasTardios.has(d) ? comTardio : semTardio).push(sonoPorDia.get(d) < 6 ? 1 : 0);
-                        });
-                        if (comTardio.length === 0) return null;
-                        if (comTardio.length < MIN_PER_WINDOW || semTardio.length < MIN_PER_WINDOW) {
-                            return (
-                                <p>
-                                    🔗 <strong className="text-white">{t('coach.triggerMappingLabel')}</strong>{' '}
-                                    <span className="text-gray-400">{t('coach.lateSleepFew', { nA: comTardio.length, nB: semTardio.length, min: MIN_PER_WINDOW, defaultValue: 'Para comparar o sono dos dias com consumos entre as 00h e as 06h com o dos outros dias são precisos {{min}} dias de cada, com sono registado (há {{nA}} e {{nB}}).' })}</span>
-                                </p>
-                            );
-                        }
-                        const test = diffPermutation(semTardio, comTardio);
-                        return (
-                            <p>
-                                🔗 <strong className="text-white">{t('coach.triggerMappingLabel')}</strong>{' '}
-                                {t('coach.lateSleepCompare', { a: Math.round(media(comTardio) * 100), nA: comTardio.length, b: Math.round(media(semTardio) * 100), nB: semTardio.length, defaultValue: 'Nos dias com consumos entre as 00h e as 06h, {{a}}% tinham menos de 6h de sono registado ({{nA}} dias); nos outros dias com consumo, {{b}}% ({{nB}} dias).' })}
-                                {' '}<span className="text-gray-400">{t('coach.diffSentence', { verdict: verdict(test.p) })}</span>
-                            </p>
-                        );
-                    })(),
 
                     ].filter(Boolean);
                     if (_horarioBlocks.length === 0) {
@@ -679,120 +527,6 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
                     {(() => {
                     // Secção sem nada para mostrar → diz que não há dados (em vez de ficar vazia).
                     const _blocos = [
-                    /* No Sleep Days */
-                    (() => {
-                        if (analysisConsumptions.length === 0) return null;
-
-                        // Separar datas em "sem sono" e "com sono"
-                        const uniqueConsDates = new Set();
-                        analysisConsumptions.forEach(c => { if (c.date) uniqueConsDates.add(c.date); });
-
-                        // ⚠️ AQUI ESTAVA O MESMO ERRO DE SEMPRE: "não há registo de
-                        // sono" era tratado como "não dormiu". Nos dados reais, dos
-                        // 29 dias que a app chamava "sem dormir", 25 não tinham
-                        // registo NENHUM de ciclo — ela só não registou. E o texto
-                        // acrescentava "a privação de sono pode intensificar efeitos
-                        // e craving", ou seja, uma afirmação clínica em cima de dados
-                        // que não existem.
-                        //
-                        // Agora: só conta como pouco sono o que foi MEDIDO. Dias sem
-                        // registo saem da comparação e são contados à parte, para a
-                        // pessoa poder preenchê-los se quiser.
-                        const LIMIAR_POUCO_SONO = 3; // horas
-
-                        const horasPorDia = new Map();
-                        analysisCycles.forEach(c => {
-                            const d = c.date || (c.timestamp ? safeToISODate(c.timestamp) : null);
-                            const v = parseFloat(c.sleep);
-                            if (d && !isNaN(v)) horasPorDia.set(d, Math.min(horasPorDia.get(d) ?? Infinity, v));
-                        });
-                        analysisWellbeing.forEach(w => {
-                            const d = w.date || (w.timestamp ? safeToISODate(w.timestamp) : null);
-                            const v = parseFloat(w.sleep);
-                            if (d && !isNaN(v)) horasPorDia.set(d, Math.min(horasPorDia.get(d) ?? Infinity, v));
-                        });
-
-                        const noSleepDates = new Set();   // pouco sono, MEDIDO
-                        const withSleepDates = new Set(); // sono normal, MEDIDO
-                        const semRegistoDeSono = new Set(); // não se sabe — fora das contas
-
-                        uniqueConsDates.forEach(date => {
-                            const h = horasPorDia.get(date);
-                            if (h == null) semRegistoDeSono.add(date);
-                            else if (h <= LIMIAR_POUCO_SONO) noSleepDates.add(date);
-                            else withSleepDates.add(date);
-                        });
-
-                        if (noSleepDates.size === 0) return null;
-                        // Antes bastavam 3 noites de cada lado e "Consumiste mais nesses
-                        // dias" saía de uma diferença de 15%, sem teste. Agora: 5 de
-                        // cada lado e teste; com menos, diz-se quantas há.
-                        if (noSleepDates.size < MIN_PER_WINDOW || withSleepDates.size < MIN_PER_WINDOW) {
-                            return (
-                                <p>
-                                    😴 <strong className={('text-cyan-400')}>{t('coach.noSleepAnalysisLabel')}</strong>{' '}
-                                    <span className="text-gray-400">{t('coach.noSleepFew', { n: noSleepDates.size, m: withSleepDates.size, min: MIN_PER_WINDOW, defaultValue: 'Há {{n}} noites com 3h ou menos registadas e {{m}} com mais — para comparar são precisas {{min}} de cada.' })}</span>
-                                    {semRegistoDeSono.size > 0 && (
-                                        <> <span className={('text-gray-500')}>{t('coach.noSleepUnlogged', { n: semRegistoDeSono.size })}</span></>
-                                    )}
-                                </p>
-                            );
-                        }
-
-                        // Consumos por dia: pouco sono vs o resto (um valor por dia)
-                        const consNoSleep = [...noSleepDates].map(d => consPorDia[d] || 0);
-                        const consWithSleep = [...withSleepDates].map(d => consPorDia[d] || 0);
-                        const avgConsNoSleep = media(consNoSleep);
-                        const avgConsWithSleep = media(consWithSleep);
-                        const testCons = diffPermutation(consWithSleep, consNoSleep);
-
-                        // Humor e energia: média por dia, nos dois grupos
-                        const porDiaMedia = (campo, dias) => {
-                            const m = {};
-                            analysisWellbeing.forEach(w => {
-                                const d = w.date || (w.timestamp ? safeToISODate(w.timestamp) : null);
-                                if (!d || !dias.has(d) || w[campo] == null || isNaN(parseFloat(w[campo]))) return;
-                                (m[d] = m[d] || []).push(parseFloat(w[campo]));
-                            });
-                            return Object.values(m).map(media);
-                        };
-                        const moodNoSleep = porDiaMedia('mood', noSleepDates), moodWithSleep = porDiaMedia('mood', withSleepDates);
-                        const energyNoSleep = porDiaMedia('energy', noSleepDates), energyWithSleep = porDiaMedia('energy', withSleepDates);
-                        const hasMoodData = moodNoSleep.length > 0 && moodWithSleep.length > 0;
-                        const hasEnergyData = energyNoSleep.length > 0 && energyWithSleep.length > 0;
-                        const linhaTeste = (a, b, what) => {
-                            if (a.length === 0 || b.length === 0) return null;
-                            if (a.length < MIN_PER_WINDOW || b.length < MIN_PER_WINDOW) {
-                                return t('coach.groupFew', { what, nA: a.length, nB: b.length, min: MIN_PER_WINDOW });
-                            }
-                            return t('coach.groupTest', { what, verdict: verdict(diffPermutation(b, a).p) });
-                        };
-
-                        return (
-                            <p>
-                                😴 <strong className={('text-cyan-400')}>{t('coach.noSleepAnalysisLabel')}</strong>{' '}
-                                {t('coach.noSleepCompare', {
-                                    n: noSleepDates.size,
-                                    avgCons: avgConsNoSleep.toFixed(1),
-                                    avgConsS: avgConsWithSleep.toFixed(1)
-                                })}
-                                {' '}<span className="text-gray-400">{t('coach.diffSentence', { verdict: verdict(testCons.p) })}</span>
-                                {hasMoodData && (
-                                    <> {t('coach.noSleepMoodEnergy', {
-                                        mood: media(moodNoSleep).toFixed(1),
-                                        energy: hasEnergyData ? media(energyNoSleep).toFixed(1) : '–',
-                                        moodS: media(moodWithSleep).toFixed(1),
-                                        energyS: hasEnergyData ? media(energyWithSleep).toFixed(1) : '–'
-                                    })}
-                                    {' '}<span className="text-gray-400">{[linhaTeste(moodNoSleep, moodWithSleep, t('coach.whatMood', 'Humor')), linhaTeste(energyNoSleep, energyWithSleep, t('coach.whatEnergy', 'Energia'))].filter(Boolean).join(' ')}</span></>
-                                )}
-                                {!hasMoodData && <> {t('coach.noSleepNoWellbeing')}</>}
-                                {semRegistoDeSono.size > 0 && (
-                                    <> <span className={('text-gray-500')}>{t('coach.noSleepUnlogged', { n: semRegistoDeSono.size })}</span></>
-                                )}
-                            </p>
-                        );
-                    })(),
 
                     /* ===== HORAS DOS CONSUMOS NOS DIAS SEM SONO REGISTADO =====
                        A pergunta da Teresa: nos dias sem horas de sono, "os consumos
@@ -957,51 +691,6 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
             {sectionBtn('emocoes', '🌈', i18n.language === 'en' ? 'Emotions & Wellbeing' : 'Emoções e Bem-estar')}
             {openSections.emocoes && (
                 <div className={'!border-t-0 px-4 pb-5 pt-1 space-y-4 leading-relaxed text-gray-200'}>
-                    {/* Self-care Context */}
-                    {(() => {
-                        if (analysisWellbeing.length < 5) return null;
-
-                        // ⚠️ ANTES: comparava a média dos dias com cada área com a média
-                        // de TODOS os dias com consumo, sem teste, ordenava as áreas
-                        // pela diferença e dizia "Forte associação" / "Correlação
-                        // inesperada — explorar". Agora: por dia, dias com a área vs
-                        // dias com registo de bem-estar sem ela, pela ordem fixa
-                        // (água, comida, socialização), cada uma com o seu teste.
-                        const areas = { water: new Set(), food: new Set(), social: new Set() };
-                        const diasBemEstar = new Set();
-                        analysisWellbeing.forEach(w => {
-                            const wDate = w.date || safeToISODate(w.timestamp);
-                            if (!wDate) return;
-                            diasBemEstar.add(wDate);
-                            if (w.water === true || (w.waterGlasses > 0)) areas.water.add(wDate);
-                            if (w.food === true) areas.food.add(wDate);
-                            if (w.social === true) areas.social.add(wDate);
-                        });
-                        const areaNames = { water: t('coach.selfCareContextWater'), food: t('coach.selfCareContextFood'), social: t('coach.selfCareContextSocial') };
-                        const linhas = [];
-                        let algumTestado = false;
-                        ['water', 'food', 'social'].forEach(area => {
-                            const com = [...areas[area]].map(d => consPorDia[d] || 0);
-                            const sem = [...diasBemEstar].filter(d => !areas[area].has(d)).map(d => consPorDia[d] || 0);
-                            if (com.length === 0) return;
-                            if (com.length < MIN_PER_WINDOW || sem.length < MIN_PER_WINDOW) {
-                                linhas.push(t('coach.selfCareFew', { area: areaNames[area], nA: com.length, nB: sem.length, min: MIN_PER_WINDOW, defaultValue: 'Dias com {{area}}: poucos para comparar ({{nA}} com e {{nB}} sem; são precisos {{min}} de cada).' }));
-                                return;
-                            }
-                            const r = diffPermutation(sem, com);
-                            algumTestado = true;
-                            linhas.push(t('coach.selfCareCompare', { area: areaNames[area], a: media(com).toFixed(1), nA: com.length, b: media(sem).toFixed(1), nB: sem.length, verdict: verdict(r.p), defaultValue: 'Dias com {{area}}: {{a}} consumos/dia ({{nA}} dias); sem: {{b}} ({{nB}} dias) — {{verdict}}.' }));
-                        });
-                        if (linhas.length === 0) return null;
-
-                        return (
-                            <p>
-                                💧 <strong className={('text-white')}>{t('coach.selfCareContextLabel')}</strong>{' '}
-                                {linhas.join(' ')}
-                                {algumTestado && <> <span className={('text-gray-400')}>{t('coach.selfCareContextNote')}</span></>}
-                            </p>
-                        );
-                    })()}
 
                     {/* Notes / Sentiment Analysis */}
                     <p>
@@ -1088,81 +777,6 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
                         )}
                     </p>
 
-                    <hr className="border-gray-700/50" />
-
-                    {/* Energy */}
-                    {(() => {
-                        if (analysisConsumptions.length < 1) return null;
-
-                        // Pegar os últimos 10 consumos (ou menos se não houver 10)
-                        const sortedConsumptions = [...analysisConsumptions].sort((a, b) =>
-                            new Date(b.timestamp) - new Date(a.timestamp)
-                        );
-                        const last10Consumptions = sortedConsumptions.slice(0, 10);
-
-                        // Para cada consumo, encontrar o check-in de bem-estar mais próximo no mesmo dia
-                        let countWithLowEnergy = 0;
-                        let countWithData = 0;
-                        const usados = new Set(); // check-ins que vieram antes destes consumos
-
-                        last10Consumptions.forEach(cons => {
-                            const consDate = cons.date;
-                            const consTime = new Date(cons.timestamp);
-
-                            // Encontrar check-ins de bem-estar do mesmo dia ANTES do consumo
-                            const priorWellbeing = analysisWellbeing.filter(w => {
-                                const wDate = w.date || safeToISODate(w.timestamp);
-                                return wDate === consDate && w.energy != null && new Date(w.timestamp) <= consTime;
-                            });
-
-                            if (priorWellbeing.length === 0) return;
-
-                            // Usar o check-in mais recente antes do consumo
-                            const latestPrior = priorWellbeing.reduce((latest, current) =>
-                                new Date(current.timestamp) > new Date(latest.timestamp) ? current : latest
-                            );
-
-                            countWithData++;
-                            usados.add(latestPrior);
-                            if (parseInt(latestPrior.energy) < 4) {
-                                countWithLowEnergy++;
-                            }
-                        });
-
-                        // Só mostrar se houver pelo menos 5 consumos com dados de energia
-                        if (countWithData < 5) return null;
-
-                        // ⚠️ ANTES: "Isto sugere uma forte correlação entre cansaço e
-                        // consumo" / "o cansaço pode ser um gatilho" — sem olhar para
-                        // quantas vezes a energia está baixa nos OUTROS check-ins (se
-                        // está quase sempre baixa, 7 em 10 não diz nada). Agora
-                        // compara-se com os outros check-ins, com teste (0/1 por
-                        // check-in; repetidos contam uma vez).
-                        const unicos = [...usados];
-                        const antes = unicos.map(w => (parseInt(w.energy) < 4 ? 1 : 0));
-                        const outros = analysisWellbeing
-                            .filter(w => w.energy != null && !isNaN(parseInt(w.energy)) && !usados.has(w))
-                            .map(w => (parseInt(w.energy) < 4 ? 1 : 0));
-                        const label = (<>⚡ <strong className={('text-white')}>{t('coach.energyLabel')}</strong>{' '}</>);
-                        if (antes.length < MIN_PER_WINDOW || outros.length < MIN_PER_WINDOW) {
-                            return (
-                                <p>
-                                    {label}
-                                    {t('coach.energyText', { total: countWithData, low: countWithLowEnergy })}{' '}
-                                    <span className="text-gray-400">{t('coach.energyFew', { nA: antes.length, nB: outros.length, min: MIN_PER_WINDOW, defaultValue: 'Para comparar com os outros check-ins são precisos {{min}} de cada lado (há {{nA}} e {{nB}}).' })}</span>
-                                </p>
-                            );
-                        }
-                        const test = diffPermutation(outros, antes);
-                        return (
-                            <p>
-                                {label}
-                                {t('coach.energyText', { total: countWithData, low: countWithLowEnergy })}{' '}
-                                {t('coach.energyCompare', { a: Math.round(media(antes) * 100), b: Math.round(media(outros) * 100), nB: outros.length, defaultValue: 'Nos check-ins logo antes de consumir, a energia estava baixa em {{a}}%; nos outros {{nB}} check-ins, em {{b}}%.' })}
-                                {' '}<span className="text-gray-400">{t('coach.diffSentence', { verdict: verdict(test.p) })}</span>
-                            </p>
-                        );
-                    })()}
                 </div>
             )}
             </div>

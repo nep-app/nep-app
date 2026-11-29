@@ -50,7 +50,7 @@
   * Ao contar por permutação, usar sempre `(b+1)/(m+1)`: com 5000 baralhações e zero acertos diz-se **"menos de 1 em 5000"**, nunca "zero".
   * *Plano completo em `PLANO-ESTATISTICA.md` (ecrã → n mínimo → p por permutação → parcial com Freedman–Lane).*
 
-* **Estatística partilhada:** usar `src/utils/stats.js` (Spearman + p por deslocamento circular para séries de dias; `diffPermutation` para dois grupos de registos). Não reinventar noutro sítio.
+* **Estatística partilhada:** usar `src/utils/stats.js` (Spearman + p por deslocamento circular para séries de dias; `diffPermutation` para dois grupos de registos). Não reinventar noutro sítio. Os testes da **Reflexão Geral** vivem todos em `src/utils/synthesis.js` (o texto de cima conta-os no total de perguntas); os blocos de pormenor do `AnalysesCoachTab` só descrevem. "Dia acima da meta" = mais do que a meta (não meta + 2).
 * **Nunca Ordenar Correlações por Força:** A tab das Correlações mostra os blocos por ordem FIXA no código, nunca por `|r|`. **Não mexer.** Ordenar pelas mais fortes é o tipo de melhoria que se propõe de boa-fé e que embute o problema das comparações múltiplas na própria interface: com 31 correlações no ecrã, a maior é quase sempre ruído, e quem lê lê-a como se fosse a única. Nenhum p-value salva uma interface que já escolheu a resposta.
 * **Regra Testável do "Não Sei":** Nenhum número vai para o ecrã se o código que o pôs lá **não pudesse ter decidido não o pôr**. Todo o caminho que mostra um valor tem de ter um ramo onde recusa mostrá-lo (dados insuficientes, sem meta, sem medição fiável). Verifica-se a ler o código — ao contrário do slogan, que não se testa.
 
