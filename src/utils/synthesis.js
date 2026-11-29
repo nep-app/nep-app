@@ -488,10 +488,12 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
     {
         const f = [];
         const sinais = itens.filter(x => x.estado === 'sinal');
+        let nIntro = 0;
         const K = sinais.length, Nt = res.nTestados;
         if (Nt === 0) f.push(t('sintese.p2NoTests', 'Ainda não há nenhuma pergunta com dados suficientes para testar.'));
         else if (K === 0) f.push(t('sintese.p2None', { N: Nt, defaultValue: 'Das {{N}} perguntas que deu para testar, nenhuma deu uma relação que se distinga do acaso.' }));
         else f.push(t(K === 1 ? 'sintese.p2IntroOne' : 'sintese.p2Intro', { N: Nt, K, defaultValue: K === 1 ? 'Das {{N}} perguntas que deu para testar, 1 distingue-se do acaso:' : 'Das {{N}} perguntas que deu para testar, {{K}} distinguem-se do acaso:' }));
+        nIntro = f.length;
         const dias = (n) => t(n === 1 ? 'sintese.nDay' : 'sintese.nDays', { n, defaultValue: n === 1 ? '({{n}} dia)' : '({{n}} dias)' });
         const meta = (x, qtd) => {
             // Regra do elogio: só com meta de reduzir se diz para que lado fica.
@@ -563,8 +565,10 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
                 default: break;
             }
         });
-        if (sinais.some(x => x.tipo !== 'periodo' && x.tipo !== 'micro')) f.push(t('sintese.notCause', 'Andarem juntas não quer dizer que uma cause a outra, nem diz qual dos lados é melhor.'));
-        paragrafos.push({ id: 'sinal', lead: t('sintese.lead2', 'O que se distingue do acaso.'), frases: f });
+        const achados = f.slice(nIntro);
+        const rodape = sinais.some(x => x.tipo !== 'periodo' && x.tipo !== 'micro') ? t('sintese.notCause', 'Andarem juntas não quer dizer que uma cause a outra, nem diz qual dos lados é melhor.') : null;
+        if (rodape) f.push(rodape);
+        paragrafos.push({ id: 'sinal', lead: t('sintese.lead2', 'O que se distingue do acaso.'), frases: f, intro: f.slice(0, nIntro).join(' '), achados, rodape });
     }
 
     // ===== 3. O que não se distingue do acaso =====
@@ -574,6 +578,7 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
             const lista = porArea.map(x => `${area(x.a)} (${x.k})`).join(', ');
             paragrafos.push({
                 id: 'acaso', lead: t('sintese.lead3', 'O que não se distingue do acaso.'),
+                chips: porArea.map(x => ({ label: area(x.a), k: x.k })),
                 frases: [
                     t('sintese.p3', { list: lista, defaultValue: 'Testámos e não se distinguiu do acaso (entre parênteses, quantas perguntas): {{list}}.' }),
                     t('sintese.p3Help', 'Isto não quer dizer que não haja ligação — quer dizer que, com estes dias, não se vê.'),
@@ -636,6 +641,7 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
         if (partes.length) {
             paragrafos.push({
                 id: 'naosei', lead: t('sintese.lead4', 'O que ainda não dá para saber.'),
+                itens: partes,
                 frases: [t('sintese.p4', { list: partes.join('; '), defaultValue: 'Ainda faltam dados para: {{list}}.' })],
             });
         }

@@ -2560,6 +2560,10 @@
       "sleep": "sleep",
       "mood": "mood",
       "energy": "energy"
-    }
+    },
+    "boxSinal": "stand out from chance",
+    "boxAcaso": "don't stand out",
+    "boxFalta": "not enough data yet",
+    "p3Chips": "The number is how many questions were tested in each area."
   }
 }

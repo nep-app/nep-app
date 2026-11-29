@@ -220,16 +220,109 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
                     {t('sintese.computing', 'A fazer as contas…')}
                 </div>
             )}
-            {paragrafos && (
-                <div className="rounded-xl border border-gray-700 bg-gray-800 px-4 py-4 space-y-3 text-sm leading-relaxed">
+            {paragrafos && (() => {
+                // Arrumado em blocos (pedido da Teresa: "texto corrido é difícil
+                // de seguir"). Cores NEUTRAS e só para o estado do teste —
+                // azul = distingue-se do acaso, cinzento = não se distingue,
+                // tracejado = faltam dados. Nunca verde/vermelho: isto não diz
+                // se é bom ou mau (regra do elogio).
+                const P = Object.fromEntries(paragrafos.map(p => [p.id, p]));
+                const nSinal = sintese.nSinal, nAcaso = sintese.nTestados - sintese.nSinal;
+                const nFalta = P.naosei?.itens?.length || 0;
+                const Titulo = ({ dot, children }) => (
+                    <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1.5">
+                        {dot}{children}
+                    </p>
+                );
+                const DOT_SINAL = <span className="inline-block w-2.5 h-2.5 rounded-full bg-sky-400" />;
+                const DOT_ACASO = <span className="inline-block w-2.5 h-2.5 rounded-full bg-gray-500" />;
+                const DOT_FALTA = <span className="inline-block w-2.5 h-2.5 rounded-full border border-dashed border-gray-400" />;
+                const semPontoFinal = (s) => String(s).replace(/[.:]\s*$/, '');
+                return (
+                <div className="rounded-xl border border-gray-700 bg-gray-800 px-4 py-4 space-y-4 text-sm leading-relaxed">
                     <p className="text-xs text-gray-500">{t('sintese.howMade', 'Escrito pela app a partir das mesmas contas das outras abas — por regras, sem IA, e nada sai do telemóvel.')}</p>
-                    {paragrafos.map(par => (
-                        <p key={par.id} className={par.id === 'numeros' || par.id === 'sinal' ? 'text-gray-200' : 'text-gray-300'}>
-                            <strong className="text-white">{par.lead}</strong> {par.frases.join(' ')}
-                        </p>
-                    ))}
+
+                    {P.numeros && (
+                        <div>
+                            <Titulo>{semPontoFinal(P.numeros.lead)}</Titulo>
+                            <ul className="space-y-1 text-gray-200">
+                                {P.numeros.frases.map((f, i) => (
+                                    <li key={i} className="flex gap-2"><span className="text-gray-500">·</span><span>{f}</span></li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
+                    {sintese.nTestados > 0 && (
+                        <div className="grid grid-cols-3 gap-2 text-center">
+                            <div className="rounded-lg border border-sky-400/40 bg-sky-400/10 py-2">
+                                <div className="font-mono-theme text-lg text-sky-300">{nSinal}</div>
+                                <div className="text-[11px] leading-tight text-gray-300">{t('sintese.boxSinal', 'distinguem-se do acaso')}</div>
+                            </div>
+                            <div className="rounded-lg border border-gray-600 bg-gray-700/40 py-2">
+                                <div className="font-mono-theme text-lg text-gray-200">{nAcaso}</div>
+                                <div className="text-[11px] leading-tight text-gray-400">{t('sintese.boxAcaso', 'não se distinguem')}</div>
+                            </div>
+                            <div className="rounded-lg border border-dashed border-gray-600 py-2">
+                                <div className="font-mono-theme text-lg text-gray-400">{nFalta}</div>
+                                <div className="text-[11px] leading-tight text-gray-500">{t('sintese.boxFalta', 'ainda sem dados')}</div>
+                            </div>
+                        </div>
+                    )}
+
+                    {P.sinal && (
+                        <div>
+                            <Titulo dot={DOT_SINAL}>{semPontoFinal(P.sinal.lead)}</Titulo>
+                            {P.sinal.intro && !(P.sinal.achados?.length > 0) && <p className="text-xs text-gray-400 mb-2">{P.sinal.intro}</p>}
+                            {P.sinal.achados?.length > 0 && (
+                                <ul className="space-y-2">
+                                    {P.sinal.achados.map((f, i) => (
+                                        <li key={i} className="border-l-2 border-sky-400 pl-3 text-gray-100">{f}</li>
+                                    ))}
+                                </ul>
+                            )}
+                            {P.sinal.rodape && <p className="mt-2 text-xs text-gray-500">{P.sinal.rodape}</p>}
+                        </div>
+                    )}
+
+                    {P.acaso && (
+                        <div>
+                            <Titulo dot={DOT_ACASO}>{semPontoFinal(P.acaso.lead)}</Titulo>
+                            <div className="flex flex-wrap gap-1.5">
+                                {P.acaso.chips.map(c => (
+                                    <span key={c.label} className="rounded-full border border-gray-600 bg-gray-700/50 px-2.5 py-0.5 text-xs text-gray-300">
+                                        {c.label} <span className="font-mono-theme text-gray-400">· {c.k}</span>
+                                    </span>
+                                ))}
+                            </div>
+                            <p className="mt-1.5 text-xs text-gray-500">{t('sintese.p3Chips', 'O número é quantas perguntas foram testadas em cada área.')} {P.acaso.frases[1]}</p>
+                        </div>
+                    )}
+
+                    {P.naosei && (
+                        <details className="group">
+                            <summary className="cursor-pointer list-none">
+                                <Titulo dot={DOT_FALTA}>
+                                    {semPontoFinal(P.naosei.lead)} <span className="font-mono-theme normal-case text-gray-500">({nFalta})</span>
+                                    <span className="ml-auto text-gray-500 normal-case group-open:rotate-180 transition-transform">▾</span>
+                                </Titulo>
+                            </summary>
+                            <ul className="space-y-1 text-xs text-gray-400">
+                                {P.naosei.itens.map((f, i) => (
+                                    <li key={i} className="flex gap-2"><span>·</span><span>{f.charAt(0).toUpperCase() + f.slice(1)}.</span></li>
+                                ))}
+                            </ul>
+                        </details>
+                    )}
+
+                    {P.nota && (
+                        <div className="rounded-lg bg-gray-900/50 px-3 py-2 text-xs text-gray-400">
+                            <strong className="text-gray-300">{P.nota.lead}</strong> {P.nota.frases.join(' ')}
+                        </div>
+                    )}
                 </div>
-            )}
+                );
+            })()}
 
             {/* Os pormenores, numa só caixa, separados por linhas finas. */}
             <p className="px-1 pt-1 text-xs text-gray-500">{t('sintese.detailsIntro', 'Pormenores que o texto não repete:')}</p>

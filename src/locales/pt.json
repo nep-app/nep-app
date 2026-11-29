@@ -2560,6 +2560,10 @@
       "sleep": "sono",
       "mood": "humor",
       "energy": "energia"
-    }
+    },
+    "boxSinal": "distinguem-se do acaso",
+    "boxAcaso": "não se distinguem",
+    "boxFalta": "ainda sem dados",
+    "p3Chips": "O número é quantas perguntas foram testadas em cada área."
   }
 }
