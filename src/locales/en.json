@@ -1846,7 +1846,8 @@
       "firstConsTotal": {
         "label": "Time of first use → day total",
         "pos": "On days when the first use was later, there were more uses in total.",
-        "neg": "On days when the first use was later, there were fewer uses in total."
+        "neg": "On days when the first use was later, there were fewer uses in total.",
+        "nota": "Partly this is arithmetic: the later the first use, the fewer hours are left in the day for the others."
       },
       "intervalTotal": {
         "label": "Time between uses → day total",

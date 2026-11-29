@@ -1759,7 +1759,8 @@
       "firstConsTotal": {
         "label": "Hora do primeiro consumo → total do dia",
         "pos": "Nos dias em que o primeiro consumo foi mais tarde, houve mais consumos no total.",
-        "neg": "Nos dias em que o primeiro consumo foi mais tarde, houve menos consumos no total."
+        "neg": "Nos dias em que o primeiro consumo foi mais tarde, houve menos consumos no total.",
+        "nota": "Em parte isto é aritmética: quanto mais tarde for o primeiro consumo, menos horas sobram no dia para os outros."
       },
       "intervalTotal": {
         "label": "Tempo entre consumos → total do dia",
