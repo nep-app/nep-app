@@ -858,6 +858,11 @@ export function PatternsView({
                                                         // ── O que a verificação deixa dizer ──
                                                         const fmtDay = (k) => new Date(`${k}T12:00:00`).toLocaleDateString(i18n.language === 'en' ? 'en-GB' : 'pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
                                                         let headline; const notes = [], subNotes = [];
+                                                        // A lista dos sinais só vem aberta quando a app tem alguma coisa a
+                                                        // dizer com eles (passaram no teste). Quando não passam, os números
+                                                        // ficam fechados: mostrá-los todos ao lado de "não se distinguem do
+                                                        // acaso" lia-se como se dissessem alguma coisa (pedido da Teresa).
+                                                        let signalsOpen = false;
                                                         if (check.status === 'loading') {
                                                             headline = t('patterns.riskLevel.unknown');
                                                             notes.push(t('patterns.riskLevel.noteLoading'));
@@ -874,6 +879,7 @@ export function PatternsView({
                                                             const pShown = Number(check.p.toFixed(3));
                                                             const vals = { n: check.nTest, rho: fmtNum(check.rho, 2), p: fmtP(check) };
                                                             const linked = pShown < 0.05 && check.rho > 0;
+                                                            signalsOpen = linked;
                                                             if (!linked) {
                                                                 headline = t('patterns.riskLevel.chance');
                                                                 notes.push(t(S + 'noteChance', 'Nos {{n}} dias de teste, a soma que a app aprendeu não acompanhou o teu número de consumos (ρ = {{rho}}, {{p}}). Por isso a app não diz nada sobre hoje.', vals));
@@ -934,24 +940,30 @@ export function PatternsView({
                                                             <div className="bg-gray-800/40 border border-gray-700 rounded-lg p-4 mt-4">
                                                                 {head}
                                                                 <div className="text-sm leading-relaxed text-gray-200">
-                                                                    <strong className="text-white">{withMono(headline)}</strong>
+                                                                    <strong className="text-white">{withMono(headline ? headline.charAt(0).toUpperCase() + headline.slice(1) : headline)}</strong>
                                                                     {subNotes.length > 0 && (
                                                                         <div className="text-xs mt-1 text-gray-400 space-y-1">
                                                                             {subNotes.map((nt, i) => <div key={i}>{withMono(nt)}</div>)}
                                                                         </div>
                                                                     )}
-                                                                    {signalLines.length > 0 && (
-                                                                        <div className="mt-3 space-y-1">
-                                                                            <div className="text-xs font-semibold text-gray-400">{t(S + 'listTitle', 'Os sinais de hoje (vêm dos dias antes de hoje):')}</div>
-                                                                            {signalLines.map(([emoji, text], idx) => (
-                                                                                <div key={idx} className="text-xs text-gray-300">{emoji} {withMono(text)}</div>
-                                                                            ))}
-                                                                        </div>
-                                                                    )}
-                                                                    <div className="text-xs mt-3 pt-2 border-t border-gray-600 text-gray-400 space-y-1">
+                                                                    {/* Porquê, logo a seguir ao título (antes vinha no fim, depois da lista). */}
+                                                                    <div className="text-xs mt-2 text-gray-400 space-y-1">
                                                                         {notes.map((nt, i) => <div key={i}>{withMono(nt)}</div>)}
-                                                                        {learnedLine && <div>{withMono(learnedLine)}</div>}
+                                                                        {learnedLine && <div className="text-gray-500">{withMono(learnedLine)}</div>}
                                                                     </div>
+                                                                    {signalLines.length > 0 && (
+                                                                        <details className="group mt-3 pt-2 border-t border-gray-600" open={signalsOpen}>
+                                                                            <summary className="cursor-pointer list-none flex items-center justify-between text-xs font-semibold text-gray-400">
+                                                                                <span>{t(S + 'listTitleN', 'Os sinais de hoje ({{n}}), dos dias antes de hoje', { n: signalLines.length })}</span>
+                                                                                <span className="group-open:rotate-180 transition-transform">▾</span>
+                                                                            </summary>
+                                                                            <div className="mt-2 space-y-1">
+                                                                                {signalLines.map(([emoji, text], idx) => (
+                                                                                    <div key={idx} className="text-xs text-gray-300">{emoji} {withMono(text)}</div>
+                                                                                ))}
+                                                                            </div>
+                                                                        </details>
+                                                                    )}
                                                                 </div>
                                                             </div>
                                                         );

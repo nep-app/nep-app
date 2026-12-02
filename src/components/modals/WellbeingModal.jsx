@@ -140,6 +140,17 @@ export const WellbeingModal = ({
         </div>
         <div className="space-y-4">
       <div className="space-y-3">
+        {/* Data e hora primeiro (pedido da Teresa, 02-12-2026): é o que diz
+            a que momento o registo pertence. Por defeito, agora. */}
+        <div>
+          <label className="block text-sm font-medium text-gray-300 mb-2">{t('modals.wellbeing.dateLabel')}</label>
+          <input
+            type="datetime-local"
+            value={wellbeingForm.datetime || getCurrentDateTime()}
+            onChange={(e) => setWellbeingForm({...wellbeingForm, datetime: e.target.value})}
+            className="bg-gray-700 border-gray-600 text-white w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-400"
+          />
+        </div>
         <Scale10 kind="mood" value={wellbeingForm.mood} onChange={(v) => setWellbeingForm(f => ({ ...f, mood: v == null ? '' : String(v) }))} />
         <Scale10 kind="energy" value={wellbeingForm.energy} onChange={(v) => setWellbeingForm(f => ({ ...f, energy: v == null ? '' : String(v) }))} />
         <EmotionPicker
@@ -150,19 +161,10 @@ export const WellbeingModal = ({
         <button type="button" onClick={() => setDetails(v => !v)} aria-expanded={details} className="text-sm text-gray-300 underline underline-offset-4">
           {details
             ? (i18n.language === 'en' ? 'Fewer details ▴' : 'Menos detalhes ▴')
-            : (i18n.language === 'en' ? 'More details (date, water, nap, symptoms, notes…) ▾' : 'Mais detalhes (data, água, sesta, sintomas, notas…) ▾')}
+            : (i18n.language === 'en' ? 'More details (water, nap, symptoms, notes…) ▾' : 'Mais detalhes (água, sesta, sintomas, notas…) ▾')}
         </button>
       </div>
 {details && (<>
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">{t('modals.wellbeing.dateLabel')}</label>
-            <input
-              type="datetime-local"
-              value={wellbeingForm.datetime || getCurrentDateTime()}
-              onChange={(e) => setWellbeingForm({...wellbeingForm, datetime: e.target.value})}
-              className="bg-gray-700 border-gray-600 text-white w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-400"
-            />
-          </div>
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-2">{t('modals.wellbeing.selfcareLabel')}</label>
 

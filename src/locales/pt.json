@@ -1244,7 +1244,8 @@
       "goalBase": "Em todos os {{n}} dias de teste: {{a}} de {{n}} ficaram acima.",
       "similarDef": "Dias parecidos: dias de teste em que a soma dos sinais ficou no mesmo terço (baixo, meio ou alto) que a de hoje.",
       "learned": "A app aprendeu com os teus dias até {{date}} e testou nos {{n}} dias seguintes, que não tinha visto (em cada um, só sabia o que veio antes dele).",
-      "listTitle": "Os sinais de hoje (vêm dos dias antes de hoje):"
+      "listTitle": "Os sinais de hoje (vêm dos dias antes de hoje):",
+      "listTitleN": "Os sinais de hoje ({{n}}), dos dias antes de hoje"
     },
     "mgDay": {
       "mgSoFar": "{{mg}} mg até agora",

@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.1.1**
+**Versão actual: v9.2.0**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -85,7 +85,9 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   tinha visto (aprende com os mais antigos, testa nos mais recentes; mínimo
   30 + 20 dias). Com meta de consumos por dia, diz quantos dias com sinais
   parecidos ficaram acima da meta; sem meta, só descreve. Sem relação, diz que
-  não se distingue do acaso e não arrisca.
+  não se distingue do acaso e não arrisca. O porquê vem logo a seguir ao
+  título; a lista dos sinais só vem aberta quando passaram no teste.
+- **Bem-estar:** a data e a hora do registo são a primeira coisa do ecrã.
 - **Comparar** (este período vs o anterior), **Temporal** e **Estrutural**
   (horas do dia, intervalos, dose).
 
