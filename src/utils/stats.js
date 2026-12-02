@@ -249,7 +249,7 @@ export function walkForwardSignals(rows, nFeatures, { minTrain = WF_MIN_TRAIN, m
     // nunca deixa um modelo ver o dia que vai testar.
     if (refitEvery == null) refitEvery = Math.max(WF_REFIT_EVERY, Math.ceil(nTest / WF_MAX_REFITS));
     const start = n - nTest;
-    const testPos = [], testY = [], testKeys = [];
+    const testPos = [], testY = [], testKeys = [], testYAbs = [];
     let anyModel = false;
     for (let i = start; i < n; i += refitEvery) {
         const m = trainSignalModel(rows.slice(0, i), nFeatures);
@@ -257,12 +257,16 @@ export function walkForwardSignals(rows, nFeatures, { minTrain = WF_MIN_TRAIN, m
         for (let j = i; j < Math.min(n, i + refitEvery); j++) {
             testPos.push(m.position(rows[j].x));
             testY.push(rows[j].y);
+            // yAbs (opcional): o número de consumos tal como foi, quando y é
+            // outra coisa (ex.: a diferença para a semana). Serve para contar
+            // dias acima de uma meta, que é em números absolutos.
+            testYAbs.push(rows[j].yAbs ?? rows[j].y);
             testKeys.push(rows[j].key);
         }
     }
     const base = {
         n, nTrain: start, nTest, trainUntil: rows[start - 1].key, testFrom: rows[start].key, testTo: rows[n - 1].key,
-        testPos, testY, testKeys,
+        testPos, testY, testKeys, testYAbs,
     };
     const final = trainSignalModel(rows, nFeatures);
     if (!anyModel) return { status: 'flat', reason: 'noWeights', ...base, final };

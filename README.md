@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.2.1**
+**Versão actual: v9.3.0**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -80,7 +80,10 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   "esta semana", tendência, **Sinais de hoje**, mapa de calor, evolução da
   frequência, metas.
 - **Sinais de hoje:** junta sono, humor, energia, autocuidado, craving,
-  emoções e o ritmo dos últimos dias. Os pesos de cada sinal **aprendem-se com
+  emoções, consumos de ontem e a média da última semana. Desde a v9.3.0 a
+  pergunta é "este dia fica acima ou abaixo da tua última semana?" (e não
+  "quantos consumos?"), para o nível que sobe e desce ao longo dos meses não
+  esconder os outros sinais. Os pesos de cada sinal **aprendem-se com
   os dias da própria pessoa** e verificam-se só em dias que o modelo ainda não
   tinha visto (aprende com os mais antigos, testa nos mais recentes; mínimo
   30 + 20 dias). Com meta de consumos por dia, diz quantos dias com sinais

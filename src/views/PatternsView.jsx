@@ -327,11 +327,18 @@ export function PatternsView({
             const dowAvg = dowOk ? preSum[nDays][refDOW] / dowCount : null;
             const overallAvg = dowOk ? preTotal[nDays] / nDays : null;
 
-            // Consumos: os últimos 3 dias conhecidos vs. os 3 antes (dos 7 últimos)
-            const l7c = consKeys.slice(Math.max(0, nDays - 7), nDays).map(d => dailyData[d].consumptions);
-            const useTrend = l7c.length >= 6
-                ? { prev: l7c.slice(0, 3).reduce((s, c) => s + c, 0) / 3, recent: l7c.slice(-3).reduce((s, c) => s + c, 0) / 3 }
-                : null;
+            // A TUA ÚLTIMA SEMANA (02-12-2026, pedido da Teresa: "como melhorar as
+            // previsões"). Média de consumos nos dias CONHECIDOS dos 7 dias de
+            // calendário antes; precisa de 5 dos 7. É a régua de cada dia: a app
+            // passou a perguntar "este dia ficou acima ou abaixo da tua semana?"
+            // em vez de "quantos consumos?" — o teu nível sobe e desce ao longo
+            // dos meses e escondia o efeito dos outros sinais.
+            const d7 = getDS(7);
+            const semanaDias = consKeys.slice(Math.max(0, nDays - 7), nDays).filter(d => d >= d7);
+            const weekAvg = semanaDias.length >= 5 ? semanaDias.reduce((s, d) => s + dailyData[d].consumptions, 0) / semanaDias.length : null;
+            // Ontem (se for um dia conhecido): o sinal que mais costuma prever um
+            // dia é o anterior. Entra como diferença para a semana.
+            const yesterdayCons = consKeys[nDays - 1] === d1 ? dailyData[d1].consumptions : null;
 
             // Emoções (3 dias): craving ontem, parte de negativas, muitas a mudar
             const e1 = emotionsByDay[d1], e2 = emotionsByDay[d2] || [], e3 = emotionsByDay[d3] || [];
@@ -347,13 +354,14 @@ export function PatternsView({
                 moodTrend ? moodTrend.diff : null, energyTrend ? energyTrend.diff : null,
                 mgYesterday != null && mgAvg ? mgYesterday / mgAvg : null,
                 dowAvg != null ? dowAvg - overallAvg : null,
-                useTrend ? useTrend.recent - useTrend.prev : null,
+                yesterdayCons != null && weekAvg != null ? yesterdayCons - weekAvg : null,
                 craving, negRatio, unstable,
+                weekAvg,
             ];
-            const raw = { sleep, mood, energy, selfCare, scDays: scDays.length, moodTrend, energyTrend, mgYesterday, mgAvg, dowAvg, overallAvg, refDOW, useTrend, craving, negK, nEmotions: all.length, negRatio, unstable };
-            return { hasInputs: true, x, raw };
+            const raw = { sleep, mood, energy, selfCare, scDays: scDays.length, moodTrend, energyTrend, mgYesterday, mgAvg, dowAvg, overallAvg, refDOW, yesterdayCons, weekAvg, craving, negK, nEmotions: all.length, negRatio, unstable };
+            return { hasInputs: true, x, raw, weekAvg };
         };
-        const N_SIGNALS = 12;
+        const N_SIGNALS = 13;
 
         // ── OS DIAS PARA APRENDER E TESTAR ─────────────────────────
         // Dias com consumos conhecidos, antes de hoje (hoje ainda vai a meio),
@@ -363,8 +371,10 @@ export function PatternsView({
         for (const D of consKeys) {
             if (D >= forecastTodayKey) break;
             const f = featuresFor(D);
-            if (!f.hasInputs) continue;
-            rows.push({ key: D, x: f.x, y: dailyData[D].consumptions });
+            if (!f.hasInputs || f.weekAvg == null) continue; // sem semana, não há régua
+            // y = acima (+) ou abaixo (−) da tua última semana; yAbs = o número
+            // tal como foi (para contar dias acima de uma meta).
+            rows.push({ key: D, x: f.x, y: dailyData[D].consumptions - f.weekAvg, yAbs: dailyData[D].consumptions });
         }
 
         let check;
@@ -849,7 +859,9 @@ export function PatternsView({
                                                             r.energyTrend && ['📈', t(S + 'energyTrend', 'Energia na última semana: {{a}} → {{b}}', { a: fmtNum(r.energyTrend.a, 1), b: fmtNum(r.energyTrend.b, 1) })],
                                                             r.mgYesterday != null && r.mgAvg != null && ['💊', t(S + 'mg', 'Dose de ontem: {{y}} mg (média dos 30 dias antes: {{avg}} mg)', { y: Math.round(r.mgYesterday), avg: Math.round(r.mgAvg) })],
                                                             r.dowAvg != null && ['📅', t(S + 'dow', '{{day}}: em média {{a}} consumos neste dia da semana (todos os dias: {{b}})', { day: weekday.charAt(0).toUpperCase() + weekday.slice(1), a: fmtNum(r.dowAvg, 1), b: fmtNum(r.overallAvg, 1) })],
-                                                            r.useTrend && ['📊', t(S + 'useTrend', 'Consumos por dia: {{b}} nos últimos 3 dias, {{a}} nos 3 antes', { a: fmtNum(r.useTrend.prev, 1), b: fmtNum(r.useTrend.recent, 1) })],
+                                                            r.weekAvg != null && ['📊', r.yesterdayCons != null
+                                                                ? t(S + 'yesterdayWeek', 'Consumos ontem: {{y}} (média da última semana: {{w}})', { y: r.yesterdayCons, w: fmtNum(r.weekAvg, 1) })
+                                                                : t(S + 'weekOnly', 'Média de consumos na última semana: {{w}}', { w: fmtNum(r.weekAvg, 1) })],
                                                             r.craving != null && ['🔥', t(S + 'craving', 'Craving registado ontem: {{v}}', { v: yesNo(r.craving) })],
                                                             r.negRatio != null && ['🌧️', t(S + 'neg', 'Emoções negativas nos últimos 3 dias: {{k}} de {{n}}', { k: r.negK, n: r.nEmotions })],
                                                             r.unstable != null && ['🌊', t(S + 'unstable', 'Emoções a mudar muito ontem: {{v}}', { v: yesNo(r.unstable) })],
@@ -868,12 +880,12 @@ export function PatternsView({
                                                             notes.push(t('patterns.riskLevel.noteLoading'));
                                                         } else if (check.status === 'few') {
                                                             headline = t(S + 'fewHead', 'ainda há poucos dias para aprender');
-                                                            notes.push(t(S + 'few', 'Há {{n}} dias que contam, são precisos {{need}} ({{train}} para a app aprender com os teus dias e {{test}} para testar o que aprendeu). Contam os dias com consumos registados e algum registo nos 3 dias antes.', { n: check.n, need: check.need, train: WF_MIN_TRAIN, test: WF_MIN_TEST }));
+                                                            notes.push(t(S + 'few', 'Há {{n}} dias que contam, são precisos {{need}} ({{train}} para a app aprender com os teus dias e {{test}} para testar o que aprendeu). Contam os dias com consumos registados, algum registo nos 3 dias antes e pelo menos 5 dos 7 dias antes conhecidos (para haver uma "semana" com que comparar).', { n: check.n, need: check.need, train: WF_MIN_TRAIN, test: WF_MIN_TEST }));
                                                         } else if (check.status === 'flat') {
                                                             headline = t('patterns.riskLevel.unknown');
                                                             notes.push(check.reason === 'noWeights'
                                                                 ? t(S + 'flatNoWeights', 'Estes sinais quase não têm registos, ou foram sempre iguais — não há nada para a app aprender. Por isso não diz nada sobre hoje.')
-                                                                : t(S + 'flatNoVariation', 'Nos {{n}} dias de teste, o número de consumos ou a soma dos sinais foi sempre igual — não há nada para comparar. Por isso a app não diz nada sobre hoje.', { n: check.nTest }));
+                                                                : t(S + 'flatNoVariation', 'Nos {{n}} dias de teste, a diferença para a tua semana ou a soma dos sinais foi sempre igual — não há nada para comparar. Por isso a app não diz nada sobre hoje.', { n: check.nTest }));
                                                         } else {
                                                             // p como aparece no ecrã (3 casas): decide-se com o MESMO número.
                                                             const pShown = Number(check.p.toFixed(3));
@@ -882,17 +894,17 @@ export function PatternsView({
                                                             signalsOpen = linked;
                                                             if (!linked) {
                                                                 headline = t('patterns.riskLevel.chance');
-                                                                notes.push(t(S + 'noteChance', 'Nos {{n}} dias de teste, a soma que a app aprendeu não acompanhou o teu número de consumos (ρ = {{rho}}, {{p}}). Por isso a app não diz nada sobre hoje.', vals));
+                                                                notes.push(t(S + 'noteChance', 'Nos {{n}} dias de teste, a soma que a app aprendeu não acompanhou se o dia ficou acima ou abaixo da tua última semana (ρ = {{rho}}, {{p}}). Por isso a app não diz nada sobre hoje.', vals));
                                                             } else {
                                                                 // Meta de consumos por dia (reduzir manda, como no resto do ecrã).
                                                                 const goal = activeGoal('reduce_frequency') || activeGoal('keep_frequency');
                                                                 const target = goal ? parseFloat(goalTargetForDay(goal, forecastTodayKey)) : NaN;
                                                                 const keep = goal && isKeepGoal(goal.type);
                                                                 const tol = keep ? goalToleranceForDay(goal, forecastTodayKey) : 0;
-                                                                const linkedNote = t(S + 'noteLinked', 'Nos {{n}} dias de teste, a soma que a app aprendeu andou junto com o teu número de consumos (ρ = {{rho}}, {{p}}). Andarem juntos não quer dizer que um cause o outro.', vals);
+                                                                const linkedNote = t(S + 'noteLinked', 'Nos {{n}} dias de teste, a soma que a app aprendeu andou junto com o dia ficar acima ou abaixo da tua última semana (ρ = {{rho}}, {{p}}). Andarem juntos não quer dizer que um cause o outro.', vals);
                                                                 if (!goal || !Number.isFinite(target) || todayPos == null) {
                                                                     // Sem meta: só descrição. Nada de "hoje vai ser dia de mais/menos".
-                                                                    headline = t(S + 'linkedHead', 'nos teus registos, estes sinais andaram junto com o teu número de consumos');
+                                                                    headline = t(S + 'linkedHead', 'nos teus registos, estes sinais andaram junto com o dia ficar acima ou abaixo da tua semana');
                                                                     notes.push(linkedNote);
                                                                     notes.push(t(S + 'noGoal', 'Sem uma meta tua de consumos por dia, a app fica pela descrição: não diz se hoje vai ser um dia de mais ou de menos.'));
                                                                 } else {
@@ -903,7 +915,7 @@ export function PatternsView({
                                                                         ? keepGoalZone(y, target, tol)
                                                                         : (meetsGoal(goal.type, y, target) ? 'in' : 'above');
                                                                     let k = 0, kIn = 0, kBelow = 0, sim = 0, allAbove = 0;
-                                                                    check.testY.forEach((y, i) => {
+                                                                    check.testYAbs.forEach((y, i) => {
                                                                         const z = zone(y);
                                                                         if (z === 'above') allAbove++;
                                                                         if (band(check.testPos[i]) !== todayBand) return;
@@ -915,7 +927,7 @@ export function PatternsView({
                                                                         : t(S + 'goalMax', 'no máximo {{t}} por dia', { t: fmtNum(target, target % 1 ? 1 : 0) });
                                                                     const MIN_SIMILAR = 5;
                                                                     if (sim < MIN_SIMILAR) {
-                                                                        headline = t(S + 'linkedHead', 'nos teus registos, estes sinais andaram junto com o teu número de consumos');
+                                                                        headline = t(S + 'linkedHead', 'nos teus registos, estes sinais andaram junto com o dia ficar acima ou abaixo da tua semana');
                                                                         notes.push(linkedNote);
                                                                         notes.push(t(S + 'goalFew', 'Só {{y}} dias de teste tiveram sinais parecidos com os de hoje — poucos para contar quantos ficaram acima da tua meta (são precisos {{min}}).', { y: sim, min: MIN_SIMILAR }));
                                                                     } else {
@@ -944,7 +956,7 @@ export function PatternsView({
                                                         if (compact) {
                                                             const line = check.status === 'flat'
                                                                 ? t(S + 'compactFlat', 'Ainda não há nada para a app aprender com estes sinais.')
-                                                                : t(S + 'compactChance', 'Os teus dias anteriores não preveem os consumos de hoje (testado em {{n}} dias).', { n: check.nTest });
+                                                                : t(S + 'compactChance', 'Os teus dias anteriores não preveem se hoje fica acima ou abaixo da tua última semana (testado em {{n}} dias).', { n: check.nTest });
                                                             return (
                                                                 <div className="bg-gray-800/40 border border-gray-700 rounded-lg p-4 mt-4">
                                                                     {head}
