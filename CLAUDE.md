@@ -8,7 +8,8 @@
 
 ## ⏳ PENDENTES PARA A PRÓXIMA CONVERSA (Lembrar a Teresa)
 
-1. **Diário Falso (2.ª Opção de Disfarce):** Diário genérico que NÃO escreve na coleção real de `thoughts`. Gesto de acesso: abrir data → hora `00:00` → PIN. Criar seletor de disfarce nas Definições e atualizar o modal explicativo do gesto.
+1. **Sinais de hoje — novos sinais (a partir de ~início de janeiro de 2027):** quando houver ~50 dias com registos, juntar à previsão (a) a **intenção** e o **"Como?"** de ONTEM, agrupados em 3–5 sinais (nunca um por botão: com ~100 dias, 35 sinais = "padrões" por acaso) e (b) o **"como acordaste" de HOJE** (registo de bem-estar `source: 'wake'` do novo ciclo), que é do próprio dia mas vem antes da maior parte dos consumos. Dias antes de 14-11-2026 (intenção) ficam sem valor, nunca "sem intenção". Tudo fica no telemóvel (nunca no research). Testar como hoje (walk-forward, ρ e p) e dizer à Teresa o resultado, mesmo que não preveja. Contexto: v9.3.0 já compara cada dia com a última semana dela.
+2. **Diário Falso (2.ª Opção de Disfarce):** Diário genérico que NÃO escreve na coleção real de `thoughts`. Gesto de acesso: abrir data → hora `00:00` → PIN. Criar seletor de disfarce nas Definições e atualizar o modal explicativo do gesto.
 
 *(Remover esta secção após a Teresa decidir/concluir).*
 
