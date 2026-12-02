@@ -1182,7 +1182,10 @@
       "similarDef": "Similar days: test days where the sum of the signs fell in the same third (low, middle or high) as today's.",
       "learned": "The app learned from your days up to {{date}} and tested on the {{n}} days after, which it had not seen (for each one, it only knew what came before it).",
       "listTitle": "Today's signs (from the days before today):",
-      "listTitleN": "Today's signals ({{n}}), from the days before today"
+      "listTitleN": "Today's signals ({{n}}), from the days before today",
+      "compactFlat": "There is nothing for the app to learn from these signals yet.",
+      "compactChance": "Your previous days don't predict today's use (tested on {{n}} days).",
+      "seeMore": "See more"
     },
     "mgDay": {
       "mgSoFar": "{{mg}} mg so far",

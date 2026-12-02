@@ -936,6 +936,41 @@ export function PatternsView({
                                                             ? t(S + 'learned', 'A app aprendeu com os teus dias até {{date}} e testou nos {{n}} dias seguintes, que não tinha visto (em cada um, só sabia o que veio antes dele).', { date: fmtDay(check.trainUntil), n: check.nTest })
                                                             : null;
 
+                                                        // Quando a app NÃO consegue prever (testou e não passou, ou não há
+                                                        // nada para aprender), o cartão fica numa linha e o resto vai para
+                                                        // "ver mais" (pedido da Teresa, 02-12-2026: muito espaço para dizer
+                                                        // "não sei"). O "não sei" continua lá, só mais curto.
+                                                        const compact = check.status === 'flat' || (check.status === 'tested' && !signalsOpen);
+                                                        if (compact) {
+                                                            const line = check.status === 'flat'
+                                                                ? t(S + 'compactFlat', 'Ainda não há nada para a app aprender com estes sinais.')
+                                                                : t(S + 'compactChance', 'Os teus dias anteriores não preveem os consumos de hoje (testado em {{n}} dias).', { n: check.nTest });
+                                                            return (
+                                                                <div className="bg-gray-800/40 border border-gray-700 rounded-lg p-4 mt-4">
+                                                                    {head}
+                                                                    <p className="text-sm leading-relaxed text-gray-200">{withMono(line)}</p>
+                                                                    <details className="group mt-2">
+                                                                        <summary className="cursor-pointer list-none flex items-center justify-between text-xs font-semibold text-gray-400">
+                                                                            <span>{t(S + 'seeMore', 'Ver mais')}</span>
+                                                                            <span className="group-open:rotate-180 transition-transform">▾</span>
+                                                                        </summary>
+                                                                        <div className="mt-2 text-xs text-gray-400 space-y-1">
+                                                                            {notes.map((nt, i) => <div key={i}>{withMono(nt)}</div>)}
+                                                                            {learnedLine && <div className="text-gray-500">{withMono(learnedLine)}</div>}
+                                                                        </div>
+                                                                        {signalLines.length > 0 && (
+                                                                            <div className="mt-3 pt-2 border-t border-gray-600 space-y-1">
+                                                                                <div className="text-xs font-semibold text-gray-400">{t(S + 'listTitleN', 'Os sinais de hoje ({{n}}), dos dias antes de hoje', { n: signalLines.length })}</div>
+                                                                                {signalLines.map(([emoji, text], idx) => (
+                                                                                    <div key={idx} className="text-xs text-gray-300">{emoji} {withMono(text)}</div>
+                                                                                ))}
+                                                                            </div>
+                                                                        )}
+                                                                    </details>
+                                                                </div>
+                                                            );
+                                                        }
+
                                                         return (
                                                             <div className="bg-gray-800/40 border border-gray-700 rounded-lg p-4 mt-4">
                                                                 {head}
