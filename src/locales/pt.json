@@ -1297,6 +1297,9 @@
     }
   },
   "urge": {
+    "freeTitle": "Uma pausa",
+    "freeSubtitle": "Para quando precisares, a qualquer hora. Os exercícios não ficam registados.",
+    "freeButton": "Pausa",
     "savedLocalOnly": "Guardei a pausa só neste telemóvel (a base deu erro).",
     "title": "Uma pausa antes",
     "subtitle": "Podes registar já ou fazer uma pausa — as duas estão bem.",

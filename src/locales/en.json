@@ -1297,6 +1297,9 @@
     "uses": "uses"
   },
   "urge": {
+    "freeTitle": "A pause",
+    "freeSubtitle": "For whenever you need it, any time. The exercises are not logged.",
+    "freeButton": "Pause",
     "savedLocalOnly": "Saved the pause only on this phone (the database failed).",
     "title": "A pause first",
     "subtitle": "You can log now or take a pause — both are fine.",

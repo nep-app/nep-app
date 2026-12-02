@@ -51,6 +51,9 @@ export function HomeViewRefactored({
   const [showSubstances, setShowSubstances] = useState(false);
   const [cachedTimeSince, setCachedTimeSince] = useState(null);
   const [showUrgeSurfing, setShowUrgeSurfing] = useState(false);
+  // "Uma pausa" aberta à mão, a qualquer hora (sem meta, não regista nada).
+  const [urgeFree, setUrgeFree] = useState(false);
+  const openFreePause = () => { setUrgeWarnings([]); setPendingConsumption(false); setUrgeFree(true); setShowUrgeSurfing(true); };
   const [pendingConsumption, setPendingConsumption] = useState(false);
   const [urgeWarnings, setUrgeWarnings] = useState([]);
 
@@ -277,6 +280,7 @@ export function HomeViewRefactored({
     const someGoalAsks = reasons.some(r => goalOffersUrge(byId.get(r.goalId), urgeExerciseEnabled));
     if ((someGoalAsks || isDemoMode) && urgeExerciseEnabled) {
       setUrgeWarnings(reasons);
+      setUrgeFree(false);
       setPendingConsumption(true);
       setShowUrgeSurfing(true);
     } else {
@@ -349,6 +353,7 @@ export function HomeViewRefactored({
       <HomeRelogio
         onMarkConsumption={handleMarkConsumption}
         onLogPast={openPastModal}
+        onOpenPause={openFreePause}
         currentReflection={currentReflection}
         alerts={cachedAlerts}
         onEdit={{ consumption: openEditConsumption, cycle: openEditCycle, wellbeing: openEditWellbeingLog }}
@@ -502,6 +507,9 @@ export function HomeViewRefactored({
           <div className="text-xs">{t('home2.substances')}</div>
         </button>
       </div>
+      <button onClick={openFreePause} className="w-full bg-gray-500/10 border border-gray-500/30 text-gray-200 rounded-xl py-2.5 text-sm font-medium hover:bg-gray-500/20 transition-colors">
+        <span aria-hidden="true">🌬️ </span>{t('urge.freeTitle')}
+      </button>
 
       {(() => {
         const freqGoal = goals.find(g => g.type === 'reduce_frequency');
@@ -625,7 +633,8 @@ export function HomeViewRefactored({
     {showUrgeSurfing && (
       <Suspense fallback={null}>
         <UrgeSurfingModal
-          onClose={() => { setShowUrgeSurfing(false); setPendingConsumption(false); }}
+          onClose={() => { setShowUrgeSurfing(false); setPendingConsumption(false); setUrgeFree(false); }}
+          free={urgeFree}
           onOpenThoughts={() => setShowThoughtsModal(true)}
           onOpenReflection={() => setShowReflectionModal(true)}
           onProceed={pendingConsumption ? () => registerNow() : null}

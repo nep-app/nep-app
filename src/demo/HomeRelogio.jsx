@@ -67,7 +67,7 @@ const sleepInterval = (cycle) => {
 
 const OPTION = 'min-h-[52px] rounded-xl border px-1 py-1.5 text-[11px] leading-tight font-medium flex flex-col items-center justify-center gap-0.5 transition-colors';
 
-export function HomeRelogio({ onMarkConsumption, onLogPast, currentReflection, alerts = [], onEdit = {}, onDelete }) {
+export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, currentReflection, alerts = [], onEdit = {}, onDelete }) {
   const { t, i18n } = useTranslation();
   const { consumptions = [], allConsumptions, cycles = [], wellbeingLogs = [], weighings = [], goals = [] } = useData();
   // A linha do dia mostra (e deixa editar) todos os registos; o relógio e as
@@ -318,11 +318,13 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, currentReflection, a
           creme (a cor do texto), meio transparente, para se destacar sem
           competir; Metas e Substâncias — o que tu defines — laranja. */}
       {/* Registos: uma fila só. As emoções estão dentro do Bem-estar; o Novo
-          Ciclo está no ecrã do dia (tocar no relógio). */}
-      <div className="w-full grid grid-cols-3 gap-2">
+          Ciclo está no ecrã do dia (tocar no relógio). A "Pausa" (cinzento, sem
+          cor de registo: não regista nada) abre os exercícios a qualquer hora. */}
+      <div className={`w-full grid ${onOpenPause ? 'grid-cols-4' : 'grid-cols-3'} gap-2`}>
         <button type="button" onClick={() => setShowWellbeingModal(true)} className={`${OPTION} bg-sky-500/20 border-sky-400/60 text-sky-50 hover:bg-sky-500/30`}><span aria-hidden="true">💙</span>{t('home.wellbeing')}</button>
         <button type="button" onClick={() => setShowDailyLogModal(true)} className={`${OPTION} bg-rose-500/20 border-rose-400/60 text-rose-50 hover:bg-rose-500/30`}><span aria-hidden="true">📊</span>{t('home.registerMg')}</button>
         <button type="button" onClick={() => setShowThoughtsModal(true)} className={`${OPTION} bg-violet-500/20 border-violet-400/60 text-violet-50 hover:bg-violet-500/30`}><span aria-hidden="true">💭</span>{t('home.thoughts')}</button>
+        {onOpenPause && <button type="button" onClick={onOpenPause} className={`${OPTION} bg-gray-500/15 border-gray-400/50 text-gray-100 hover:bg-gray-500/25`}><span aria-hidden="true">🌬️</span>{t('urge.freeButton')}</button>}
       </div>
 
       {/* Mensagem de Hoje, sem caixa, com a reflexão diária logo à frente */}

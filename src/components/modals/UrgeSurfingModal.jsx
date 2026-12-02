@@ -169,7 +169,7 @@ const NEEDS = [
   { key: 'care',    emoji: '💛', pt: 'Carinho',         en: 'Care',        ptTip: 'Sê gentil contigo agora, como serias com uma amiga a sentir isto.', enTip: 'Be kind to yourself right now, like you would with a friend feeling this.' },
 ];
 
-function NeedCheck({ onBack }) {
+function NeedCheck({ onBack, free }) {
   const { t, i18n } = useTranslation();
   const pt = i18n.language !== 'en';
   const [selected, setSelected] = useState(null);
@@ -178,7 +178,9 @@ function NeedCheck({ onBack }) {
   return (
     <div className="flex flex-col gap-4 py-2">
       <p className="text-sm text-gray-300 text-center px-2">
-        {pt ? 'Às vezes a vontade vem de uma necessidade. Do que é que precisas agora?' : 'Sometimes the urge comes from a need. What do you need right now?'}
+        {free
+          ? (pt ? 'Do que é que precisas agora?' : 'What do you need right now?')
+          : (pt ? 'Às vezes a vontade vem de uma necessidade. Do que é que precisas agora?' : 'Sometimes the urge comes from a need. What do you need right now?')}
       </p>
       <div className="grid grid-cols-2 gap-3">
         {NEEDS.map(item => (
@@ -206,7 +208,7 @@ function NeedCheck({ onBack }) {
 }
 
 // ── Ancorar 5-4-3-2-1 (grounding pelos sentidos) ────────────────────────────────
-function GroundingExercise({ onBack }) {
+function GroundingExercise({ onBack, free }) {
   const { t, i18n } = useTranslation();
   const pt = i18n.language !== 'en';
   const STEPS = [
@@ -240,7 +242,7 @@ function GroundingExercise({ onBack }) {
       ) : (
         <div className="text-center space-y-1 px-4">
           <p className="text-white font-semibold text-lg">{pt ? 'Feito.' : 'Done.'}</p>
-          <p className="text-sm text-gray-300">{pt ? 'Como estás agora? Registar ou não, a escolha é tua.' : 'How are you now? Log it or not, it is your call.'}</p>
+          <p className="text-sm text-gray-300">{free ? (pt ? 'Como estás agora?' : 'How are you now?') : (pt ? 'Como estás agora? Registar ou não, a escolha é tua.' : 'How are you now? Log it or not, it is your call.')}</p>
           <button onClick={() => setI(0)} className="text-xs text-purple-300 underline mt-2">{pt ? 'Fazer outra vez' : 'Do it again'}</button>
         </div>
       )}
@@ -290,10 +292,14 @@ const EXERCISES = [
   { key: 'move',      emoji: '🚶', titlePt: 'Mexer o corpo', titleEn: 'Move your body', descPt: 'Levantar, andar, água fria — descarregar o pico.', descEn: 'Stand up, walk, cold water — let the peak pass.' },
 ];
 
-export function UrgeSurfingModal({ onClose, onOpenThoughts, onOpenReflection, onProceed, onLog, onUpdate, warnings = [] }) {
+// free = aberta à mão (botão "Uma pausa" no Início), a qualquer hora e sem
+// meta nenhuma. Não é um impulso: não se regista nada nem conta no "Uma pausa
+// antes". Sem a pausa de 15 minutos (essa é "antes de decidir" consumir).
+export function UrgeSurfingModal({ onClose, onOpenThoughts, onOpenReflection, onProceed, onLog, onUpdate, warnings = [], free = false }) {
   const { t, i18n } = useTranslation();
   const pt = i18n.language !== 'en';
   const [active, setActive] = useState(null);
+  const exercises = free ? EXERCISES.filter(ex => ex.key !== 'timer') : EXERCISES;
   // Registo do momento de impulso: que exercícios usou + o que fez.
   // Guarda-se LOGO ao abrir o primeiro exercício (como "adiado") e depois só se
   // atualiza (mais exercícios, ou "registar agora"). Antes só se guardava ao
@@ -303,6 +309,7 @@ export function UrgeSurfingModal({ onClose, onOpenThoughts, onOpenReflection, on
   const savedRef = useRef(null);  // promessa com o id do registo guardado
   const finalRef = useRef(false); // já ficou o resultado final (fechou/registou)
   const persist = (outcome) => {
+    if (free) return;
     const payload = { exercises: Array.from(usedRef.current), outcome };
     if (!savedRef.current) {
       savedRef.current = Promise.resolve(onLog?.(payload)).catch(() => null);
@@ -343,8 +350,8 @@ export function UrgeSurfingModal({ onClose, onOpenThoughts, onOpenReflection, on
           {/* Header */}
           <div className="flex items-start justify-between mb-3">
             <div>
-              <h2 className="text-base font-bold text-white">⏸️ {t('urge.title')}</h2>
-              <p className="text-xs text-gray-400 mt-0.5">{t('urge.subtitle')}</p>
+              <h2 className="text-base font-bold text-white">{free ? `🌬️ ${t('urge.freeTitle')}` : `⏸️ ${t('urge.title')}`}</h2>
+              <p className="text-xs text-gray-400 mt-0.5">{free ? t('urge.freeSubtitle') : t('urge.subtitle')}</p>
             </div>
             <button onClick={handleClose} className="text-gray-500 hover:text-white text-2xl leading-none ml-4">✕</button>
           </div>
@@ -365,8 +372,8 @@ export function UrgeSurfingModal({ onClose, onOpenThoughts, onOpenReflection, on
           {/* Exercise area */}
           {active === 'timer'     && <TimerExercise     onBack={() => setActive(null)} />}
           {active === 'breathing' && <BreathingExercise onBack={() => setActive(null)} />}
-          {active === 'need'      && <NeedCheck         onBack={() => setActive(null)} />}
-          {active === 'grounding' && <GroundingExercise onBack={() => setActive(null)} />}
+          {active === 'need'      && <NeedCheck         onBack={() => setActive(null)} free={free} />}
+          {active === 'grounding' && <GroundingExercise onBack={() => setActive(null)} free={free} />}
           {active === 'move'      && <MoveExercise      onBack={() => setActive(null)} />}
 
           {/* Menu */}
@@ -388,7 +395,7 @@ export function UrgeSurfingModal({ onClose, onOpenThoughts, onOpenReflection, on
               <p className="text-xs font-semibold text-gray-400 pt-2 pb-0.5 px-1">{pt ? 'Ou, se quiseres, uma pausa primeiro:' : 'Or, if you like, a pause first:'}</p>
             </>
           )}
-          {EXERCISES.map(ex => (
+          {exercises.map(ex => (
                 <button key={ex.key} onClick={() => openExercise(ex.key)}
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-gray-800 border border-gray-700 hover:border-purple-700/50 text-left transition-all active:scale-[0.98]">
                   <span className="text-xl w-7 text-center flex-shrink-0">{ex.emoji}</span>
