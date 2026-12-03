@@ -105,6 +105,9 @@
     "previewSwapped": "Os pesos parecem trocados (o cheio é menor que o de antes). Confirma a ordem.",
     "notWeighedLink": "Enchi sem pesar",
     "notWeighedExplain": "A app marca este período como \"sem peso registado\" — mostra as tuas doses mas nunca inventa mg.",
+    "knownAddedLabel": "mg que puseste, se souberes (opcional)",
+    "knownAddedPlaceholder": "deixa vazio se não souberes",
+    "knownAddedHint": "Só se souberes mesmo (ex.: compraste uma quantidade certa e puseste tudo). Assim os dias à volta não ficam sem mg. A app nunca adivinha este número.",
     "notWeighedUnsureHint": "Não sabes se pesaste? Não uses este botão: vai a Histórico → Dias com registos em falta ou fora do normal → \"Não sei se pesei\".",
     "markNotWeighed": "Marcar \"não pesei\"",
     "save": "Guardar pesagem",
@@ -1349,6 +1352,10 @@
     "Rotina de sono (mesmo fim-de-semana): deita 21h-02h, acordar mesma hora ±1h. Padrões ajudam regulação emocional"
   ],
   "urgeStats": {
+    "lastPause": "Última pausa: {{date}}.",
+    "offGlobal": "Está desligada nas Definições, por isso não aparece ao registar.",
+    "offGoals": "Nenhuma das tuas metas a pede, por isso não aparece ao registar. Para voltar: Metas → editar uma meta → \"oferecer uma pausa antes de registar\".",
+    "onGoals": "Aparece quando registas um consumo que passa uma meta com a opção ligada.",
     "title": "Pausas antes de registar",
     "subtitlePeriod": "neste período",
     "subtitleAll": "desde sempre",
@@ -1673,15 +1680,16 @@
         "pos": "Nos dias com mais consumos, a noite a seguir teve mais horas de sono.",
         "neg": "Nos dias com mais consumos, a noite a seguir teve menos horas de sono."
       },
-      "bedtimeToCons": {
-        "label": "Hora de deitar → consumos no dia a seguir",
-        "pos": "Depois de noites em que te deitaste mais tarde, houve mais consumos no dia em que acordaste.",
-        "neg": "Depois de noites em que te deitaste mais tarde, houve menos consumos no dia em que acordaste."
+      "awakeToCons": {
+        "label": "Horas acordada antes de dormir → consumos no dia em que acordaste",
+        "pos": "Depois de ficares mais horas acordada antes de dormir, houve mais consumos no dia em que acordaste.",
+        "neg": "Depois de ficares mais horas acordada antes de dormir, houve menos consumos no dia em que acordaste."
       },
-      "consToBedtime": {
-        "label": "Consumos de um dia → hora de deitar nessa noite",
-        "pos": "Nos dias com mais consumos, deitaste-te mais tarde nessa noite.",
-        "neg": "Nos dias com mais consumos, deitaste-te mais cedo nessa noite."
+      "consToAwake": {
+        "label": "Consumos de um dia → horas acordada até te deitares",
+        "pos": "Nos dias com mais consumos, ficaste mais horas acordada até te deitares.",
+        "neg": "Nos dias com mais consumos, ficaste menos horas acordada até te deitares.",
+        "nota": "Em parte isto é aritmética: mais horas acordada dão mais tempo para consumir."
       },
       "consMood": {
         "label": "Consumos → humor no mesmo dia",
@@ -1718,15 +1726,15 @@
         "pos": "Depois de noites com mais horas de sono, o humor desse dia foi mais alto.",
         "neg": "Depois de noites com mais horas de sono, o humor desse dia foi mais baixo."
       },
-      "bedtimeMood": {
-        "label": "Hora de deitar → humor no dia a seguir",
-        "pos": "Depois de noites em que te deitaste mais tarde, o humor desse dia foi mais alto.",
-        "neg": "Depois de noites em que te deitaste mais tarde, o humor desse dia foi mais baixo."
+      "awakeMood": {
+        "label": "Horas acordada antes de dormir → humor no dia em que acordaste",
+        "pos": "Depois de ficares mais horas acordada antes de dormir, o humor do dia em que acordaste foi mais alto.",
+        "neg": "Depois de ficares mais horas acordada antes de dormir, o humor do dia em que acordaste foi mais baixo."
       },
-      "bedtimeEnergy": {
-        "label": "Hora de deitar → energia no dia a seguir",
-        "pos": "Depois de noites em que te deitaste mais tarde, a energia desse dia foi mais alta.",
-        "neg": "Depois de noites em que te deitaste mais tarde, a energia desse dia foi mais baixa."
+      "awakeEnergy": {
+        "label": "Horas acordada antes de dormir → energia no dia em que acordaste",
+        "pos": "Depois de ficares mais horas acordada antes de dormir, a energia do dia em que acordaste foi mais alta.",
+        "neg": "Depois de ficares mais horas acordada antes de dormir, a energia do dia em que acordaste foi mais baixa."
       },
       "consNegEmotions": {
         "label": "Consumos → emoções negativas no mesmo dia",
@@ -1834,8 +1842,9 @@
         "label": "energia",
         "unit": "/10"
       },
-      "bedtime": {
-        "label": "hora de deitar"
+      "awake": {
+        "label": "horas acordada",
+        "unit": " h"
       },
       "mg": {
         "label": "mg",

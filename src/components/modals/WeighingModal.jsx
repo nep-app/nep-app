@@ -67,12 +67,13 @@ export const WeighingModal = ({ isOpen, onClose, weighings = [], onSubmit }) => 
   const [leftoverPrev, setLeftoverPrev] = useState(''); // peso BRUTO do saco antigo (se ainda tinha resto)
   const [oldBagLeft, setOldBagLeft] = useState('vazio'); // 'vazio' | 'resto' — o que aconteceu ao saco antigo
   const [when, setWhen] = useState('');                 // data/hora da pesagem (local)
+  const [knownAdded, setKnownAdded] = useState('');    // "enchi sem pesar": mg que ela SABE que pôs (opcional)
 
   // Reset ao abrir/fechar
   React.useEffect(() => {
     if (isOpen) {
       setMode(firstEver ? 'novo' : 'normal');
-      setFull(''); setBefore(''); setEmpty(''); setLeftoverPrev(''); setOldBagLeft('vazio');
+      setFull(''); setKnownAdded(''); setBefore(''); setEmpty(''); setLeftoverPrev(''); setOldBagLeft('vazio');
       setWhen(nowLocalInput()); // por defeito, agora — mas o utilizador pode mudar
     }
   }, [isOpen, firstEver]);
@@ -118,7 +119,8 @@ export const WeighingModal = ({ isOpen, onClose, weighings = [], onSubmit }) => 
     const timestamp = new Date(chosen).toISOString();
     const date = chosen.split('T')[0];
     if (mode === 'naoPesei') {
-      onSubmit({ timestamp, date, notWeighed: true });
+      const k = num(knownAdded);
+      onSubmit({ timestamp, date, notWeighed: true, ...(k != null && k >= 0 ? { addedKnown: k } : {}) });
       return;
     }
     const record = { timestamp, date, full: fullN, before: effectiveBefore };
@@ -191,6 +193,13 @@ export const WeighingModal = ({ isOpen, onClose, weighings = [], onSubmit }) => 
           <div className="space-y-4">
             <p className="text-sm text-gray-300">{t('weighing.notWeighedExplain')}</p>
             <p className="text-xs text-gray-400">{t('weighing.notWeighedUnsureHint')}</p>
+            <div>
+              <label className="block text-sm font-medium mb-1 text-gray-300">{t('weighing.knownAddedLabel', 'mg que puseste, se souberes (opcional)')}</label>
+              <input type="number" inputMode="numeric" value={knownAdded} onChange={(e) => setKnownAdded(e.target.value)}
+                placeholder={t('weighing.knownAddedPlaceholder', 'deixa vazio se não souberes')}
+                className="bg-gray-700 border-gray-600 text-white w-full p-3 border rounded-lg focus:ring-2 focus:ring-purple-400" />
+              <p className="text-xs text-gray-400 mt-1">{t('weighing.knownAddedHint', 'Só se souberes mesmo (ex.: compraste uma quantidade certa e puseste tudo). Assim os dias à volta não ficam sem mg. A app nunca adivinha este número.')}</p>
+            </div>
             <div className="flex gap-2">
               <button onClick={() => setMode(firstEver ? 'novo' : 'normal')}
                 className="flex-1 bg-gray-700 hover:bg-gray-600 text-gray-300 py-2.5 rounded-lg font-medium">

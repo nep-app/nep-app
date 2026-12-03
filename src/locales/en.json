@@ -105,6 +105,9 @@
     "previewSwapped": "The weights look swapped (full is less than before). Check the order.",
     "notWeighedLink": "I refilled without weighing",
     "notWeighedExplain": "The app will mark this period as \"no weight recorded\" — it shows your doses but never invents mg.",
+    "knownAddedLabel": "mg you put in, if you know it (optional)",
+    "knownAddedPlaceholder": "leave empty if you don't know",
+    "knownAddedHint": "Only if you really know it (e.g. you bought an exact amount and put it all in). Then the days around it keep their mg. The app never guesses this number.",
     "notWeighedUnsureHint": "Not sure if you weighed? Do not use this button: go to History → Days with missing logs or out of the ordinary → \"I do not know if I weighed\".",
     "markNotWeighed": "Mark \"not weighed\"",
     "save": "Save weighing",
@@ -1349,6 +1352,10 @@
     "Sleep routine (same on weekends): to bed 9pm-2am, wake at the same time ±1h. Patterns help emotional regulation"
   ],
   "urgeStats": {
+    "lastPause": "Last pause: {{date}}.",
+    "offGlobal": "It's turned off in Settings, so it doesn't show when you log.",
+    "offGoals": "None of your goals asks for it, so it doesn't show when you log. To bring it back: Goals → edit a goal → \"offer a pause before logging\".",
+    "onGoals": "It shows when you log a use that goes past a goal with the option on.",
     "title": "Pauses before logging",
     "subtitlePeriod": "this period",
     "subtitleAll": "all time",
@@ -1711,8 +1718,9 @@
         "label": "energy",
         "unit": "/10"
       },
-      "bedtime": {
-        "label": "bedtime"
+      "awake": {
+        "label": "hours awake",
+        "unit": " h"
       },
       "mg": {
         "label": "mg",
@@ -1762,15 +1770,16 @@
         "pos": "On days with more uses, the night after had more hours of sleep.",
         "neg": "On days with more uses, the night after had fewer hours of sleep."
       },
-      "bedtimeToCons": {
-        "label": "Bedtime → uses the day after",
-        "pos": "After nights when you went to bed later, there were more uses on the day you woke up.",
-        "neg": "After nights when you went to bed later, there were fewer uses on the day you woke up."
+      "awakeToCons": {
+        "label": "Hours awake before sleeping → uses on the day you woke up",
+        "pos": "After staying awake longer before sleeping, there were more uses on the day you woke up.",
+        "neg": "After staying awake longer before sleeping, there were fewer uses on the day you woke up."
       },
-      "consToBedtime": {
-        "label": "Uses in a day → bedtime that night",
-        "pos": "On days with more uses, you went to bed later that night.",
-        "neg": "On days with more uses, you went to bed earlier that night."
+      "consToAwake": {
+        "label": "Uses in a day → hours awake until you went to bed",
+        "pos": "On days with more uses, you stayed awake longer before going to bed.",
+        "neg": "On days with more uses, you stayed awake for less time before going to bed.",
+        "nota": "Partly this is arithmetic: more hours awake give more time to use."
       },
       "consMood": {
         "label": "Uses → mood the same day",
@@ -1807,15 +1816,15 @@
         "pos": "After nights with more hours of sleep, mood that day was higher.",
         "neg": "After nights with more hours of sleep, mood that day was lower."
       },
-      "bedtimeMood": {
-        "label": "Bedtime → mood the day after",
-        "pos": "After nights when you went to bed later, mood that day was higher.",
-        "neg": "After nights when you went to bed later, mood that day was lower."
+      "awakeMood": {
+        "label": "Hours awake before sleeping → mood on the day you woke up",
+        "pos": "After staying awake longer before sleeping, mood on the day you woke up was higher.",
+        "neg": "After staying awake longer before sleeping, mood on the day you woke up was lower."
       },
-      "bedtimeEnergy": {
-        "label": "Bedtime → energy the day after",
-        "pos": "After nights when you went to bed later, energy that day was higher.",
-        "neg": "After nights when you went to bed later, energy that day was lower."
+      "awakeEnergy": {
+        "label": "Hours awake before sleeping → energy on the day you woke up",
+        "pos": "After staying awake longer before sleeping, energy on the day you woke up was higher.",
+        "neg": "After staying awake longer before sleeping, energy on the day you woke up was lower."
       },
       "consNegEmotions": {
         "label": "Uses → negative emotions the same day",

@@ -58,7 +58,7 @@ export const VARS = {
     cons: { label: 'consumos', unit: '/dia', fmt: 'n1' },
     mood: { label: 'humor', unit: '/10', fmt: 'n1' },
     energy: { label: 'energia', unit: '/10', fmt: 'n1' },
-    bedtime: { label: 'hora de deitar', unit: '', fmt: 'hhmm' },
+    awake: { label: 'horas acordada', unit: ' h', fmt: 'n1' },
     mg: { label: 'mg', unit: '/dia', fmt: 'n0' },
     negPct: { label: 'emoções negativas', unit: '%', fmt: 'n0' },
     selfCare: { label: 'autocuidado', unit: '/4', fmt: 'n1' },
@@ -105,14 +105,18 @@ export const PERGUNTAS = [
         label: 'Consumos de um dia → horas de sono nessa noite',
         pos: 'Nos dias com mais consumos, a noite a seguir teve mais horas de sono.',
         neg: 'Nos dias com mais consumos, a noite a seguir teve menos horas de sono.' },
-    { id: 'bedtimeToCons', g: 'sono', x: ['bedtime', 0], y: ['cons', 0],
-        label: 'Hora de deitar → consumos no dia a seguir',
-        pos: 'Depois de noites em que te deitaste mais tarde, houve mais consumos no dia em que acordaste.',
-        neg: 'Depois de noites em que te deitaste mais tarde, houve menos consumos no dia em que acordaste.' },
-    { id: 'consToBedtime', g: 'sono', x: ['cons', 0], y: ['bedtime', 1],
-        label: 'Consumos de um dia → hora de deitar nessa noite',
-        pos: 'Nos dias com mais consumos, deitaste-te mais tarde nessa noite.',
-        neg: 'Nos dias com mais consumos, deitaste-te mais cedo nessa noite.' },
+    // "Horas acordada" (desde que acordaste até te deitares) em vez da hora
+    // do relógio: deitar às 19h depois de uma noite em claro não é "cedo".
+    // A hora do relógio (com a volta às 18h) lia as diretas ao contrário.
+    { id: 'awakeToCons', g: 'sono', x: ['awake', 0], y: ['cons', 0],
+        label: 'Horas acordada antes de dormir → consumos no dia em que acordaste',
+        pos: 'Depois de ficares mais horas acordada antes de dormir, houve mais consumos no dia em que acordaste.',
+        neg: 'Depois de ficares mais horas acordada antes de dormir, houve menos consumos no dia em que acordaste.' },
+    { id: 'consToAwake', g: 'sono', x: ['cons', 0], y: ['awake', 1],
+        label: 'Consumos de um dia → horas acordada até te deitares',
+        pos: 'Nos dias com mais consumos, ficaste mais horas acordada até te deitares.',
+        neg: 'Nos dias com mais consumos, ficaste menos horas acordada até te deitares.',
+        nota: 'Em parte isto é aritmética: mais horas acordada dão mais tempo para consumir.' },
 
     { id: 'consMood', g: 'humor', x: ['cons', 0], y: ['mood', 0],
         label: 'Consumos → humor no mesmo dia',
@@ -143,14 +147,14 @@ export const PERGUNTAS = [
         label: 'Horas de sono → humor nesse dia',
         pos: 'Depois de noites com mais horas de sono, o humor desse dia foi mais alto.',
         neg: 'Depois de noites com mais horas de sono, o humor desse dia foi mais baixo.' },
-    { id: 'bedtimeMood', g: 'bem', x: ['bedtime', 0], y: ['mood', 0],
-        label: 'Hora de deitar → humor no dia a seguir',
-        pos: 'Depois de noites em que te deitaste mais tarde, o humor desse dia foi mais alto.',
-        neg: 'Depois de noites em que te deitaste mais tarde, o humor desse dia foi mais baixo.' },
-    { id: 'bedtimeEnergy', g: 'bem', x: ['bedtime', 0], y: ['energy', 0],
-        label: 'Hora de deitar → energia no dia a seguir',
-        pos: 'Depois de noites em que te deitaste mais tarde, a energia desse dia foi mais alta.',
-        neg: 'Depois de noites em que te deitaste mais tarde, a energia desse dia foi mais baixa.' },
+    { id: 'awakeMood', g: 'bem', x: ['awake', 0], y: ['mood', 0],
+        label: 'Horas acordada antes de dormir → humor no dia em que acordaste',
+        pos: 'Depois de ficares mais horas acordada antes de dormir, o humor do dia em que acordaste foi mais alto.',
+        neg: 'Depois de ficares mais horas acordada antes de dormir, o humor do dia em que acordaste foi mais baixo.' },
+    { id: 'awakeEnergy', g: 'bem', x: ['awake', 0], y: ['energy', 0],
+        label: 'Horas acordada antes de dormir → energia no dia em que acordaste',
+        pos: 'Depois de ficares mais horas acordada antes de dormir, a energia do dia em que acordaste foi mais alta.',
+        neg: 'Depois de ficares mais horas acordada antes de dormir, a energia do dia em que acordaste foi mais baixa.' },
 
     { id: 'consNegEmotions', g: 'emocoes', x: ['cons', 0], y: ['negPct', 0],
         label: 'Consumos → emoções negativas no mesmo dia',
@@ -241,7 +245,7 @@ export function buildCorrelationData({ analysisConsumptions = [], analysisWellbe
     // mudava a pergunta para "nos dias em que houve consumo…".)
     const dias = {};
     const dia = (d) => dias[d] || (dias[d] = {
-        cons: 0, sleep: null, mood: null, energy: null, bedtime: null, mg: null,
+        cons: 0, sleep: null, mood: null, energy: null, awake: null, mg: null,
         negPct: null, selfCare: null, triggers: null, interval: null, firstHour: null,
         consManha: 0, consTarde: 0, consNoite: 0,
     });
@@ -278,10 +282,46 @@ export function buildCorrelationData({ analysisConsumptions = [], analysisWellbe
         const x = dia(d);
         // `sleep: 0` = "não dormi" e conta; sem o campo = não se sabe.
         if (temValor(c.sleep)) x.sleep = parseFloat(c.sleep) + (sestaMin[d] || 0) / 60;
-        const bt = horaDeitarEmMinutos(c.bedtime);
-        if (bt != null) x.bedtime = bt;
         if (Array.isArray(c.triggers)) x.triggers = (x.triggers || 0) + c.triggers.length;
     });
+
+    // Horas acordada: do último acordar "a sério" até à hora a que se deitou
+    // para o sono que acaba no ciclo seguinte. Fica no dia desse ciclo
+    // seguinte (o dia em que acorda), como o sono. Hora de deitar absoluta:
+    // acordar − horas de sono; sem horas de sono, a última vez que o relógio
+    // marcou a hora de deitar antes de acordar. "Não dormi" (sono 0) não
+    // fecha o período: não há valor nesse ciclo e o acordar a sério anterior
+    // continua a contar. Fora de 0–72 h não se usa (registo estranho).
+    {
+        const ord = analysisCycles
+            .map(c => ({ c, t: new Date(c.timestamp).getTime(), d: c.date || safeToISODate(c.timestamp) }))
+            .filter(o => Number.isFinite(o.t) && o.d)
+            .sort((a, b) => a.t - b.t);
+        // Um dia de calendário sem ciclo nenhum pelo meio = não se sabe o que
+        // aconteceu (podia ser só não ter registado): recomeça. Uma direta
+        // registada como "Não dormi" tem ciclo nesse dia, por isso conta.
+        let acordou = null, ultimoDia = null;
+        const diasEntre = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 86400000);
+        ord.forEach(({ c, t, d }) => {
+            if (ultimoDia != null && diasEntre(ultimoDia, d) > 1) acordou = null;
+            ultimoDia = d;
+            const naoDormiu = temValor(c.sleep) && parseFloat(c.sleep) === 0;
+            if (naoDormiu) return;
+            let deitou = null;
+            if (temValor(c.sleep)) deitou = t - parseFloat(c.sleep) * 3600000;
+            else if (typeof c.bedtime === 'string' && /^\d{1,2}:\d{2}$/.test(c.bedtime)) {
+                const [h, m] = c.bedtime.split(':').map(Number);
+                const b = new Date(t); b.setHours(h, m, 0, 0);
+                if (b.getTime() > t) b.setDate(b.getDate() - 1);
+                deitou = b.getTime();
+            }
+            if (acordou != null && deitou != null && cicloPorDia[d] === c) {
+                const h = (deitou - acordou) / 3600000;
+                if (h > 0 && h <= 72) dia(d).awake = h;
+            }
+            acordou = t;
+        });
+    }
 
     // Bem-estar: humor, energia, emoções, autocuidado (+ sono antigo).
     const emo = {};

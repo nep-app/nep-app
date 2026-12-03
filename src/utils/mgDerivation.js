@@ -125,11 +125,29 @@ function countDosesByCycle(owner, nCycles) {
 }
 
 // Constrói a lista de ciclos entre refills consecutivos (interno, reutilizado).
+// "Enchi sem pesar" com a quantidade que a pessoa SABE que pôs (addedKnown,
+// escrita por ela, ex.: comprou uma quantidade certa e pôs tudo): não parte o
+// período em dois buracos. Junta-se a pesagem anterior com a seguinte e
+//   consumido = cheio(anterior) + posto(sem pesar) − antes(seguinte).
+// Só quando as duas pesagens à volta são normais (com os pesos precisos). Sem
+// addedKnown fica como sempre: dois períodos sem mg. A app nunca o adivinha.
+const knownAdded = (w) => (w && w.notWeighed && typeof w.addedKnown === 'number' && w.addedKnown >= 0 ? w.addedKnown : null);
+
 function buildCycles(ws) {
   const cycles = [];
   for (let i = 1; i < ws.length; i++) {
     const prev = ws[i - 1];
     const curr = ws[i];
+    const nxt = ws[i + 1];
+    if (knownAdded(curr) != null && nxt && !prev.notWeighed && !prev.forgottenRefill && prev.full != null
+        && !nxt.notWeighed && !nxt.forgottenRefill && !nxt.isNewBag && nxt.before != null) {
+      let consumed = prev.full + knownAdded(curr) - nxt.before;
+      let reason = null;
+      if (consumed < 0) { consumed = null; reason = 'negative'; }
+      cycles.push({ start: toMs(prev.timestamp), end: toMs(nxt.timestamp), consumed, measured: consumed != null, forgotten: false, reason, reasonDetail: null, closing: nxt, viaKnownAdded: curr });
+      i++; // a pesagem seguinte já fechou este período
+      continue;
+    }
     const start = toMs(prev.timestamp);
     const end = toMs(curr.timestamp);
     let consumed = null;
