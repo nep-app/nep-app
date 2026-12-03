@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.4.0**
+**Versão actual: v9.5.0**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -62,11 +62,13 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   antigas (de antes da v8.1.0) continuam ligadas como sempre. O interruptor das
   Config é o geral: desligado, nunca aparece. No modo demo aparece sempre. O
   momento fica guardado logo ao abrir o primeiro exercício.
-- **Uma pausa (sempre à mão, v9.4.0):** botão "🌬️ Pausa" no Início abre os
-  mesmos exercícios (respiração, o que preciso agora, ancorar, mexer o corpo,
-  escrever) a qualquer hora, sem meta. Não é um impulso: nada fica registado
-  nem conta nas estatísticas do "Uma pausa antes". Sem a pausa de 15 min, que
-  é "antes de decidir" consumir.
+- **Uma pausa (sempre à mão, v9.4.0/v9.5.0):** botão "🌬️ Pausa" no Início
+  (no relógio, encostado à direita da reflexão de hoje) abre os mesmos
+  exercícios a qualquer hora, sem meta, incluindo a pausa de 15 min com textos
+  neutros. Não é um impulso: fica como memória (`urgeEvents` com `kind:
+  'free'`) no ecrã do dia e no Histórico ("Tudo"), com caixote para apagar, mas
+  NÃO entra nas estatísticas do "Uma pausa antes", nem em contas/correlações,
+  nem no research.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·

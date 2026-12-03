@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 // ── Timer 15 min ──────────────────────────────────────────────────────────────
 const TIMER_OPTIONS = [15, 20, 30, 45, 60]; // minutos (15 = mínimo/por defeito)
 
-function TimerExercise({ onBack }) {
+function TimerExercise({ onBack, free }) {
   const { t, i18n } = useTranslation();
   const pt = i18n.language !== 'en';
   const [totalMin, setTotalMin] = useState(15);
@@ -32,7 +32,7 @@ function TimerExercise({ onBack }) {
   return (
     <div className="flex flex-col items-center gap-5 py-2">
       <p className="text-sm text-gray-300 text-center leading-relaxed px-2">
-        {t('urge.timerDesc')}
+        {free ? t('urge.freeTimerDesc') : t('urge.timerDesc')}
       </p>
       {atStart && (
         <div className="flex flex-col items-center gap-1">
@@ -67,9 +67,9 @@ function TimerExercise({ onBack }) {
       {done ? (
         <div className="text-center space-y-1 px-4">
           <p className="text-white font-semibold text-lg">✅ {t('urge.timerDoneTitle')}</p>
-          <p className="text-sm text-gray-300">{t('urge.timerDoneDesc')}</p>
+          <p className="text-sm text-gray-300">{free ? t('urge.freeTimerDoneDesc') : t('urge.timerDoneDesc')}</p>
         </div>
-      ) : (
+      ) : (!free &&
         <p className="text-xs text-gray-400 italic text-center px-6">{t('urge.timerQuote')}</p>
       )}
       <div className="flex gap-3">
@@ -292,14 +292,14 @@ const EXERCISES = [
   { key: 'move',      emoji: '🚶', titlePt: 'Mexer o corpo', titleEn: 'Move your body', descPt: 'Levantar, andar, água fria — descarregar o pico.', descEn: 'Stand up, walk, cold water — let the peak pass.' },
 ];
 
-// free = aberta à mão (botão "Uma pausa" no Início), a qualquer hora e sem
-// meta nenhuma. Não é um impulso: não se regista nada nem conta no "Uma pausa
-// antes". Sem a pausa de 15 minutos (essa é "antes de decidir" consumir).
+// free = aberta à mão (botão "Pausa" no Início), a qualquer hora e sem meta.
+// Não é um impulso: fica guardada como memória (kind 'free': aparece no ecrã
+// do dia e no Histórico) mas NÃO conta nas estatísticas do "Uma pausa antes"
+// nem vai para o research. Textos sem "vontade" nem "registar ou não".
 export function UrgeSurfingModal({ onClose, onOpenThoughts, onOpenReflection, onProceed, onLog, onUpdate, warnings = [], free = false }) {
   const { t, i18n } = useTranslation();
   const pt = i18n.language !== 'en';
   const [active, setActive] = useState(null);
-  const exercises = free ? EXERCISES.filter(ex => ex.key !== 'timer') : EXERCISES;
   // Registo do momento de impulso: que exercícios usou + o que fez.
   // Guarda-se LOGO ao abrir o primeiro exercício (como "adiado") e depois só se
   // atualiza (mais exercícios, ou "registar agora"). Antes só se guardava ao
@@ -309,8 +309,9 @@ export function UrgeSurfingModal({ onClose, onOpenThoughts, onOpenReflection, on
   const savedRef = useRef(null);  // promessa com o id do registo guardado
   const finalRef = useRef(false); // já ficou o resultado final (fechou/registou)
   const persist = (outcome) => {
-    if (free) return;
-    const payload = { exercises: Array.from(usedRef.current), outcome };
+    const payload = free
+      ? { exercises: Array.from(usedRef.current), kind: 'free' }
+      : { exercises: Array.from(usedRef.current), outcome };
     if (!savedRef.current) {
       savedRef.current = Promise.resolve(onLog?.(payload)).catch(() => null);
     } else {
@@ -370,7 +371,7 @@ export function UrgeSurfingModal({ onClose, onOpenThoughts, onOpenReflection, on
           )}
 
           {/* Exercise area */}
-          {active === 'timer'     && <TimerExercise     onBack={() => setActive(null)} />}
+          {active === 'timer'     && <TimerExercise     onBack={() => setActive(null)} free={free} />}
           {active === 'breathing' && <BreathingExercise onBack={() => setActive(null)} />}
           {active === 'need'      && <NeedCheck         onBack={() => setActive(null)} free={free} />}
           {active === 'grounding' && <GroundingExercise onBack={() => setActive(null)} free={free} />}
@@ -395,13 +396,13 @@ export function UrgeSurfingModal({ onClose, onOpenThoughts, onOpenReflection, on
               <p className="text-xs font-semibold text-gray-400 pt-2 pb-0.5 px-1">{pt ? 'Ou, se quiseres, uma pausa primeiro:' : 'Or, if you like, a pause first:'}</p>
             </>
           )}
-          {exercises.map(ex => (
+          {EXERCISES.map(ex => (
                 <button key={ex.key} onClick={() => openExercise(ex.key)}
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-gray-800 border border-gray-700 hover:border-purple-700/50 text-left transition-all active:scale-[0.98]">
                   <span className="text-xl w-7 text-center flex-shrink-0">{ex.emoji}</span>
                   <div className="flex-1 min-w-0">
                     <div className="font-semibold text-white text-sm">{ex.titleKey ? t(ex.titleKey) : (pt ? ex.titlePt : ex.titleEn)}</div>
-                    <div className="text-xs text-gray-400 leading-tight">{ex.descKey ? t(ex.descKey) : (pt ? ex.descPt : ex.descEn)}</div>
+                    <div className="text-xs text-gray-400 leading-tight">{free && ex.key === 'timer' ? t('urge.freeTimerShortDesc') : ex.descKey ? t(ex.descKey) : (pt ? ex.descPt : ex.descEn)}</div>
                   </div>
                   <span className="text-gray-500 flex-shrink-0 text-lg">›</span>
                 </button>

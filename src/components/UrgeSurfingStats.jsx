@@ -21,7 +21,7 @@ export function UrgeSurfingStats({ dateRange = null }) {
   // Fonte principal: base cifrada/sincronizada; junta o que ainda esteja em
   // localStorage (antes da migração), sem duplicar (dedup por instante).
   const events = useMemo(() => {
-    const fromDb = (urgeEvents || []).map(e => ({ ts: e.timestamp || e.ts, exercises: e.exercises, outcome: e.outcome }));
+    const fromDb = (urgeEvents || []).filter(e => e && e.kind !== 'free').map(e => ({ ts: e.timestamp || e.ts, exercises: e.exercises, outcome: e.outcome }));
     const seen = new Set(fromDb.map(e => e.ts));
     const merged = [...fromDb];
     for (const e of getUrgeEvents()) {

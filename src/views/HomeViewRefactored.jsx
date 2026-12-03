@@ -643,8 +643,11 @@ export function HomeViewRefactored({
             // poder atualizar o mesmo registo depois). Se falhar (ou não houver
             // função), não se perde: fica no telemóvel (localStorage), que a
             // contagem do "Surfar o impulso" também lê — e avisa-se.
-            const item = { id: genId(), timestamp: new Date().toISOString(), ...payload };
+            const item = { id: genId(), timestamp: new Date().toISOString(), ...(payload?.kind === 'free' ? { date: getTodayKey() } : {}), ...payload };
             const fallback = (err) => {
+              // Pausa livre: o registo antigo no telemóvel só sabe guardar
+              // impulsos (contava como "adiado"). Aqui não se guarda lá.
+              if (payload?.kind === 'free') { if (err) console.warn('[pausa] não guardei:', err?.message || err); return null; }
               try { logUrgeEvent(payload); } catch { /* sem storage */ }
               if (err) console.warn('[urge] não guardei na base, fica no telemóvel:', err?.message || err);
               showToast?.(t('urge.savedLocalOnly', 'Guardei o impulso só neste telemóvel (a base deu erro).'), 'info');

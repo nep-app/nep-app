@@ -31,7 +31,9 @@ export function computeUrgeStats(events = [], consumptions = [], dateRange = nul
     return day >= dateRange.start && day <= dateRange.end;
   };
 
-  const evts = (Array.isArray(events) ? events : []).filter(e => tsOf(e) && inRange(tsOf(e)));
+  // As pausas abertas à mão (kind 'free', botão "Pausa") não são impulsos:
+  // nunca entram nestas contas.
+  const evts = (Array.isArray(events) ? events : []).filter(e => e && e.kind !== 'free' && tsOf(e) && inRange(tsOf(e)));
 
   const consTimes = (Array.isArray(consumptions) ? consumptions : [])
     .map(c => new Date(c.timestamp || c.createdAt).getTime())

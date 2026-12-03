@@ -74,7 +74,7 @@ export function HistoryView({
     deleteItem,
     handleFillGap
 }) {
-    const { consumptions, allConsumptions, reflections, wellbeingLogs, cycles, thoughts, dailyLogs, weighings, updateWeighing, db } = useData();
+    const { consumptions, allConsumptions, reflections, wellbeingLogs, cycles, thoughts, dailyLogs, weighings, updateWeighing, db, urgeEvents } = useData();
     const { setShowCycleModal } = useUI();
     const [showAllCycleGaps, setShowAllCycleGaps] = useState(false);
     // A lista mostra TODOS os registos (também os só de outras substâncias);
@@ -205,6 +205,14 @@ export function HistoryView({
             .sort((a, b) => new Date(b.timestamp || b.date) - new Date(a.timestamp || a.date)),
         [weighings, dateRange]
     );
+
+    // Pausas abertas à mão (botão "Pausa", kind 'free'): só no "todos", como
+    // memória do dia. Os impulsos do "Uma pausa antes" não aparecem aqui.
+    const filteredPauses = useMemo(() => (
+        historyTopic === 'todos'
+            ? filterByDateRange((urgeEvents || []).filter(e => e && e.kind === 'free' && e.timestamp), dateRange)
+            : []
+    ), [historyTopic, urgeEvents, dateRange]);
 
     // Pesagens: só aparecem no tópico próprio e no "todos".
     const filteredWeighings = useMemo(() => (
@@ -433,9 +441,10 @@ export function HistoryView({
             ...filteredWellbeing.map(w => ({ type: 'wellbeing', data: w, timestamp: w.timestamp || w.date })),
             ...filteredReflections.map(r => ({ type: 'reflection', data: r, timestamp: r.timestamp || r.date })),
             ...filteredThoughts.map(t => ({ type: 'thought', data: t, timestamp: t.timestamp || t.date })),
-            ...filteredWeighings.map(w => ({ type: 'weighing', data: w, timestamp: w.timestamp || w.date }))
+            ...filteredWeighings.map(w => ({ type: 'weighing', data: w, timestamp: w.timestamp || w.date })),
+            ...filteredPauses.map(e => ({ type: 'pause', data: e, timestamp: e.timestamp }))
         ].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-    }, [filteredConsumptions, filteredDailyLogs, filteredCycles, filteredWellbeing, filteredReflections, filteredThoughts, filteredWeighings]);
+    }, [filteredConsumptions, filteredDailyLogs, filteredCycles, filteredWellbeing, filteredReflections, filteredThoughts, filteredWeighings, filteredPauses]);
 
     // Lista consumos+dailyLogs ordenada — memoizada para não re-ordenar a cada render
     const consumptionLogsSorted = useMemo(() => (
@@ -995,6 +1004,19 @@ export function HistoryView({
                                                                                     )}
                                                                                 </>
                                                                             )}
+                                                                        </div>
+                                                                    );
+                                                                } else if (item.type === 'pause') {
+                                                                    const e = item.data;
+                                                                    const d = safeDate(e.timestamp);
+                                                                    const names = (e.exercises || []).map(k => t(`urge.exName.${k}`, k));
+                                                                    return (
+                                                                        <div key={`p-${e.id}`} className="border-gray-500 bg-gray-700/20 border-l-4 pl-4 py-2 rounded-r-lg flex justify-between items-center gap-2">
+                                                                            <div className="text-sm text-gray-300">
+                                                                                <span className="text-xs text-gray-400 mr-2">{d ? d.toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' }) : ''}</span>
+                                                                                🌬️ {t('urge.pauseLabel')}{names.length ? <span className="text-gray-400"> · {names.join(', ')}</span> : null}
+                                                                            </div>
+                                                                            <button onClick={() => deleteItem('urgeEvents', e.id)} aria-label={isEN ? 'Delete' : 'Apagar'} className="text-gray-500 hover:text-red-400"><Icons.Trash2 className="w-3 h-3" aria-hidden="true" /></button>
                                                                         </div>
                                                                     );
                                                                 } else if (item.type === 'weighing') {

@@ -1298,7 +1298,7 @@
   },
   "urge": {
     "freeTitle": "A pause",
-    "freeSubtitle": "For whenever you need it, any time. The exercises are not logged.",
+    "freeSubtitle": "For whenever you need it, any time. It shows on your day, not counted as an urge.",
     "freeButton": "Pause",
     "savedLocalOnly": "Saved the pause only on this phone (the database failed).",
     "title": "A pause first",
@@ -1328,7 +1328,20 @@
     "breathingDoneDesc": "How do you feel now?",
     "thoughtsTitle": "Write what you feel",
     "thoughtsShortDesc": "Naming the emotion reduces its intensity — opens the journal",
-    "proceedAnyway": "Log it now →"
+    "proceedAnyway": "Log it now →",
+    "freeTimerShortDesc": "A few minutes just for you.",
+    "freeTimerDesc": "Give yourself a few minutes and see how you are.",
+    "freeTimerDoneDesc": "How are you now?",
+    "pauseLabel": "pause",
+    "exName": {
+      "timer": "timer",
+      "breathing": "breathing",
+      "need": "what I need",
+      "grounding": "grounding",
+      "move": "moving",
+      "thoughts": "writing",
+      "reflection": "reflection"
+    }
   },
   "defaultStrategies": [
     "Ask what you need right now: rest, food/water, company or calm — meet the real need first",

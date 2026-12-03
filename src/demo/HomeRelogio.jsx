@@ -69,7 +69,7 @@ const OPTION = 'min-h-[52px] rounded-xl border px-1 py-1.5 text-[11px] leading-t
 
 export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, currentReflection, alerts = [], onEdit = {}, onDelete }) {
   const { t, i18n } = useTranslation();
-  const { consumptions = [], allConsumptions, cycles = [], wellbeingLogs = [], weighings = [], goals = [] } = useData();
+  const { consumptions = [], allConsumptions, cycles = [], wellbeingLogs = [], weighings = [], goals = [], urgeEvents = [] } = useData();
   // A linha do dia mostra (e deixa editar) todos os registos; o relógio e as
   // contas usam só os da substância principal.
   const listCons = allConsumptions || consumptions;
@@ -102,6 +102,8 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
       .map(w => ({ ms: tsOf(w), mood: w.mood, energy: w.energy, nap: w.napDuration > 0 ? w.napDuration : null, w }))
       .filter(w => w.ms != null && w.ms > from3);
     const weighAll = weighings.filter(w => !w.notWeighed).map(w => ({ ms: tsOf(w), w })).filter(x => x.ms != null && x.ms > from3);
+    // Pausas abertas à mão (botão "Pausa"): só memória, sem contas.
+    const pausesAll = (urgeEvents || []).filter(e => e && e.kind === 'free').map(e => ({ ms: tsOf(e), e })).filter(x => x.ms != null && x.ms > from3);
 
     // 24h: start/end cortados à janela (para o arco do relógio); realStart
     // guarda a hora a que se deitou de facto (para a lista do dia).
@@ -111,6 +113,7 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
       sleeps,
       states: statesAll.filter(w => w.ms > from),
       weigh: weighAll.filter(x => x.ms > from && x.ms <= now),
+      pauses: pausesAll.filter(x => x.ms > from),
     };
 
     const todayKey = getTodayKey();
@@ -120,12 +123,12 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
     // que o "N consumos hoje".
     const counted3 = consumptions.filter(c => { const t = tsOf(c); return t != null && t > from3; });
     const r3 = {
-      cons: consAll, sleeps: sleepsAll, states: statesAll, weigh: weighAll,
+      cons: consAll, sleeps: sleepsAll, states: statesAll, weigh: weighAll, pauses: pausesAll,
       count: counted3.length,
       perDay: counted3.reduce((acc, c) => { const k = getDateKeyFromItem(c); acc[k] = (acc[k] || 0) + 1; return acc; }, {}),
     };
     return { last, cons24, sleeps, r24, r3, todayCount };
-  }, [consumptions, listCons, cycles, wellbeingLogs, weighings, now, from]);
+  }, [consumptions, listCons, cycles, wellbeingLogs, weighings, urgeEvents, now, from]);
 
   // ----- Estado do dia: sono / consumos / intervalo -----
   // Tudo visível de uma vez (sem carrossel). Cada linha só aparece se houver
@@ -318,13 +321,11 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
           creme (a cor do texto), meio transparente, para se destacar sem
           competir; Metas e Substâncias — o que tu defines — laranja. */}
       {/* Registos: uma fila só. As emoções estão dentro do Bem-estar; o Novo
-          Ciclo está no ecrã do dia (tocar no relógio). A "Pausa" (cinzento, sem
-          cor de registo: não regista nada) abre os exercícios a qualquer hora. */}
-      <div className={`w-full grid ${onOpenPause ? 'grid-cols-4' : 'grid-cols-3'} gap-2`}>
+          Ciclo está no ecrã do dia (tocar no relógio). */}
+      <div className="w-full grid grid-cols-3 gap-2">
         <button type="button" onClick={() => setShowWellbeingModal(true)} className={`${OPTION} bg-sky-500/20 border-sky-400/60 text-sky-50 hover:bg-sky-500/30`}><span aria-hidden="true">💙</span>{t('home.wellbeing')}</button>
         <button type="button" onClick={() => setShowDailyLogModal(true)} className={`${OPTION} bg-rose-500/20 border-rose-400/60 text-rose-50 hover:bg-rose-500/30`}><span aria-hidden="true">📊</span>{t('home.registerMg')}</button>
         <button type="button" onClick={() => setShowThoughtsModal(true)} className={`${OPTION} bg-violet-500/20 border-violet-400/60 text-violet-50 hover:bg-violet-500/30`}><span aria-hidden="true">💭</span>{t('home.thoughts')}</button>
-        {onOpenPause && <button type="button" onClick={onOpenPause} className={`${OPTION} bg-gray-500/15 border-gray-400/50 text-gray-100 hover:bg-gray-500/25`}><span aria-hidden="true">🌬️</span>{t('urge.freeButton')}</button>}
       </div>
 
       {/* Mensagem de Hoje, sem caixa, com a reflexão diária logo à frente */}
@@ -334,9 +335,18 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
             <span aria-hidden="true">💜 </span>{currentReflection}
           </p>
         )}
-        <button type="button" onClick={() => setShowReflectionModal(true)} className="mt-1 text-xs text-violet-200 hover:text-violet-100">
-          📝 {t('home2.reflect')} ›
-        </button>
+        {/* Reflexão à esquerda; "Pausa" encostada à direita (cinzento: não é
+            um registo, abre os exercícios a qualquer hora). */}
+        <div className="mt-1 flex items-center justify-between gap-2">
+          <button type="button" onClick={() => setShowReflectionModal(true)} className="text-xs text-violet-200 hover:text-violet-100 text-left">
+            📝 {t('home2.reflect')} ›
+          </button>
+          {onOpenPause && (
+            <button type="button" onClick={onOpenPause} className="flex-shrink-0 min-h-[36px] px-3 rounded-full text-xs font-medium bg-gray-500/15 border border-gray-400/50 text-gray-100 hover:bg-gray-500/25">
+              <span aria-hidden="true">🌬️ </span>{t('urge.freeButton')}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Metas: o que antes eram os avisos, bem à vista. Cada meta num cartão
@@ -429,7 +439,7 @@ function CycleNudge({ cycles, now, onOpen }) {
   );
 }
 
-const DELETE_COLLECTION = { consumption: 'consumptions', cycle: 'cycles', wellbeing: 'wellbeingLogs' };
+const DELETE_COLLECTION = { consumption: 'consumptions', cycle: 'cycles', wellbeing: 'wellbeingLogs', pause: 'urgeEvents' };
 
 function DayTimeline({ data, now, onClose, onEdit, onNewCycle, onDelete, canEdit = () => false }) {
   const { unloggedDates: unloggedTl } = useMetrics();
@@ -445,6 +455,7 @@ function DayTimeline({ data, now, onClose, onEdit, onNewCycle, onDelete, canEdit
     ...src.cons.map(x => ({ ms: x.ms, kind: 'use', record: x.c })),
     ...src.states.map(s => ({ ms: s.ms, kind: 'state', mood: s.mood, energy: s.energy, nap: s.nap, record: s.w })),
     ...src.weigh.map(x => ({ ms: x.ms, kind: 'weigh', w: x.w })),
+    ...(src.pauses || []).map(x => ({ ms: x.ms, kind: 'pause', record: x.e })),
   ].map(it => ({ ...it, dk: safeToISODate(it.ms) })).sort((a, b) => a.ms - b.ms)
     // Vários consumos no mesmo minuto ficam numa linha só ("consumo × 3").
     .reduce((acc, it) => {
@@ -469,6 +480,11 @@ function DayTimeline({ data, now, onClose, onEdit, onNewCycle, onDelete, canEdit
       return base;
     }
     return t('demoHome.tlWeigh');
+  };
+
+  const pauseText = (e) => {
+    const names = (e?.exercises || []).map(k => t(`urge.exName.${k}`, k));
+    return names.length ? `${t('urge.pauseLabel')} · ${names.join(', ')}` : t('urge.pauseLabel');
   };
 
   return (
@@ -509,6 +525,7 @@ function DayTimeline({ data, now, onClose, onEdit, onNewCycle, onDelete, canEdit
                 {it.kind === 'sleep' && <span className="w-2 h-8 rounded bg-amber-300/70" />}
                 {it.kind === 'state' && <span className="w-3 h-3 rounded-sm bg-sky-300" />}
                 {it.kind === 'weigh' && <span className="w-3 h-3 rounded-sm bg-teal-300" />}
+                {it.kind === 'pause' && <span className="w-3 h-3 rounded-full border-2 border-gray-400" />}
               </span>
               <span className="text-sm text-gray-200">
                 {it.kind === 'use' && <>{t('demoHome.tlUse')}{it.n > 1 ? ` × ${it.n}` : ''}{(() => { const f = formatSubstances(it.records.flatMap(r => r?.substances || [])); return f ? <span className="text-xs text-gray-400"> · {f}</span> : null; })()}</>}
@@ -523,6 +540,7 @@ function DayTimeline({ data, now, onClose, onEdit, onNewCycle, onDelete, canEdit
                   </span>
                 )}
                 {it.kind === 'weigh' && <span className="inline-block px-3 py-1 rounded-full bg-violet-500/15 border border-gray-700 text-gray-200 text-xs">{weighText(it.w)}</span>}
+                {it.kind === 'pause' && <span className="inline-block px-3 py-1 rounded-full bg-gray-500/15 border border-gray-600 text-gray-200 text-xs">🌬️ {pauseText(it.record)}</span>}
               </span>
               {/* Editar directamente daqui (consumos, sono, estado) */}
               <span className="flex gap-1 justify-end">
@@ -537,7 +555,7 @@ function DayTimeline({ data, now, onClose, onEdit, onNewCycle, onDelete, canEdit
                     {onDelete && <button type="button" onClick={() => onDelete('consumption', r)} aria-label={t('demoHome.tlDelete')} className="p-2 text-gray-500 hover:text-red-300"><Icons.Trash2 className="w-4 h-4" /></button>}
                   </span>
                 ))}
-                {[['sleep', 'cycle'], ['state', 'wellbeing']].map(([kindIt, kind]) => (it.kind === kindIt && it.record) ? (
+                {[['sleep', 'cycle'], ['state', 'wellbeing'], ['pause', 'pause']].map(([kindIt, kind]) => (it.kind === kindIt && it.record) ? (
                   <span key={kind} className="flex">
                     {canEdit(kind) && <button type="button" onClick={() => onEdit(kind, it.record)} aria-label={t('demoHome.tlEdit')} className="p-2 text-gray-400 hover:text-gray-100"><Icons.Edit className="w-4 h-4" /></button>}
                     {onDelete && <button type="button" onClick={() => onDelete(kind, it.record)} aria-label={t('demoHome.tlDelete')} className="p-2 text-gray-500 hover:text-red-300"><Icons.Trash2 className="w-4 h-4" /></button>}

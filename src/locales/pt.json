@@ -1298,7 +1298,7 @@
   },
   "urge": {
     "freeTitle": "Uma pausa",
-    "freeSubtitle": "Para quando precisares, a qualquer hora. Os exercícios não ficam registados.",
+    "freeSubtitle": "Para quando precisares, a qualquer hora. Fica no ecrã do dia, sem contar como impulso.",
     "freeButton": "Pausa",
     "savedLocalOnly": "Guardei a pausa só neste telemóvel (a base deu erro).",
     "title": "Uma pausa antes",
@@ -1328,7 +1328,20 @@
     "breathingDoneDesc": "Como te sentes agora?",
     "thoughtsTitle": "Escreve o que sentes",
     "thoughtsShortDesc": "Nomear a emoção reduz a sua intensidade — abre o diário",
-    "proceedAnyway": "Registar agora →"
+    "proceedAnyway": "Registar agora →",
+    "freeTimerShortDesc": "Uns minutos só para ti.",
+    "freeTimerDesc": "Dá-te uns minutos e vê como estás.",
+    "freeTimerDoneDesc": "Como estás agora?",
+    "pauseLabel": "pausa",
+    "exName": {
+      "timer": "tempo",
+      "breathing": "respiração",
+      "need": "o que preciso",
+      "grounding": "ancorar",
+      "move": "mexer o corpo",
+      "thoughts": "escrever",
+      "reflection": "reflexão"
+    }
   },
   "defaultStrategies": [
     "Pergunta o que precisas agora: descanso, comida/água, companhia ou calma — trata primeiro a necessidade real",
