@@ -78,13 +78,10 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   consumos" passa a ser a janela mais curta onde cabe metade dos consumos
   (dá a volta à meia-noite). Horas de sono → consumos: "no dia em que
   acordaste" e nota de aritmética.
-- **Horas acordada, mg e pausas (v9.7.0):** a hora de deitar (relógio) sai
+- **Horas acordada e pausas (v9.7.0):** a hora de deitar (relógio) sai
   das correlações; entra **horas acordada** (do acordar anterior até deitar,
   calculado pelo sono do ciclo). Um dia sem ciclo pelo meio = sem valor (não
-  se adivinha); "Não dormi" não fecha o período. "Enchi sem pesar" aceita,
-  opcional, os mg que puseste se souberes (`addedKnown`, também no lápis do
-  Histórico): com isso os dias à volta voltam a ter mg medidos
-  (`buildCycles`); sem isso fica tudo como antes. No cartão do "Uma pausa
+  se adivinha); "Não dormi" não fecha o período. No cartão do "Uma pausa
   antes": data da última pausa e porque deixou de aparecer (nenhuma meta
   com a opção ligada / interruptor geral).
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece

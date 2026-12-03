@@ -122,8 +122,7 @@ export function HistoryView({
         const dt = new Date(w.timestamp || (w.date ? `${w.date}T12:00:00` : Date.now()));
         setEwDatetime(toLocalInput(dt));
         const ref = weighingBeforeRef(w);
-        const added = w.notWeighed ? (typeof w.addedKnown === 'number' ? w.addedKnown : '')
-            : (typeof w.full === 'number' && ref != null) ? Math.round(w.full - ref) : '';
+        const added = (typeof w.full === 'number' && ref != null) ? Math.round(w.full - ref) : '';
         setEwAdded(added === '' ? '' : String(added));
         setEditingWeighing(w);
     };
@@ -134,11 +133,7 @@ export function HistoryView({
         if (isNaN(d)) return;
         const updates = { timestamp: d.toISOString(), date: safeToISODate(d) };
         const ref = weighingBeforeRef(w);
-        if (w.notWeighed) {
-            // "Enchi sem pesar": a quantidade que ela SABE que pôs (vazio = não sabe).
-            const v = ewAdded === '' ? null : parseFloat(ewAdded);
-            updates.addedKnown = v != null && !isNaN(v) && v >= 0 ? v : null;
-        } else if (weighingCanEditAdded(w) && ewAdded !== '' && ref != null) {
+        if (weighingCanEditAdded(w) && ewAdded !== '' && ref != null) {
             const addedVal = parseFloat(ewAdded);
             if (!isNaN(addedVal) && addedVal >= 0) {
                 updates.full = ref + addedVal;
@@ -512,9 +507,7 @@ export function HistoryView({
                         <div className="font-medium text-white">⚖️ {formatDateTime(dt)}</div>
                         {w.notWeighed ? (
                             <div className="text-sm mt-1 text-gray-300">
-                                {typeof w.addedKnown === 'number'
-                                    ? <>{isEN ? 'Filled without weighing · you said ' : 'Enchi sem pesar · disseste que puseste '}<span className="font-bold text-amber-200">{Math.round(w.addedKnown)}</span> mg</>
-                                    : (isEN ? 'Filled without weighing (no weight recorded)' : 'Enchi sem pesar (sem peso registado)')}
+                                {isEN ? 'Filled without weighing (no weight recorded)' : 'Enchi sem pesar (sem peso registado)'}
                             </div>
                         ) : (
                             <div className="text-sm mt-1 text-amber-200">
@@ -683,14 +676,7 @@ export function HistoryView({
                                                 <label className="block text-sm font-medium text-gray-300 mb-1">{isEN ? 'Date & time' : 'Data e hora'}</label>
                                                 <input type="datetime-local" value={ewDatetime} onChange={(e) => setEwDatetime(e.target.value)}
                                                     className="bg-gray-700 border border-gray-600 text-white w-full p-3 rounded-lg focus:ring-2 focus:ring-purple-400 mb-3" />
-                                                {editingWeighing.notWeighed ? (
-                                                    <>
-                                                        <label className="block text-sm font-medium text-gray-300 mb-1">{isEN ? 'mg you put in, if you know it (optional)' : 'mg que puseste, se souberes (opcional)'}</label>
-                                                        <input type="number" inputMode="numeric" value={ewAdded} onChange={(e) => setEwAdded(e.target.value)} placeholder={isEN ? "leave empty if you don't know" : 'deixa vazio se não souberes'}
-                                                            className="bg-gray-700 border border-gray-600 text-white w-full p-3 rounded-lg focus:ring-2 focus:ring-purple-400 mb-1" />
-                                                        <p className="text-xs text-gray-400 mb-4">{isEN ? 'Only if you really know it (e.g. you bought an exact amount and put it all in). With it, the days around this refill get mg again. The app never guesses this number.' : 'Só se souberes mesmo (ex.: compraste uma quantidade certa e puseste tudo). Com isto, os dias à volta deste enchimento voltam a ter mg. A app nunca adivinha este número.'}</p>
-                                                    </>
-                                                ) : weighingCanEditAdded(editingWeighing) ? (
+                                                {weighingCanEditAdded(editingWeighing) ? (
                                                     <>
                                                         <label className="block text-sm font-medium text-gray-300 mb-1">{isEN ? 'mg added to the bag' : 'mg postos no saco'}</label>
                                                         <input type="number" inputMode="numeric" value={ewAdded} onChange={(e) => setEwAdded(e.target.value)}
