@@ -98,16 +98,17 @@ export const VARS = {
 export const PERGUNTAS = [
     { id: 'sleepToCons', g: 'sono', x: ['sleep', 0], y: ['cons', 0],
         label: 'Horas de sono → consumos no dia a seguir',
-        pos: 'Depois de noites com mais horas de sono, houve mais consumos nesse dia.',
-        neg: 'Depois de noites com mais horas de sono, houve menos consumos nesse dia.' },
+        pos: 'Depois de noites com mais horas de sono, houve mais consumos no dia em que acordaste.',
+        neg: 'Depois de noites com mais horas de sono, houve menos consumos no dia em que acordaste.',
+        nota: 'Em parte isto é aritmética: mais horas a dormir deixam menos horas acordada nesse dia para consumir.' },
     { id: 'consToSleep', g: 'sono', x: ['cons', 0], y: ['sleep', 1],
         label: 'Consumos de um dia → horas de sono nessa noite',
         pos: 'Nos dias com mais consumos, a noite a seguir teve mais horas de sono.',
         neg: 'Nos dias com mais consumos, a noite a seguir teve menos horas de sono.' },
     { id: 'bedtimeToCons', g: 'sono', x: ['bedtime', 0], y: ['cons', 0],
         label: 'Hora de deitar → consumos no dia a seguir',
-        pos: 'Depois de noites em que te deitaste mais tarde, houve mais consumos nesse dia.',
-        neg: 'Depois de noites em que te deitaste mais tarde, houve menos consumos nesse dia.' },
+        pos: 'Depois de noites em que te deitaste mais tarde, houve mais consumos no dia em que acordaste.',
+        neg: 'Depois de noites em que te deitaste mais tarde, houve menos consumos no dia em que acordaste.' },
     { id: 'consToBedtime', g: 'sono', x: ['cons', 0], y: ['bedtime', 1],
         label: 'Consumos de um dia → hora de deitar nessa noite',
         pos: 'Nos dias com mais consumos, deitaste-te mais tarde nessa noite.',
@@ -356,14 +357,24 @@ export function buildCorrelationData({ analysisConsumptions = [], analysisWellbe
         pares[q.id] = { xs, ys };
     });
 
-    // Dispersão das horas de consumo (descrição, sem teste).
-    const horas = analysisConsumptions
-        .map(c => { const d = new Date(c.timestamp); return isNaN(d) ? null : d.getHours() + d.getMinutes() / 60; })
-        .filter(h => h != null);
-    let dispersao = { n: horas.length, sd: null };
-    if (horas.length >= MIN_DISPERSAO) {
-        const m = horas.reduce((s, h) => s + h, 0) / horas.length;
-        dispersao.sd = Math.sqrt(horas.reduce((s, h) => s + (h - m) ** 2, 0) / horas.length);
+    // Dispersão das horas de consumo (descrição, sem teste): a janela MAIS
+    // CURTA do relógio onde cabe metade dos consumos, dando a volta à
+    // meia-noite. (Antes era a distância média à "hora média" — com consumos
+    // às 23h e à 1h a hora média dava meio-dia, uma hora sem consumo nenhum.)
+    const mins = analysisConsumptions
+        .map(c => { const d = new Date(c.timestamp); return isNaN(d) ? null : d.getHours() * 60 + d.getMinutes(); })
+        .filter(h => h != null)
+        .sort((a, b) => a - b);
+    let dispersao = { n: mins.length, janela: null };
+    if (mins.length >= MIN_DISPERSAO) {
+        const n = mins.length, k = Math.ceil(n / 2);
+        const ext = mins.concat(mins.map(m => m + 1440));
+        let best = null;
+        for (let i = 0; i < n; i++) {
+            const len = ext[i + k - 1] - ext[i];
+            if (best == null || len < best.len) best = { len, ini: ext[i] % 1440, fim: ext[i + k - 1] % 1440 };
+        }
+        dispersao.janela = best;
     }
 
     const temBemEstar = datas.some(d => dias[d].sleep !== null || dias[d].mood !== null || dias[d].energy !== null);

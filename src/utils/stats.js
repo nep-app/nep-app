@@ -274,3 +274,75 @@ export function walkForwardSignals(rows, nFeatures, { minTrain = WF_MIN_TRAIN, m
     if (test.rho == null) return { status: 'flat', reason: 'noVariation', ...base, final };
     return { status: 'tested', ...base, ...test, final };
 }
+
+// ===== Etiquetas (emoções, gatilhos) vs consumos, COMPARANDO DIAS PARECIDOS =====
+// Problema que isto resolve: nos dias em que se registam mais emoções, cada
+// emoção tem mais hipóteses de aparecer — e esses dias também tinham mais
+// consumos. Resultado: quase todas as emoções (positivas e negativas) pareciam
+// "ir com mais consumos". Era UM achado repetido 15 vezes.
+// Aqui cada etiqueta só se compara com dias que tiveram um número parecido
+// de etiquetas registadas (4 grupos pelos quartis desse número). A diferença
+// é a média das diferenças dentro de cada grupo (pesos n_com·n_sem/n), e o p
+// vem de baralhar "com/sem" SÓ dentro de cada grupo: p = (b+1)/(m+1).
+// records: [{ day, labels }]; consOf(day) → nº de consumos.
+// Devolve { rows: [{ label, nWith, nWithout, avgWith, avgWithout, diff, p }], few, nDays }
+// por ordem de FREQUÊNCIA (nunca pela diferença).
+export function compareLabelsByDay(records, consOf, m = 2000) {
+    const base = new Set(), byLabel = new Map(), kDia = new Map();
+    records.forEach(({ day, labels }) => {
+        base.add(day);
+        if (!kDia.has(day)) kDia.set(day, new Set());
+        labels.forEach(l => {
+            kDia.get(day).add(l);
+            if (!byLabel.has(l)) byLabel.set(l, new Set());
+            byLabel.get(l).add(day);
+        });
+    });
+    const dias = [...base];
+    // Quartis do nº de etiquetas diferentes por dia → grupo de cada dia.
+    const ks = dias.map(d => kDia.get(d).size).sort((a, b) => a - b);
+    const q = (f) => ks[Math.min(ks.length - 1, Math.floor(f * ks.length))];
+    const cortes = [...new Set([q(0.25), q(0.5), q(0.75)])];
+    const grupo = (d) => { const k = kDia.get(d).size; let g = 0; while (g < cortes.length && k > cortes[g]) g++; return g; };
+    const gDia = new Map(dias.map(d => [d, grupo(d)]));
+    const nG = cortes.length + 1;
+
+    let seed = 20261203 >>> 0;
+    const rand = () => { seed = (seed + 0x6D2B79F5) >>> 0; let x = seed; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+
+    const rows = [];
+    let few = 0;
+    [...byLabel.entries()]
+        .sort((a, b) => b[1].size - a[1].size || String(a[0]).localeCompare(String(b[0])))
+        .forEach(([label, com]) => {
+            // Por grupo: valores e quantos "com".
+            const strata = Array.from({ length: nG }, () => ({ vals: [], nc: 0 }));
+            dias.forEach(d => {
+                const s = strata[gDia.get(d)];
+                if (com.has(d)) { s.vals.unshift(consOf(d)); s.nc++; } else s.vals.push(consOf(d));
+            });
+            const usados = strata.filter(s => s.nc > 0 && s.nc < s.vals.length)
+                .map(s => ({ vals: s.vals, nc: s.nc, n: s.vals.length, w: s.nc * (s.vals.length - s.nc) / s.vals.length, tot: s.vals.reduce((a, x) => a + x, 0) }));
+            const nWith = usados.reduce((a, s) => a + s.nc, 0);
+            const nWithout = usados.reduce((a, s) => a + s.n - s.nc, 0);
+            if (nWith < MIN_PER_WINDOW || nWithout < MIN_PER_WINDOW) { few++; return; }
+            const W = usados.reduce((a, s) => a + s.w, 0);
+            const stat = (arrs) => usados.reduce((a, s, i) => {
+                const arr = arrs[i];
+                let sc = 0; for (let j = 0; j < s.nc; j++) sc += arr[j];
+                return a + s.w * (sc / s.nc - (s.tot - sc) / (s.n - s.nc));
+            }, 0) / W;
+            const diff = stat(usados.map(s => s.vals));
+            const sh = usados.map(s => s.vals.slice());
+            const limit = Math.abs(diff) - 1e-9;
+            let hits = 0;
+            for (let k = 0; k < m; k++) {
+                sh.forEach(arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; } });
+                if (Math.abs(stat(sh)) >= limit) hits++;
+            }
+            const comV = [...com].map(consOf), semV = dias.filter(d => !com.has(d)).map(consOf);
+            rows.push({ label, nWith, nWithout, avgWith: mean(comV), avgWithout: semV.length ? mean(semV) : null, diff, p: (hits + 1) / (m + 1) });
+        });
+    return { rows, few, nDays: dias.length };
+}

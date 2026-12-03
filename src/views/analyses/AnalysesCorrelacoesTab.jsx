@@ -110,11 +110,12 @@ export const AnalysesCorrelacoesTab = React.memo(function AnalysesCorrelacoesTab
     const nDe = (q) => q.tipo === 'desc' ? dados.dispersao.n : (dados.pares[q.id]?.xs.length || 0);
     const minDe = (q) => q.tipo === 'desc' ? MIN_DISPERSAO : MIN_CORRELATION_N;
 
+    const hhmmMin = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     // ===== A resposta da pergunta aberta =====
     const renderResposta = () => {
         if (pergunta.tipo === 'desc') {
-            const { n, sd } = dados.dispersao;
-            if (sd == null) return (
+            const { n, janela } = dados.dispersao;
+            if (!janela) return (
                 <p className="text-sm text-gray-400">
                     {t('correlations.fewUses', { defaultValue: 'Ainda não há consumos suficientes — há {{n}}, faltam {{falta}}.', n, falta: MIN_DISPERSAO - n })}
                 </p>
@@ -122,10 +123,10 @@ export const AnalysesCorrelacoesTab = React.memo(function AnalysesCorrelacoesTab
             return (
                 <div className="space-y-2">
                     <p className="text-sm text-gray-200">
-                        {t('correlations.dispersionText', { defaultValue: 'Em média, cada consumo ficou a {{h}} h da hora média dos teus consumos.', h: num(sd, 1) })}
+                        {t('correlations.dispersionWindow', { defaultValue: 'Metade dos teus consumos cabe numa janela de {{h}} h: das {{a}} às {{b}}.', h: num(janela.len / 60, 1), a: hhmmMin(janela.ini), b: hhmmMin(janela.fim) })}
                     </p>
                     <p className="text-xs text-gray-400">
-                        {t('correlations.dispersionHelp', 'Número pequeno: os consumos juntam-se a horas parecidas. Número grande: espalham-se pelo dia. É só uma descrição — não compara nada com nada.')}
+                        {t('correlations.dispersionWindowHelp', 'Janela curta: os consumos juntam-se a certas horas. Perto de 12 h: espalham-se pelo dia todo. É só uma descrição, não compara nada com nada.')}
                     </p>
                     <p className="text-xs text-gray-500"><span className="font-mono-theme">{n}</span> {t('correlations.usesAnalysed', 'consumos')}</p>
                 </div>

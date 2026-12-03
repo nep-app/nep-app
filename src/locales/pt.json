@@ -1664,8 +1664,9 @@
     "q": {
       "sleepToCons": {
         "label": "Horas de sono → consumos no dia a seguir",
-        "pos": "Depois de noites com mais horas de sono, houve mais consumos nesse dia.",
-        "neg": "Depois de noites com mais horas de sono, houve menos consumos nesse dia."
+        "pos": "Depois de noites com mais horas de sono, houve mais consumos no dia em que acordaste.",
+        "neg": "Depois de noites com mais horas de sono, houve menos consumos no dia em que acordaste.",
+        "nota": "Em parte isto é aritmética: mais horas a dormir deixam menos horas acordada nesse dia para consumir."
       },
       "consToSleep": {
         "label": "Consumos de um dia → horas de sono nessa noite",
@@ -1674,8 +1675,8 @@
       },
       "bedtimeToCons": {
         "label": "Hora de deitar → consumos no dia a seguir",
-        "pos": "Depois de noites em que te deitaste mais tarde, houve mais consumos nesse dia.",
-        "neg": "Depois de noites em que te deitaste mais tarde, houve menos consumos nesse dia."
+        "pos": "Depois de noites em que te deitaste mais tarde, houve mais consumos no dia em que acordaste.",
+        "neg": "Depois de noites em que te deitaste mais tarde, houve menos consumos no dia em que acordaste."
       },
       "consToBedtime": {
         "label": "Consumos de um dia → hora de deitar nessa noite",
@@ -1894,6 +1895,8 @@
     "avgInDays": "Médias nestes {{n}} dias:",
     "dispersionText": "Em média, cada consumo ficou a {{h}} h da hora média dos teus consumos.",
     "dispersionHelp": "Número pequeno: os consumos juntam-se a horas parecidas. Número grande: espalham-se pelo dia. É só uma descrição — não compara nada com nada.",
+    "dispersionWindow": "Metade dos teus consumos cabe numa janela de {{h}} h: das {{a}} às {{b}}.",
+    "dispersionWindowHelp": "Janela curta: os consumos juntam-se a certas horas. Perto de 12 h: espalham-se pelo dia todo. É só uma descrição, não compara nada com nada.",
     "usesAnalysed": "consumos"
   },
   "sentiment": {
@@ -2359,6 +2362,12 @@
     "weekdayRange": "Entre os {{k}} dias da semana com registos suficientes, as emoções positivas vão de {{bestPct}}% ({{best}}) a {{worstPct}}% ({{worst}}). Uma diferença destas entre dias da semana {{verdict}}.",
     "weekdayFew": "Para comparar dias da semana são precisos pelo menos {{min}} registos com emoções em cada dia (por agora só {{k}} dias da semana chegam lá).",
     "compareNone": "Ainda não dá para comparar: cada uma precisa de pelo menos {{min}} dias com ela e {{min}} sem ela (há {{n}} dias com registo).",
+    "compareIntroAdj": "Consumos por dia a mais (+) ou a menos (−) nos dias com cada uma, comparando com dias em que registaste um número parecido.",
+    "pillSignal": "dificilmente é acaso",
+    "pillChance": "pode ser acaso",
+    "compareMore": "Como ler",
+    "compareWhyAdj": "Porquê \"número parecido\": nos dias em que registas mais, cada uma tem mais hipóteses de aparecer, e esses dias também tinham mais consumos. Sem esta comparação, quase todas pareciam ir com mais consumos.",
+    "compareDays": "\"d\" = dias em que aparece.",
     "compareIntro": "Consumos por dia, em média, nos dias em que registaste cada uma e nos outros dias com registo.",
     "compareRow": "{{nA}} dias com, {{nB}} sem — a diferença {{verdict}}.",
     "compareMultiple": "São {{k}} comparações ao mesmo tempo: é normal uma ou outra parecer diferente só por acaso.",
@@ -2521,6 +2530,10 @@
     "per_mood": "O humor médio foi {{a}}/10, contra {{b}}/10 no período anterior ({{nA}} e {{nB}} dias).",
     "micro": "Nos últimos 7 dias houve em média {{a}} consumos por dia, contra {{b}} nas 3 semanas antes ({{nA}} e {{nB}} dias).",
     "weekCons": "Os dias da semana não foram todos iguais: com mais consumos em média, {{hi}} ({{hiAvg}}); com menos, {{lo}} ({{loAvg}}) — em {{n}} dias.",
+    "emotionsMore": "Nos dias com {{list}} houve mais consumos do que em dias com um número parecido de emoções registadas (consumos por dia a mais).",
+    "emotionsLess": "Nos dias com {{list}} houve menos consumos do que em dias com um número parecido de emoções registadas (consumos por dia a menos).",
+    "triggersMore": "Nos dias com o gatilho {{list}} houve mais consumos do que em dias com um número parecido de gatilhos registados.",
+    "triggersLess": "Nos dias com o gatilho {{list}} houve menos consumos do que em dias com um número parecido de gatilhos registados.",
     "emotion": "Nos dias em que registaste «{{label}}» houve em média {{a}} consumos, contra {{b}} nos outros dias com emoções registadas ({{nA}} e {{nB}} dias).",
     "trigger": "Nos dias com o gatilho «{{label}}» houve em média {{a}} consumos, contra {{b}} nos outros dias com gatilhos registados ({{nA}} e {{nB}} dias).",
     "weekEmo": "A parte de emoções positivas mudou com o dia da semana mais do que o acaso costuma dar: de {{hiPct}}% ({{hi}}) a {{loPct}}% ({{lo}}).",

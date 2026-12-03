@@ -21,7 +21,7 @@
 // useCrossMountMemo); buildSynthesisParagraphs() só escreve (barato).
 
 import { PERGUNTAS, MIN_CORRELATION_N, buildCorrelationData, testCorrelation, temValor } from './correlationQuestions';
-import { diffPermutation, rangePermutation, MIN_PER_WINDOW } from './stats';
+import { diffPermutation, rangePermutation, MIN_PER_WINDOW, compareLabelsByDay } from './stats';
 import { safeToISODate, getTodayKey, datesInRange, keepGoalZone, readTolerance } from './helpers';
 import { getDateRangeForPeriod, filterByDateRange } from '../services/analyticsService';
 import { getEmotionCategory, emotionLabel } from '../constants/emotions';
@@ -228,24 +228,17 @@ export function computeSynthesis({
     // Contagem por dia como no Estado (c.date).
     const consEstado = {};
     analysisConsumptions.forEach(c => { if (c && c.date != null) consEstado[c.date] = (consEstado[c.date] || 0) + 1; });
+    // Cada etiqueta compara-se com dias com um número PARECIDO de etiquetas
+    // registadas (compareLabelsByDay): sem isso quase todas as emoções
+    // "iam com mais consumos" — era um só achado repetido. Ordem fixa:
+    // alfabética (nunca pela diferença).
     const porEtiqueta = (area, records) => {
-        const base = new Set(), porL = new Map();
-        records.forEach(({ day, labels }) => {
-            base.add(day);
-            labels.forEach(l => { if (!porL.has(l)) porL.set(l, new Set()); porL.get(l).add(day); });
+        if (!records.length) return;
+        const res = compareLabelsByDay(records, (d) => consEstado[d] || 0);
+        [...res.rows].sort((a, b) => String(a.label).localeCompare(String(b.label))).forEach(r => {
+            itens.push({ area, tipo: 'etiqueta', label: r.label, estado: passaMostrado(r.p) ? 'sinal' : 'acaso', diff: r.diff, nA: r.nWith, nB: r.nWithout, p: r.p });
         });
-        if (!porL.size) return;
-        let poucos = 0;
-        // Ordem fixa: alfabética (nunca pela diferença).
-        [...porL.keys()].sort((a, b) => String(a).localeCompare(String(b))).forEach(label => {
-            const dias = porL.get(label);
-            const com = [...dias].map(d => consEstado[d] || 0);
-            const sem = [...base].filter(d => !dias.has(d)).map(d => consEstado[d] || 0);
-            if (com.length < MIN_PER_WINDOW || sem.length < MIN_PER_WINDOW) { poucos++; return; }
-            const r = diffPermutation(sem, com);
-            itens.push({ area, tipo: 'etiqueta', label, estado: passaMostrado(r.p) ? 'sinal' : 'acaso', a: media(com), b: media(sem), nA: com.length, nB: sem.length, p: r.p });
-        });
-        if (poucos) itens.push({ area, tipo: 'etiqueta', estado: 'poucos', k: poucos });
+        if (res.few) itens.push({ area, tipo: 'etiqueta', estado: 'poucos', k: res.few });
     };
     porEtiqueta('emocoes', analysisWellbeing.filter(w => w.emotions && w.emotions.length > 0)
         .map(w => ({ day: diaDe(w), labels: w.emotions })).filter(r => r.day));
@@ -637,6 +630,7 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
                 ? t(desce ? 'sintese.towardQtyGoal' : 'sintese.awayQtyGoal', desce ? 'Vai no sentido da tua meta de quantidade.' : 'Vai no sentido contrário ao da tua meta de quantidade.')
                 : t(desce ? 'coach.towardGoal' : 'coach.awayFromGoal', desce ? 'Vai no sentido da tua meta de reduzir.' : 'Vai no sentido contrário ao da tua meta de reduzir.'));
         };
+        const etiquetaFeita = new Set();
         sinais.forEach(x => {
             switch (x.tipo) {
                 case 'corr':
@@ -662,10 +656,21 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
                     f.push(t('sintese.weekCons', { hi: diaSemana(x.hi.k), hiAvg: n1(x.hi.m), lo: diaSemana(x.lo.k), loAvg: n1(x.lo.m), n: x.n, defaultValue: 'Os dias da semana não foram todos iguais: com mais consumos em média, {{hi}} ({{hiAvg}}); com menos, {{lo}} ({{loAvg}}) — em {{n}} dias.' }));
                     break;
                 case 'etiqueta': {
-                    const label = x.area === 'emocoes' ? emotionLabel(x.label, en ? 'en' : 'pt') : (en ? (TRIGGER_EN[x.label] || x.label) : x.label);
+                    // Todas as etiquetas da mesma área e do mesmo lado numa frase só
+                    // (escrita quando aparece a primeira; as outras saltam).
+                    if (etiquetaFeita.has(`${x.area}:${x.diff > 0}`)) break;
+                    etiquetaFeita.add(`${x.area}:${x.diff > 0}`);
+                    const grupo = sinais.filter(y => y.tipo === 'etiqueta' && y.area === x.area && (y.diff > 0) === (x.diff > 0));
+                    const nome = (y) => y.area === 'emocoes' ? emotionLabel(y.label, en ? 'en' : 'pt') : (en ? (TRIGGER_EN[y.label] || y.label) : y.label);
+                    const lista = grupo.map(y => `«${nome(y)}» (${y.diff > 0 ? '+' : '−'}${n1(Math.abs(y.diff))})`).join(', ');
+                    const mais = x.diff > 0;
                     f.push(x.area === 'emocoes'
-                        ? t('sintese.emotion', { label, a: n1(x.a), b: n1(x.b), nA: x.nA, nB: x.nB, defaultValue: 'Nos dias em que registaste «{{label}}» houve em média {{a}} consumos, contra {{b}} nos outros dias com emoções registadas ({{nA}} e {{nB}} dias).' })
-                        : t('sintese.trigger', { label, a: n1(x.a), b: n1(x.b), nA: x.nA, nB: x.nB, defaultValue: 'Nos dias com o gatilho «{{label}}» houve em média {{a}} consumos, contra {{b}} nos outros dias com gatilhos registados ({{nA}} e {{nB}} dias).' }));
+                        ? t(mais ? 'sintese.emotionsMore' : 'sintese.emotionsLess', { list: lista, defaultValue: mais
+                            ? 'Nos dias com {{list}} houve mais consumos do que em dias com um número parecido de emoções registadas (consumos por dia a mais).'
+                            : 'Nos dias com {{list}} houve menos consumos do que em dias com um número parecido de emoções registadas (consumos por dia a menos).' })
+                        : t(mais ? 'sintese.triggersMore' : 'sintese.triggersLess', { list: lista, defaultValue: mais
+                            ? 'Nos dias com o gatilho {{list}} houve mais consumos do que em dias com um número parecido de gatilhos registados.'
+                            : 'Nos dias com o gatilho {{list}} houve menos consumos do que em dias com um número parecido de gatilhos registados.' }));
                     break;
                 }
                 case 'semanaEmo':

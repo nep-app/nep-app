@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import { getEmotionCategory, EMOTION_EN, applyWordForm, emotionLabel } from '../../constants/emotions';
 import { safeToISODate } from '../../utils/helpers';
-import { diffPermutation, MIN_PER_WINDOW, rangePermutation } from '../../utils/stats';
+import { diffPermutation, MIN_PER_WINDOW, rangePermutation, compareLabelsByDay } from '../../utils/stats';
 import { IntentionStats } from '../../components/IntentionStats';
 
 // ===== "A APP TEM DE PODER DIZER NÃO SEI" (CLAUDE.md) =====
@@ -82,30 +82,11 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
     // consumos do dia. Uma linha por etiqueta, por ordem de FREQUÊNCIA (quantos
     // dias tem), nunca pela diferença. Cada uma com o seu teste; etiquetas sem
     // dias suficientes de um dos lados não mostram número (contam-se à parte).
-    const compareByLabel = (records) => {
-        const base = new Set();
-        const byLabel = new Map();
-        records.forEach(({ day, labels }) => {
-            base.add(day);
-            labels.forEach(l => {
-                if (!byLabel.has(l)) byLabel.set(l, new Set());
-                byLabel.get(l).add(day);
-            });
-        });
-        const dayCons = (d) => consCountByDate[d] || 0;
-        const rows = [];
-        let few = 0;
-        [...byLabel.entries()]
-            .sort((a, b) => b[1].size - a[1].size || String(a[0]).localeCompare(String(b[0])))
-            .forEach(([label, days]) => {
-                const withV = [...days].map(dayCons);
-                const withoutV = [...base].filter(d => !days.has(d)).map(dayCons);
-                if (withV.length < MIN_PER_WINDOW || withoutV.length < MIN_PER_WINDOW) { few++; return; }
-                const r = diffPermutation(withoutV, withV);
-                rows.push({ label, nWith: withV.length, nWithout: withoutV.length, avgWith: mean(withV), avgWithout: mean(withoutV), p: r.p });
-            });
-        return { rows, few, nDays: base.size };
-    };
+    // Cada etiqueta compara-se com dias com um número PARECIDO de etiquetas
+    // registadas (ver compareLabelsByDay em utils/stats): sem isso, quase todas
+    // as emoções pareciam ir com mais consumos, só porque nos dias em que se
+    // regista mais também há mais consumos registados.
+    const compareByLabel = (records) => compareLabelsByDay(records, (d) => consCountByDate[d] || 0, PERM_M);
 
     // ⚡ Contagem de consumos por dia, calculada UMA vez. Antes, cada cartão
     // (emoções/gatilhos vs consumo) fazia um .filter em toda a lista de consumos
@@ -144,31 +125,37 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
                 </div>
             );
         }
+        const sign = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', i18n.language === 'en' ? '.' : ',');
         return (
             <div>
                 <p className="text-xs text-gray-400 mb-2">
-                    {t('estadoTab.compareIntro', { defaultValue: 'Consumos por dia, em média, nos dias em que registaste cada uma e nos outros dias com registo.' })}
+                    {t('estadoTab.compareIntroAdj', 'Consumos por dia a mais (+) ou a menos (−) nos dias com cada uma, comparando com dias em que registaste um número parecido.')}
                 </p>
-                <div className="divide-y divide-gray-700">
-                    {res.rows.map(r => (
-                        <div key={r.label} className="py-2">
-                            <div className="flex items-center justify-between mb-1">
-                                <span className="font-medium text-sm text-white">{translateLabel(r.label)}</span>
-                                <span className="text-xs text-gray-400">
-                                    {t('estadoTab.withLabel', 'com')} <span className="font-mono-theme text-white">{fmt1(r.avgWith)}</span>
-                                    {' · '}{t('estadoTab.withoutLabel', 'sem')} <span className="font-mono-theme">{fmt1(r.avgWithout)}</span>
+                <div className="divide-y divide-gray-700/70">
+                    {res.rows.map(r => {
+                        const sinal = pShown(r.p) < 0.05;
+                        return (
+                            <div key={r.label} className="py-1.5 flex items-center gap-2">
+                                <span className="flex-1 min-w-0 text-sm text-white truncate">
+                                    {translateLabel(r.label)} <span className="text-[11px] text-gray-500">· {r.nWith} d</span>
+                                </span>
+                                <span className="font-mono-theme text-sm text-gray-100 w-12 text-right">{sign(r.diff)}</span>
+                                <span className={'text-[10px] px-2 py-0.5 rounded-full border whitespace-nowrap ' + (sinal ? 'border-sky-400/60 bg-sky-500/15 text-sky-100' : 'border-gray-600 text-gray-400')}>
+                                    {sinal ? t('estadoTab.pillSignal', 'dificilmente é acaso') : t('estadoTab.pillChance', 'pode ser acaso')}
                                 </span>
                             </div>
-                            <div className="text-xs text-gray-400">
-                                {t('estadoTab.compareRow', { nA: r.nWith, nB: r.nWithout, verdict: verdict(r.p), defaultValue: '{{nA}} dias com, {{nB}} sem — a diferença {{verdict}}.' })}
-                            </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
-                <p className="text-xs text-gray-500 mt-2">
-                    {res.rows.length >= 2 && t('estadoTab.compareMultiple', { k: res.rows.length, defaultValue: 'São {{k}} comparações ao mesmo tempo: é normal uma ou outra parecer diferente só por acaso.' })}
-                    {res.few > 0 && <> {t('estadoTab.compareFew', { n: res.few, min: MIN_PER_WINDOW, defaultValue: 'Mais {{n}} com poucos dias para comparar (são precisos {{min}} dias com e {{min}} sem).' })}</>}
-                </p>
+                <details className="mt-2 text-xs text-gray-500">
+                    <summary className="cursor-pointer text-gray-400">{t('estadoTab.compareMore', 'Como ler')}</summary>
+                    <div className="mt-1 space-y-1">
+                        <p>{t('estadoTab.compareWhyAdj', 'Porquê "número parecido": nos dias em que registas mais, cada uma tem mais hipóteses de aparecer, e esses dias também tinham mais consumos. Sem esta comparação, quase todas pareciam ir com mais consumos.')}</p>
+                        <p>{t('estadoTab.compareDays', '"d" = dias em que aparece.')} {res.rows.map(r => `${translateLabel(r.label)}: ${fmtP(r.p)}`).join(' · ')}</p>
+                        {res.rows.length >= 2 && <p>{t('estadoTab.compareMultiple', { k: res.rows.length, defaultValue: 'São {{k}} comparações ao mesmo tempo: é normal uma ou outra parecer diferente só por acaso.' })}</p>}
+                        {res.few > 0 && <p>{t('estadoTab.compareFew', { n: res.few, min: MIN_PER_WINDOW, defaultValue: 'Mais {{n}} com poucos dias para comparar (são precisos {{min}} dias com e {{min}} sem).' })}</p>}
+                    </div>
+                </details>
             </div>
         );
     };

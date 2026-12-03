@@ -1683,6 +1683,8 @@
     "avgInDays": "Averages over these {{n}} days:",
     "dispersionText": "On average, each use was {{h}} h away from the average time of your uses.",
     "dispersionHelp": "Small number: uses cluster at similar times. Large number: they spread across the day. It's only a description — it doesn't compare anything.",
+    "dispersionWindow": "Half of your uses fit in a {{h}} h window: from {{a}} to {{b}}.",
+    "dispersionWindowHelp": "Short window: uses cluster at certain hours. Close to 12 h: they spread over the whole day. It's only a description, it doesn't compare anything.",
     "usesAnalysed": "uses",
     "g": {
       "sono": "Sleep and use",
@@ -1751,8 +1753,9 @@
     "q": {
       "sleepToCons": {
         "label": "Hours of sleep → uses the day after",
-        "pos": "After nights with more hours of sleep, there were more uses that day.",
-        "neg": "After nights with more hours of sleep, there were fewer uses that day."
+        "pos": "After nights with more hours of sleep, there were more uses on the day you woke up.",
+        "neg": "After nights with more hours of sleep, there were fewer uses on the day you woke up.",
+        "nota": "Partly this is arithmetic: more hours asleep leave fewer waking hours that day to use."
       },
       "consToSleep": {
         "label": "Uses in a day → hours of sleep that night",
@@ -1761,8 +1764,8 @@
       },
       "bedtimeToCons": {
         "label": "Bedtime → uses the day after",
-        "pos": "After nights when you went to bed later, there were more uses that day.",
-        "neg": "After nights when you went to bed later, there were fewer uses that day."
+        "pos": "After nights when you went to bed later, there were more uses on the day you woke up.",
+        "neg": "After nights when you went to bed later, there were fewer uses on the day you woke up."
       },
       "consToBedtime": {
         "label": "Uses in a day → bedtime that night",
@@ -2359,6 +2362,12 @@
     "weekdayRange": "Across the {{k}} weekdays with enough entries, positive emotions go from {{bestPct}}% ({{best}}) to {{worstPct}}% ({{worst}}). A gap like this between weekdays {{verdict}}.",
     "weekdayFew": "Comparing weekdays needs at least {{min}} entries with emotions on each day (so far only {{k}} weekdays have that).",
     "compareNone": "Can't compare yet: each one needs at least {{min}} days with it and {{min}} without it ({{n}} days logged).",
+    "compareIntroAdj": "Uses per day more (+) or fewer (−) on days with each one, compared with days when you logged a similar number.",
+    "pillSignal": "unlikely to be chance",
+    "pillChance": "may be chance",
+    "compareMore": "How to read",
+    "compareWhyAdj": "Why \"similar number\": on days when you log more, each one is more likely to show up, and those days also had more uses. Without this, almost all of them seemed to go with more uses.",
+    "compareDays": "\"d\" = days it shows up.",
     "compareIntro": "Average uses per day on the days you logged each one, and on the other logged days.",
     "compareRow": "{{nA}} days with, {{nB}} without — the difference {{verdict}}.",
     "compareMultiple": "These are {{k}} comparisons at once: it's normal for one or another to look different just by chance.",
@@ -2521,6 +2530,10 @@
     "per_mood": "Average mood was {{a}}/10, against {{b}}/10 in the previous period ({{nA}} and {{nB}} days).",
     "micro": "In the last 7 days there were {{a}} uses a day on average, against {{b}} in the 3 weeks before ({{nA}} and {{nB}} days).",
     "weekCons": "Days of the week were not all alike: most uses on average on {{hi}} ({{hiAvg}}); fewest on {{lo}} ({{loAvg}}) — over {{n}} days.",
+    "emotionsMore": "On days with {{list}} there were more uses than on days with a similar number of emotions logged (extra uses per day).",
+    "emotionsLess": "On days with {{list}} there were fewer uses than on days with a similar number of emotions logged (fewer uses per day).",
+    "triggersMore": "On days with the trigger {{list}} there were more uses than on days with a similar number of triggers logged.",
+    "triggersLess": "On days with the trigger {{list}} there were fewer uses than on days with a similar number of triggers logged.",
     "emotion": "On days you logged \"{{label}}\" there were {{a}} uses on average, against {{b}} on the other days with emotions logged ({{nA}} and {{nB}} days).",
     "trigger": "On days with the trigger \"{{label}}\" there were {{a}} uses on average, against {{b}} on the other days with triggers logged ({{nA}} and {{nB}} days).",
     "weekEmo": "The share of positive emotions changed with the day of the week more than chance usually gives: from {{hiPct}}% ({{hi}}) to {{loPct}}% ({{lo}}).",

@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.5.0**
+**Versão actual: v9.6.0**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -69,6 +69,15 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   'free'`) no ecrã do dia e no Histórico ("Tudo"), com caixote para apagar, mas
   NÃO entra nas estatísticas do "Uma pausa antes", nem em contas/correlações,
   nem no research.
+- **Análises mais limpas (v9.6.0):** emoções e gatilhos vs consumos comparam
+  cada etiqueta só com dias com um número parecido de etiquetas registadas
+  (`compareLabelsByDay`); antes quase todas as emoções pareciam ir com mais
+  consumos, por nesses dias se registar mais. No Estado, uma linha por emoção
+  (+/− e "pode ser acaso"/"dificilmente é acaso"); na Reflexão Geral as
+  emoções que passam juntam-se numa frase. "Quão espalhados estão os
+  consumos" passa a ser a janela mais curta onde cabe metade dos consumos
+  (dá a volta à meia-noite). Horas de sono → consumos: "no dia em que
+  acordaste" e nota de aritmética.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·
