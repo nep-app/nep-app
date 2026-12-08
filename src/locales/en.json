@@ -246,6 +246,7 @@
     "syncNow": "Sync Now",
     "syncRecords": "✅ {{count}} records synced",
     "syncUpToDate": "✅ Everything up to date",
+    "syncZombies": "⚠️ {{count}} cloud records could not be opened with this PIN (left out).",
     "exportTitle": "Export data",
     "exportDescription": "Generate a report to share with healthcare professionals or save your data.",
     "exportButton": "📤 Export / Generate PDF or CSV Report",

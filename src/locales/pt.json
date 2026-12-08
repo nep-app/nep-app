@@ -246,6 +246,7 @@
     "syncNow": "Sincronizar Agora",
     "syncRecords": "✅ {{count}} registos sincronizados",
     "syncUpToDate": "✅ Tudo atualizado",
+    "syncZombies": "⚠️ {{count}} registos da nuvem não se conseguiram abrir com este PIN (ficaram de fora).",
     "exportTitle": "Exportar dados",
     "exportDescription": "Gera um relatório para partilhar com profissionais de saúde ou guarda os teus dados.",
     "exportButton": "📤 Exportar / Gerar Relatório PDF ou CSV",

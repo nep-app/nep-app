@@ -15,6 +15,66 @@ const markAsSynced = async (collectionName, id) => {
   await dexieDB[collectionName].update(id, { syncStatus: 'synced' });
 };
 
+// ── Quando a nuvem traz uma versão "mais recente" que não deve ganhar ──────
+// A 8-12-2026 o antigo "Sincronizar Agora" carimbava TUDO o que o aparelho
+// tinha com a hora do clique e escrevia por cima da nuvem. Um PC parado desde
+// julho pôs assim versões velhas por cima das do telemóvel, todas com data
+// desse dia. Para registos que este aparelho já tem, essas versões não ganham:
+// fica a local e volta a subir (só se for diferente).
+const FORCED_FROM = '2026-12-08T00:00:00.000Z';
+const FORCED_TO = '2026-12-09T00:00:00.000Z';
+const inForcedWindow = (remote) => {
+  const t = remote?.lastModified;
+  return typeof t === 'string' && t >= FORCED_FROM && t < FORCED_TO;
+};
+
+const timeOf = (item) => new Date(item?.lastModified || '1970-01-01').getTime();
+
+// Conteúdo sem os campos de controlo da sincronização.
+const sameContent = (a, b) => {
+  const norm = (o) => {
+    const out = {};
+    Object.keys(o || {}).sort().forEach(k => {
+      if (k === 'syncStatus' || k === 'lastModified') return;
+      if (k === 'deleted' && !o[k]) return;
+      out[k] = o[k];
+    });
+    return JSON.stringify(out);
+  };
+  return norm(a) === norm(b);
+};
+
+/**
+ * Decide o que fazer quando a nuvem traz um registo que já existe cá.
+ *   'pull'   → fica a versão da nuvem
+ *   'repush' → fica a local, e volta a subir
+ *   'skip'   → nada a fazer
+ * Regras: apagar apaga (um registo apagado cá não volta por vir vivo da
+ * nuvem — a app não tem "desapagar"); versões do clique de 8-12 não ganham.
+ */
+export const resolveRemote = (local, remote) => {
+  if (!local) return 'pull';
+  if (timeOf(remote) <= timeOf(local)) return timeOf(remote) === timeOf(local) ? 'skip' : 'repush';
+  if (local.deleted && !remote.deleted) return 'repush';
+  // Só protege um registo que este aparelho não tocou nesse dia. Se o aparelho
+  // também carregou no botão antigo (a cópia local tem data desse dia), vale
+  // a data mais recente, como sempre.
+  if (inForcedWindow(remote) && timeOf(local) < new Date(FORCED_FROM).getTime()) {
+    return sameContent(local, remote) ? 'skip' : 'repush';
+  }
+  return 'pull';
+};
+
+const getLocal = async (collectionName, id) => {
+  let item = await dexieDB[collectionName].get(id);
+  if (!item && /^\d+$/.test(id)) item = await dexieDB[collectionName].get(Number(id));
+  return item;
+};
+
+const markForRepush = async (collectionName, id) => {
+  await dexieDB[collectionName].update(id, { syncStatus: 'pending', lastModified: new Date().toISOString() });
+};
+
 /**
  * SyncService - Sincronização bidirecional Dexie ↔ Firebase
  *
@@ -131,32 +191,6 @@ class SyncService {
       logger.error('[Sync] ❌ Erro no PULL:', error);
       throw error;
     }
-  }
-
-  /**
-   * FORÇAR: Marcar TODOS os items locais como pending
-   * Usa quando sync está quebrado e precisa forçar tudo
-   */
-  async forceMarkAllPending() {
-    logger.log('[Sync] 🔧 Forçando TODOS os items para pending...');
-
-    let totalMarked = 0;
-    for (const collectionName of COLLECTIONS) {
-      const allItems = await dexieDB[collectionName].toArray();
-
-      for (const item of allItems) {
-        if (!item.deleted) {
-          await dexieDB[collectionName].update(item.id, {
-            syncStatus: 'pending',
-            lastModified: new Date().toISOString()
-          });
-          totalMarked++;
-        }
-      }
-    }
-
-    logger.log(`[Sync] ✅ ${totalMarked} items marcados como pending`);
-    return totalMarked;
   }
 
   /**
@@ -344,6 +378,7 @@ class SyncService {
       let totalPulled = 0;
       let totalSkipped = 0;
       let totalZombies = 0; // Items zombies ignorados
+      let totalKept = 0;    // A nuvem trazia versão que não devia ganhar (fica a local)
 
       // Guardar primeiro item que falhou para análise posterior
       let firstFailedItem = null;
@@ -546,11 +581,17 @@ class SyncService {
               const localTime = new Date(localItem.lastModified || '1970-01-01');
               const firebaseTime = new Date(firebaseItem.lastModified || '1970-01-01');
 
-              if (firebaseTime > localTime) {
+              const decision = firebaseTime > localTime ? resolveRemote(localItem, firebaseItem) : null;
+              if (decision === 'pull') {
                 // Firebase mais recente → atualizar local
                 firebaseItem.syncStatus = 'synced';
                 await dexieDB[collectionName].put(firebaseItem);
                 totalPulled++;
+              } else if (decision === 'repush') {
+                await markForRepush(collectionName, localItem.id);
+                totalKept++;
+              } else if (decision === 'skip') {
+                totalMerged++;
               } else if (localTime > firebaseTime) {
                 // Local mais recente → atualizar Firebase.
                 // Apagado = lápide sem conteúdo (ver acima): o envelope cifrado
@@ -589,10 +630,19 @@ class SyncService {
         // 4. Items que só existem no Firebase → PULL para local
         const pullStart = performance.now();
         for (const [itemId, firebaseItem] of firebaseItems) {
-          firebaseItem.syncStatus = 'synced';
-          // Preservar o flag deleted do Firebase (não forçar false — tombstones devem manter-se)
-          await dexieDB[collectionName].put(firebaseItem);
-          totalPulled++;
+          // Pode existir cá (no sync incremental os registos locais antigos não
+          // entram na lista acima) — então decide-se, não se escreve às cegas.
+          const local = await getLocal(collectionName, itemId);
+          const decision = resolveRemote(local, firebaseItem);
+          if (decision === 'pull') {
+            firebaseItem.syncStatus = 'synced';
+            // Preservar o flag deleted do Firebase (não forçar false — tombstones devem manter-se)
+            await dexieDB[collectionName].put(firebaseItem);
+            totalPulled++;
+          } else if (decision === 'repush') {
+            await markForRepush(collectionName, local.id);
+            totalKept++;
+          }
         }
 
         const pullTime = (performance.now() - pullStart).toFixed(0);
@@ -707,7 +757,10 @@ class SyncService {
       // Guardar timestamp do sync bem-sucedido (sempre, incremental ou não)
       // Isto garante que o próximo sync é incremental, mesmo após um full sync
       try {
-        await setMetadata('lastSyncTimestamp', new Date().toISOString());
+        // 10 min para trás: os relógios dos aparelhos não batem certo ao
+        // segundo; um registo do telemóvel carimbado "antes" do fim deste sync
+        // não pode ficar de fora do próximo.
+        await setMetadata('lastSyncTimestamp', new Date(Date.now() - 10 * 60 * 1000).toISOString());
       } catch (error) {
         logger.warn('[Sync] ⚠️ Erro ao guardar lastSyncTimestamp:', error);
       }
@@ -719,6 +772,7 @@ class SyncService {
         merged: totalMerged,
         skipped: totalSkipped,
         zombies: totalZombies,
+        kept: totalKept,
         errors: errorLogger.getSummary()
       };
 

@@ -392,8 +392,9 @@ export const LocalDataProvider = ({ children }) => {
    * FASE 3 (sob-demanda): Carregar TODOS os dados históricos
    * Chamado apenas quando o utilizador navega para Padrões/Análises/Histórico
    */
-  const loadFullData = useCallback(async () => {
-    if (fullDataLoaded || loadingFullRef.current || !encryptionKey) return;
+  // force: reler mesmo já carregado (ex.: depois de chegarem dados da nuvem).
+  const loadFullData = useCallback(async ({ force = false } = {}) => {
+    if ((fullDataLoaded && !force) || loadingFullRef.current || !encryptionKey) return;
 
     // Travas: não correr duas vezes em simultâneo; e a FASE 2 (7 dias) não deve
     // escrever por cima a partir daqui.

@@ -482,7 +482,10 @@ export const SettingsView = ({
                             try {
                                 const result = await onForceSync();
                                 const total = (result?.pushed || 0) + (result?.pulled || 0);
-                                setSyncStatus({ type: 'success', message: total > 0 ? t('settings.syncRecords', { count: total }) : t('settings.syncUpToDate') });
+                                const okMsg = total > 0 ? t('settings.syncRecords', { count: total }) : t('settings.syncUpToDate');
+                                // Registos que não abrem com este PIN não podem passar por "tudo certo".
+                                const zomb = result?.zombies || 0;
+                                setSyncStatus({ type: 'success', message: zomb > 0 ? `${okMsg} ${t('settings.syncZombies', { count: zomb })}` : okMsg });
                             } catch (error) {
                                 setSyncStatus({ type: 'error', message: `❌ ${error?.message || t('common.error')}` });
                             }

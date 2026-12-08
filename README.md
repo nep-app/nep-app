@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.7.0**
+**Versão actual: v9.8.0**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -84,6 +84,15 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   se adivinha); "Não dormi" não fecha o período. No cartão do "Uma pausa
   antes": data da última pausa e porque deixou de aparecer (nenhuma meta
   com a opção ligada / interruptor geral).
+- **Sincronização a sério (v9.8.0):** a app vai buscar o que mudou noutros
+  aparelhos ao abrir e ao voltar a ela (no máximo 1×/min); editar e apagar
+  sobem logo, como os registos novos; depois de chegar alguma coisa o ecrã
+  relê tudo (antes só aparecia ao fechar e abrir). "Sincronizar Agora" já
+  não carimba tudo com a hora do clique nem escreve por cima da nuvem: junta
+  registo a registo pela data real, apagar apaga. As versões velhas que um PC
+  pôs na nuvem com esse botão a 8-12-2026 não ganham a um aparelho que já
+  tem o registo (`resolveRemote` em `syncService.js`). Registos da nuvem que
+  não abrem com o PIN passam a ser contados na mensagem.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·

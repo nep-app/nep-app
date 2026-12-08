@@ -83,6 +83,9 @@ export const DataProvider = ({ children }) => {
 
   // Sync status
   const [isSyncing, setIsSyncing] = useState(false);
+  // Trinco síncrono (o estado do React só muda no render seguinte): impede
+  // duas sincronizações ao mesmo tempo (automática + botão).
+  const syncingRef = useRef(false);
   const [lastSyncTime, setLastSyncTime] = useState(null);
   const [syncReady, setSyncReady] = useState(false);
 
@@ -194,7 +197,7 @@ export const DataProvider = ({ children }) => {
   // Auto-pull quando Dexie está vazio após carregamento completo (ex: novo dispositivo)
   const autoSyncAttempted = useRef(false);
   useEffect(() => {
-    if (!allDataLoaded || !syncReady || isSyncing) return;
+    if (!allDataLoaded || !syncReady || isSyncing || syncingRef.current) return;
     if (autoSyncAttempted.current) return;
 
     const total = consumptions.length + dailyLogs.length + wellbeingLogs.length +
@@ -206,20 +209,21 @@ export const DataProvider = ({ children }) => {
 
     autoSyncAttempted.current = true;
     console.log('[DataContext] 📥 Dexie vazio após boot — pull automático do Firebase...');
+    syncingRef.current = true;
     setIsSyncing(true);
     syncService.fullSync({ skipZombies: true, incremental: false })
       .then(result => {
         if (result?.pulled > 0 || result?.pushed > 0) return loadAllCollections();
       })
       .catch(err => console.warn('[DataContext] Auto-pull falhou:', err.message))
-      .finally(() => setIsSyncing(false));
+      .finally(() => { syncingRef.current = false; setIsSyncing(false); });
   }, [allDataLoaded, syncReady, isSyncing, consumptions, dailyLogs, wellbeingLogs, cycles, reflections, thoughts, loadAllCollections]);
 
   /**
    * CRUD Operations - AUTO-PUSH para Firebase
    * - Dados vão para Dexie (local) IMEDIATAMENTE
-   * - PUSH para Firebase acontece 1s depois (automático)
-   * - PULL/refresh do Firebase é 100% MANUAL (evita "refresh automático")
+   * - PUSH para Firebase acontece 1s depois (automático), também ao editar/apagar
+   * - PULL: ao abrir a app e ao voltar a ela (só o que mudou), e no botão
    */
 
   // AUTO-PUSH com debounce: vários registos seguidos (ex: 5 consumos) reiniciam o
@@ -233,6 +237,19 @@ export const DataProvider = ({ children }) => {
       syncService.pushToFirebase();
     }, 1000);
   }, []);
+
+  // Os genéricos (Histórico: editar/apagar, substâncias, marcas do dia,
+  // restaurar cópia) também sobem sozinhos — antes ficavam à espera do
+  // próximo registo novo.
+  const addItemSynced = useCallback(async (col, item) => {
+    const r = await addItem(col, item); schedulePush(); return r;
+  }, [addItem, schedulePush]);
+  const updateItemSynced = useCallback(async (col, id, updates) => {
+    const r = await updateItem(col, id, updates); schedulePush(); return r;
+  }, [updateItem, schedulePush]);
+  const deleteItemSynced = useCallback(async (col, id) => {
+    const r = await deleteItem(col, id); schedulePush(); return r;
+  }, [deleteItem, schedulePush]);
 
   const addConsumption = useCallback(async (item) => {
     const result = await addItem('consumptions', item);
@@ -376,85 +393,95 @@ export const DataProvider = ({ children }) => {
     }
   }, [getPendingSyncItems]);
 
+  // Depois de vir alguma coisa da nuvem, o ecrã relê TUDO. Antes só relia os
+  // últimos 7 dias: o histórico ficava como estava até se fechar a app (os
+  // dados já cá estavam, só não apareciam).
+  const fullDataLoadedRef = useRef(fullDataLoaded);
+  useEffect(() => { fullDataLoadedRef.current = fullDataLoaded; }, [fullDataLoaded]);
+  const refreshAfterPull = useCallback(async () => {
+    if (fullDataLoadedRef.current) await loadFullData({ force: true });
+    else await loadAllCollections();
+  }, [loadFullData, loadAllCollections]);
+
   /**
-   * Função manual de sync completo (para botão nas settings)
-   * Faz merge bidirecional de todos os dados
+   * Uma sincronização: junta nuvem e aparelho registo a registo pela data real
+   * de cada um (fica o mais recente; apagar apaga) e depois sobe o que ficou.
+   * NUNCA carimba registos com a hora de agora nem escreve às cegas por cima
+   * da nuvem — o antigo "Sincronizar Agora" fazia isso e um aparelho parado
+   * há meses punha versões velhas por cima das novas.
+   * full = vê tudo (não só o que mudou desde a última vez).
    */
-  const manualSync = useCallback(async () => {
-    if (isSyncing) {
-      throw new Error('Sincronização já em curso');
-    }
+  const runSync = useCallback(async ({ full = false } = {}) => {
+    if (full) await setMetadata('lastSyncTimestamp', null);
+    const result = await syncService.fullSync({ skipZombies: true, incremental: !full });
+    await syncService.pushToFirebase();
+    if (result?.pulled > 0) await refreshAfterPull();
+    setLastSyncTime(new Date());
+    return result;
+  }, [refreshAfterPull]);
 
+  const withLock = useCallback(async (fn) => {
+    if (syncingRef.current) throw new Error('Sincronização já em curso');
+    syncingRef.current = true;
     setIsSyncing(true);
+    try {
+      return await fn();
+    } finally {
+      syncingRef.current = false;
+      setIsSyncing(false);
+    }
+  }, []);
 
-    // Modo local-only: apenas recarrega dados locais
+  /** Botão "Sincronizar" (Início, layout antigo): só o que mudou. */
+  const manualSync = useCallback(() => withLock(async () => {
     if (getDataMode() === 'local') {
-      try {
-        await loadAllCollections();
-        setLastSyncTime(new Date());
-        return { pulled: 0, pushed: 0 };
-      } finally {
-        setIsSyncing(false);
-      }
-    }
-
-    try {
-      await syncService.pushToFirebase();
-      const result = await syncService.fullSync({ skipZombies: true, incremental: true });
-      if (result && (result.pulled > 0 || result.pushed > 0)) {
-        await loadAllCollections();
-        if (result.pulled > 0) loadFullData();
-      }
-
-      // Modo investigação: sincronizar dados anónimos
-      if (getDataMode() === 'research') {
-        syncResearchData(db, currentDataRef.current);
-      }
-
+      await loadAllCollections();
       setLastSyncTime(new Date());
-      return result;
-    } catch (error) {
-      console.error('[DataContext] Erro no sync manual:', error);
-      throw error;
-    } finally {
-      setIsSyncing(false);
+      return { pulled: 0, pushed: 0 };
     }
-  }, [isSyncing, loadAllCollections, loadFullData, db]);
+    const result = await runSync({ full: false });
+    if (getDataMode() === 'research') syncResearchData(db, currentDataRef.current);
+    return result;
+  }), [withLock, runSync, loadAllCollections, db]);
 
   /**
-   * Force full sync: limpa lastSyncTimestamp, marca tudo pending, push + pull completo
+   * Botão "Sincronizar Agora" (Config): revê TODOS os registos dos dois lados.
+   * (O nome ficou por compatibilidade — já não força nada por cima.)
    */
-  const forcePushAll = useCallback(async () => {
-    if (isSyncing) {
-      throw new Error('Sincronização já em curso');
-    }
+  const forcePushAll = useCallback(() => withLock(async () => {
+    const result = await runSync({ full: true });
+    if (getDataMode() === 'research') syncResearchData(db, currentDataRef.current);
+    return result;
+  }), [withLock, runSync, db]);
 
-    setIsSyncing(true);
-
-    try {
-      console.log('[ForceSync] A iniciar force sync completo...');
-      // Limpar timestamp para forçar sync completo (não incremental)
-      await setMetadata('lastSyncTimestamp', null);
-      // Marcar todos itens locais como pending para garantir push
-      const marked = await syncService.forceMarkAllPending();
-      console.log(`[ForceSync] ${marked} items marcados como pending`);
-      // Push de tudo para Firebase
-      await syncService.pushToFirebase();
-      // Pull de TUDO do Firebase (incremental: false ignora timestamp)
-      const result = await syncService.fullSync({ skipZombies: true, incremental: false });
-      console.log('[ForceSync] Resultado:', { pushed: result?.pushed, pulled: result?.pulled, merged: result?.merged, zombies: result?.zombies, success: result?.success });
-      if (result && (result.pulled > 0 || result.pushed > 0)) {
-        await loadAllCollections();
-      }
-      setLastSyncTime(new Date());
-      return result;
-    } catch (error) {
-      console.error('[DataContext] Erro no force sync:', error);
-      throw error;
-    } finally {
-      setIsSyncing(false);
-    }
-  }, [isSyncing, loadAllCollections]);
+  // Sincronização automática: ao abrir a app (quando está pronta) e sempre que
+  // se volta a ela ou a internet volta. Só o que mudou; no máximo 1×/min.
+  const autoSyncRef = useRef(() => {});
+  const lastAutoSyncRef = useRef(0);
+  autoSyncRef.current = () => {
+    if (!syncReady || !allDataLoaded || syncingRef.current) return;
+    if (getDataMode() === 'local') return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (Date.now() - lastAutoSyncRef.current < 60 * 1000) return;
+    lastAutoSyncRef.current = Date.now();
+    withLock(() => runSync({ full: false }))
+      .catch(err => console.warn('[DataContext] Sync automático falhou:', err?.message));
+  };
+  const bootSyncDone = useRef(false);
+  useEffect(() => {
+    if (!syncReady || !allDataLoaded || bootSyncDone.current) return;
+    bootSyncDone.current = true;
+    autoSyncRef.current();
+  }, [syncReady, allDataLoaded]);
+  useEffect(() => {
+    const onBack = () => { if (!document.hidden) autoSyncRef.current(); };
+    document.addEventListener('visibilitychange', onBack);
+    window.addEventListener('online', onBack);
+    return () => {
+      document.removeEventListener('visibilitychange', onBack);
+      window.removeEventListener('online', onBack);
+    };
+  }, []);
 
   // ⚡ Memoizado: evita recriar o objeto (e re-renderizar todos os consumidores)
   // a cada render do provider. Só muda quando os dados/estado abaixo mudam mesmo.
@@ -499,9 +526,9 @@ export const DataProvider = ({ children }) => {
     deleteWeighing,
     addUrgeEvent,
     tagConsumptionsWithoutSubstance,
-    addItem,    // Generic add for all collections (usado ao restaurar backups)
-    updateItem, // Generic update for all collections
-    deleteItem, // Generic delete for all collections
+    addItem: addItemSynced,       // Generic add (usado ao restaurar backups) — sobe sozinho
+    updateItem: updateItemSynced, // Generic update — sobe sozinho
+    deleteItem: deleteItemSynced, // Generic delete — sobe sozinho
 
     // Sync info
     isSyncing,
@@ -520,7 +547,7 @@ export const DataProvider = ({ children }) => {
     addConsumption, deleteConsumption, addDailyLog, addReflection, addWellbeingLog,
     addCycle, updateCycle, deleteCycle, addGoal, updateGoal, deleteGoal,
     addThought, addWeighing, updateWeighing, deleteWeighing, addUrgeEvent,
-    addItem, updateItem, deleteItem,
+    addItemSynced, updateItemSynced, deleteItemSynced,
     isSyncing, lastSyncTime, manualSync, forcePushAll, countPendingItems,
     loadFullData, fullDataLoaded,
   ]);
