@@ -454,15 +454,17 @@ export const DataProvider = ({ children }) => {
     return result;
   }), [withLock, runSync, db]);
 
-  // Sincronização automática: ao abrir a app (quando está pronta) e sempre que
-  // se volta a ela ou a internet volta. Só o que mudou; no máximo 1×/min.
+  // Sincronização automática: ao abrir a app (quando está pronta), sempre que
+  // se volta a ela (separador/janela), quando a internet volta, e de 2 em 2 min
+  // enquanto está à vista (no PC clicar noutra janela não "esconde" a página,
+  // por isso só o regresso não chegava). Só o que mudou; no máximo 1× por 30 s.
   const autoSyncRef = useRef(() => {});
   const lastAutoSyncRef = useRef(0);
   autoSyncRef.current = () => {
     if (!syncReady || !allDataLoaded || syncingRef.current) return;
     if (getDataMode() === 'local') return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-    if (Date.now() - lastAutoSyncRef.current < 60 * 1000) return;
+    if (Date.now() - lastAutoSyncRef.current < 30 * 1000) return;
     lastAutoSyncRef.current = Date.now();
     withLock(() => runSync({ full: false }))
       .catch(err => console.warn('[DataContext] Sync automático falhou:', err?.message));
@@ -476,10 +478,14 @@ export const DataProvider = ({ children }) => {
   useEffect(() => {
     const onBack = () => { if (!document.hidden) autoSyncRef.current(); };
     document.addEventListener('visibilitychange', onBack);
+    window.addEventListener('focus', onBack);
     window.addEventListener('online', onBack);
+    const timer = setInterval(onBack, 2 * 60 * 1000);
     return () => {
       document.removeEventListener('visibilitychange', onBack);
+      window.removeEventListener('focus', onBack);
       window.removeEventListener('online', onBack);
+      clearInterval(timer);
     };
   }, []);
 
