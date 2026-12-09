@@ -281,6 +281,7 @@ class SyncService {
       }
 
       logger.log(`[Sync] ✅ pushToFirebase COMPLETO - ${totalPushed} items enviados`);
+      return totalPushed;
 
     } catch (error) {
       logger.error('[Sync] ❌ Erro no PUSH:', error);

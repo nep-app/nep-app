@@ -164,6 +164,37 @@ function GuideAccordion() {
     );
 }
 
+// Estado da sincronização neste aparelho: o que está por enviar e o que
+// aconteceu na última ida à nuvem. Serve para ver, em cada aparelho, onde é
+// que a coisa pára (não sobe? não desce? deu erro?).
+const SyncDiag = ({ pt }) => {
+    const { syncInfo, countPendingItems, isSyncing } = useData();
+    const [pending, setPending] = useState(null);
+    React.useEffect(() => {
+        let alive = true;
+        if (countPendingItems) countPendingItems().then(n => { if (alive) setPending(n); });
+        return () => { alive = false; };
+    }, [countPendingItems, syncInfo, isSyncing]);
+    const hora = (d) => d ? new Date(d).toLocaleTimeString(pt ? 'pt-PT' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+    let ultima;
+    if (isSyncing || syncInfo?.running) ultima = pt ? 'A ir à nuvem agora…' : 'Talking to the cloud now…';
+    else if (!syncInfo) ultima = pt ? 'Ainda não foi à nuvem desde que abriste a app.' : 'Has not talked to the cloud since you opened the app.';
+    else if (syncInfo.ok) ultima = pt
+        ? `Última ida à nuvem: ${hora(syncInfo.at)} · vieram ${syncInfo.pulled} · subiram ${syncInfo.pushed}`
+        : `Last cloud check: ${hora(syncInfo.at)} · ${syncInfo.pulled} came in · ${syncInfo.pushed} went up`;
+    else ultima = pt
+        ? `A última ida à nuvem falhou (${hora(syncInfo.at)}): ${syncInfo.error}`
+        : `The last cloud check failed (${hora(syncInfo.at)}): ${syncInfo.error}`;
+    return (
+        <div className="text-xs text-gray-400 bg-gray-900/50 rounded p-2 space-y-1">
+            <div>{ultima}</div>
+            {pending != null && (
+                <div>{pt ? `Neste aparelho, por enviar: ${pending}` : `On this device, waiting to go up: ${pending}`}</div>
+            )}
+        </div>
+    );
+};
+
 export const SettingsView = ({
     user,
     handleLogout,
@@ -516,6 +547,8 @@ export const SettingsView = ({
                             )}
                         </div>
                     )}
+
+                    <SyncDiag pt={pt} />
 
                     <div className="border-t border-gray-700 my-1" />
 

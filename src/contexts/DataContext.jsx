@@ -86,6 +86,9 @@ export const DataProvider = ({ children }) => {
   // Trinco síncrono (o estado do React só muda no render seguinte): impede
   // duas sincronizações ao mesmo tempo (automática + botão).
   const syncingRef = useRef(false);
+  // O que aconteceu na última ida à nuvem (mostrado em Config, para se poder
+  // ver em cada aparelho se a sincronização corre e o que trouxe/levou).
+  const [syncInfo, setSyncInfo] = useState(null);
   const [lastSyncTime, setLastSyncTime] = useState(null);
   const [syncReady, setSyncReady] = useState(false);
 
@@ -378,7 +381,7 @@ export const DataProvider = ({ children }) => {
    */
   const countPendingItems = useCallback(async () => {
     try {
-      const collections = ['consumptions', 'dailyLogs', 'reflections', 'wellbeingLogs', 'cycles', 'goals', 'thoughts'];
+      const collections = ['consumptions', 'dailyLogs', 'reflections', 'wellbeingLogs', 'cycles', 'goals', 'thoughts', 'weighings', 'urgeEvents', 'substances'];
       let totalPending = 0;
 
       for (const collectionName of collections) {
@@ -412,12 +415,24 @@ export const DataProvider = ({ children }) => {
    * full = vê tudo (não só o que mudou desde a última vez).
    */
   const runSync = useCallback(async ({ full = false } = {}) => {
-    if (full) await setMetadata('lastSyncTimestamp', null);
-    const result = await syncService.fullSync({ skipZombies: true, incremental: !full });
-    await syncService.pushToFirebase();
-    if (result?.pulled > 0) await refreshAfterPull();
-    setLastSyncTime(new Date());
-    return result;
+    setSyncInfo(prev => ({ ...(prev || {}), running: true, startedAt: new Date() }));
+    try {
+      if (full) await setMetadata('lastSyncTimestamp', null);
+      const result = await syncService.fullSync({ skipZombies: true, incremental: !full });
+      const pushedAfter = await syncService.pushToFirebase();
+      if (result?.pulled > 0) await refreshAfterPull();
+      setLastSyncTime(new Date());
+      setSyncInfo({
+        running: false, ok: true, at: new Date(),
+        pulled: result?.pulled || 0,
+        pushed: (result?.pushed || 0) + (pushedAfter || 0),
+        zombies: result?.zombies || 0,
+      });
+      return result;
+    } catch (error) {
+      setSyncInfo({ running: false, ok: false, at: new Date(), error: error?.message || String(error) });
+      throw error;
+    }
   }, [refreshAfterPull]);
 
   const withLock = useCallback(async (fn) => {
@@ -542,6 +557,7 @@ export const DataProvider = ({ children }) => {
     manualSync,
     forcePushAll,
     countPendingItems,
+    syncInfo,
 
     // Carregamento histórico sob-demanda
     loadFullData,
@@ -554,7 +570,7 @@ export const DataProvider = ({ children }) => {
     addCycle, updateCycle, deleteCycle, addGoal, updateGoal, deleteGoal,
     addThought, addWeighing, updateWeighing, deleteWeighing, addUrgeEvent,
     addItemSynced, updateItemSynced, deleteItemSynced,
-    isSyncing, lastSyncTime, manualSync, forcePushAll, countPendingItems,
+    isSyncing, lastSyncTime, manualSync, forcePushAll, countPendingItems, syncInfo,
     loadFullData, fullDataLoaded,
   ]);
 
