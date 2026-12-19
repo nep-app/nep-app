@@ -8,6 +8,10 @@ import { formatSubstances } from '../utils/substances';
 import { getTodayKey, safeToISODate, getDateKeyFromItem, bedtimeMeetsTarget, limitLastDeadline, getDateDaysAgo, meetsGoal, gapCrossesDays, keepGoalZone, readTolerance } from '../utils/helpers';
 import { getUserStats } from '../utils/userStats';
 import { useMetrics } from '../contexts/MetricsContext';
+import { emotionLabel } from '../constants/emotions';
+
+// Água: os registos novos guardam ml; os antigos guardavam copos (< 50).
+const waterMl = (w) => (w >= 50 ? w : w * 250);
 
 // ===== INÍCIO COM RELÓGIO (experiência do modo demo) =====
 // Desenho escolhido pela Teresa na tela "novas formas de mostrar" (A, versão 2):
@@ -535,8 +539,9 @@ function DayTimeline({ data, now, onClose, onEdit, onNewCycle, onDelete, canEdit
                     {(it.mood != null || it.energy != null) && <span className="inline-block px-3 py-1 rounded-full bg-sky-500/15 border border-sky-500/25 text-sky-100 text-xs">{t('demoHome.tlState', { mood: it.mood ?? '–', energy: it.energy ?? '–' })}</span>}
                     {it.nap != null && <span className="inline-block px-3 py-1 rounded-full bg-indigo-500/15 border border-gray-700 text-gray-200 text-xs">🛌 {t('demoHome.tlNap', { min: it.nap })}</span>}
                     {it.record?.exerciseType && <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-emerald-100 text-xs">🏃 {it.record.exerciseType}{it.record.exerciseDuration ? ` · ${it.record.exerciseDuration} min` : ''}</span>}
-                    {it.record?.waterGlasses > 0 && <span className="inline-block px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/25 text-sky-100 text-xs">💧 {it.record.waterGlasses} ml</span>}
-                    {it.mood == null && it.energy == null && it.nap == null && !it.record?.exerciseType && !(it.record?.waterGlasses > 0) && <span className="inline-block px-3 py-1 rounded-full bg-sky-500/15 border border-sky-500/25 text-sky-100 text-xs">{t('home.wellbeing')}</span>}
+                    {it.record?.waterGlasses > 0 && <span className="inline-block px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/25 text-sky-100 text-xs">💧 {waterMl(it.record.waterGlasses)} ml</span>}
+                    {(it.record?.emotions || []).map((em, k) => <span key={`em${k}`} className="inline-block px-3 py-1 rounded-full bg-fuchsia-500/10 border border-fuchsia-400/25 text-fuchsia-100 text-xs">{emotionLabel(em, i18n.language?.startsWith('en') ? 'en' : 'pt')}</span>)}
+                    {it.mood == null && it.energy == null && it.nap == null && !it.record?.exerciseType && !(it.record?.waterGlasses > 0) && !(it.record?.emotions || []).length && <span className="inline-block px-3 py-1 rounded-full bg-sky-500/15 border border-sky-500/25 text-sky-100 text-xs">{t('home.wellbeing')}</span>}
                   </span>
                 )}
                 {it.kind === 'weigh' && <span className="inline-block px-3 py-1 rounded-full bg-violet-500/15 border border-gray-700 text-gray-200 text-xs">{weighText(it.w)}</span>}

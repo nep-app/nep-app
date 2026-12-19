@@ -24,7 +24,7 @@ export const DemoDataProvider = ({ children }) => {
   const [substances,    setSubstances]    = useState([]);
   // Os momentos de "surfar o impulso" faltavam aqui: no demo, ao terminar o
   // exercício, a app chamava addUrgeEvent (que não existia) e partia.
-  const [urgeEvents,    setUrgeEvents]    = useState([]);
+  const [urgeEvents,    setUrgeEvents]    = useState(_demoSeed.urgeEvents || []);
 
   // Generic add/update/delete helpers
   const addTo   = (setter, item) => setter(prev => [item, ...prev]);

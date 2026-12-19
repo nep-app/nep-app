@@ -228,6 +228,15 @@ for (let d = 0; d <= 45; d++) {
   }
 }
 
+// Os últimos dias mostram de tudo na vista do dia (exercício, sesta, emoções),
+// para quem experimenta ver o que a app guarda.
+{
+  const recent = (d) => wellbeingLogs.filter(w => w.date === dk(d));
+  const tdy = recent(0);
+  if (tdy[0] && !tdy[0].exerciseType) { tdy[0].exerciseType = 'walk'; tdy[0].exerciseDuration = 30; }
+  if (tdy.length > 1) tdy[1].napDuration = 40;
+}
+
 // ---------------------------------------------------------------------------
 // REFLEXÕES — tom observacional, sem culpa nem abstinência. Curiosidade, não juízo.
 // ---------------------------------------------------------------------------
@@ -282,11 +291,18 @@ const weighings = [
   { id: uid(), timestamp: ts(12, 11, 0), date: dk(12), empty: 0, before: 0,   full: 1000, isNewBag: true },
   { id: uid(), timestamp: ts(8, 11, 0),  date: dk(8),  empty: 0, before: 180, full: 1100 },
   { id: uid(), timestamp: ts(4, 11, 0),  date: dk(4),  empty: 0, before: 420, full: 420, noRefill: true },
+  { id: uid(), timestamp: ts(0, 11, 30), date: dk(0),  empty: 0, before: 150, full: 1050 },
+];
+
+// Uma pausa aberta à mão hoje (botão "Pausa"), para aparecer na vista do dia.
+const urgeEvents = [
+  { id: uid(), kind: 'free', timestamp: ts(0, 17, 20), date: dk(0), exercises: ['breathing', 'move'] },
 ];
 
 export function getAllDemoData() {
   return {
     weighings:    [...weighings],
+    urgeEvents:   [...urgeEvents],
     consumptions: [...consumptions],
     dailyLogs:    [...dailyLogs],
     cycles:       [...cycles],
