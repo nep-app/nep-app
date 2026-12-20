@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.10.0**
+**Versão actual: v9.10.1**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -112,6 +112,12 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   medidos). Saíram 25 textos antigos que já não apareciam em lado nenhum, com
   linguagem de risco e elogio («De Risco», «gatilho validado», «Continua
   assim!»), para não voltarem por engano.
+- **v9.10.1:** o preço passa do enchimento para as **Substâncias**: preço por
+  grama da substância principal, escrito uma vez quando se compra, com a data
+  a partir da qual vale (quando muda, junta-se outro e o passado fica com o
+  antigo). O Histórico mostra «≈ X € (Y €/dia)» na linha do gasto entre
+  pesagens, só com mg medidos e só se houver preço. Fica cifrado e nunca vai
+  para a investigação.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·

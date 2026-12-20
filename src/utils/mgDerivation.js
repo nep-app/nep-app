@@ -672,21 +672,11 @@ export function periodInfoForClosing(weighings = [], consumptions = [], closingI
   });
   const mgPerDose = (consumed != null && doses.length > 0) ? consumed / doses.length : null;
 
-  // Preço por mg do enchimento ANTERIOR (de onde saiu o que se gastou), se a
-  // pessoa o registou. Só serve para estimar quanto custou o que se mediu.
-  // Uma pesagem sem encher não tem preço: conta o último enchimento antes dela.
-  const addedOf = (w) => (typeof w.full === 'number' && typeof w.before === 'number') ? w.full - w.before : null;
-  let lastRefill = null;
-  for (let k = i - 1; k >= 0; k--) { if (addedOf(ws[k]) > 0) { lastRefill = ws[k]; break; } }
-  const prevPricePerMg = (lastRefill && typeof lastRefill.price === 'number' && lastRefill.price > 0)
-    ? lastRefill.price / addedOf(lastRefill) : null;
-
   return {
     start, end,
     doseCount: doses.length,
     consumed: consumed != null ? Math.round(consumed) : null,
     mgPerDose: mgPerDose != null ? Math.round(mgPerDose) : null,
-    prevPricePerMg,
   };
 }
 

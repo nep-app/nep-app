@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { fmtMoney, pricePerMg } from '../utils/price';
+import { fmtMoney, pricePerMgOn } from '../utils/price';
+import { principalPeriods, principalNameOn } from '../utils/substances';
 import * as Icons from '../components/Icons';
 import { formatSubstances } from '../utils/substances';
 import * as analyticsService from '../services/analyticsService';
@@ -8,7 +9,7 @@ import { useData } from '../contexts/DataContext';
 import { useMetrics } from '../contexts/MetricsContext';
 import { useUI } from '../contexts/UIContext';
 import { themeClasses } from '../utils/classNames';
-import { formatDateTime, formatDateShort, formatDateWithWeekday, safeDate, safeToISODate, isDayMarkLog } from '../utils/helpers';
+import { formatDateTime, formatDateShort, formatDateWithWeekday, safeDate, safeToISODate, isDayMarkLog, getDateKeyFromItem } from '../utils/helpers';
 import { analyzeNote, getSentimentDescription } from '../utils/sentimentAnalysis';
 import { periodInfoForClosing, typicalMgPerDose, balanceAverage } from '../utils/mgDerivation';
 import { GapsReport } from '../components/ui/GapsReport';
@@ -75,7 +76,7 @@ export function HistoryView({
     deleteItem,
     handleFillGap
 }) {
-    const { consumptions, allConsumptions, reflections, wellbeingLogs, cycles, thoughts, dailyLogs, weighings, updateWeighing, db, urgeEvents } = useData();
+    const { consumptions, allConsumptions, reflections, wellbeingLogs, cycles, thoughts, dailyLogs, weighings, updateWeighing, db, urgeEvents, substances: allSubs } = useData();
     const { setShowCycleModal } = useUI();
     const [showAllCycleGaps, setShowAllCycleGaps] = useState(false);
     // A lista mostra TODOS os registos (também os só de outras substâncias);
@@ -539,14 +540,6 @@ export function HistoryView({
                                 {w.isNewBag && <span className="text-gray-400"> · {isEN ? 'new bag' : 'saco novo'}</span>}
                             </div>
                         )}
-                        {/* Preço (opcional, só se a pessoa o escreveu). Descritivo:
-                           sem cores nem juízo. Por grama só quando se sabe quanto se pôs. */}
-                        {!w.notWeighed && typeof w.price === 'number' && w.price > 0 && (
-                            <div className="text-xs mt-1 text-gray-300">
-                                💶 {isEN ? 'Paid ' : 'Pagaste '}<span className="font-bold">{fmtMoney(w.price, isEN ? 'en' : 'pt')}</span>
-                                {pricePerMg(w) != null && <span className="text-gray-400"> · {fmtMoney(pricePerMg(w) * 1000, isEN ? 'en' : 'pt')}/g</span>}
-                            </div>
-                        )}
                         {/* Gasto desde a pesagem anterior. É a informação que torna
                            útil pesar à mesma hora todos os dias, e não aparecia em
                            lado nenhum. Fica de fora quando o período está marcado
@@ -560,15 +553,18 @@ export function HistoryView({
                                     <> {isEN ? 'in' : 'em'} {gasto.doseCount} {isEN ? 'uses' : 'toques'}
                                     {gasto.mgPerDose != null && <> (~{gasto.mgPerDose} mg/{isEN ? 'use' : 'toque'})</>}</>
                                 )}
-                                {/* Quanto custou o que se mediu, ao preço do último
-                                   enchimento com preço. "≈" porque o saco pode ter
-                                   resto de um enchimento a outro preço. */}
-                                {gasto.prevPricePerMg != null && gasto.consumed > 0 && (() => {
-                                    const cost = gasto.consumed * gasto.prevPricePerMg;
+                                {/* Quanto custou o que se MEDIU, ao preço por grama da
+                                   substância principal nesse dia (Substâncias). Sem
+                                   preço escrito, não aparece nada. */}
+                                {gasto.consumed > 0 && (() => {
+                                    const day = getDateKeyFromItem(w);
+                                    const pr = pricePerMgOn(allSubs, principalNameOn(principalPeriods(allSubs), day), day);
+                                    if (!pr) return null;
+                                    const cost = gasto.consumed * pr.perMg;
                                     const days = (gasto.end - gasto.start) / 86400000;
                                     return (
-                                        <span className="text-gray-400"> · ≈ {fmtMoney(cost, isEN ? 'en' : 'pt')}
-                                        {days >= 1 && <> ({fmtMoney(cost / days, isEN ? 'en' : 'pt')}/{isEN ? 'day' : 'dia'})</>}</span>
+                                        <span className="text-gray-400"> · ≈ {fmtMoney(cost, pr.cur, isEN ? 'en' : 'pt')}
+                                        {days >= 1 && <> ({fmtMoney(cost / days, pr.cur, isEN ? 'en' : 'pt')}/{isEN ? 'day' : 'dia'})</>}</span>
                                     );
                                 })()}
                             </div>

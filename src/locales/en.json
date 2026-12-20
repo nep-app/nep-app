@@ -125,9 +125,7 @@
     "weighOnlyBtn": "Weigh only (no refill)",
     "weighOnlyLabel": "Bag weight right now",
     "weighOnlyHint": "Weigh the bag as it is. You add nothing — this measures how much you used since the last weighing.",
-    "weighOnlyExplain": "A weighing without refilling. Useful for weighing at the same time each day to know each day's use.",
-    "priceLabel": "How much you paid ({{cur}}) — optional",
-    "priceHint": "Just for you: gives the price per gram and what the amount used between weighings cost."
+    "weighOnlyExplain": "A weighing without refilling. Useful for weighing at the same time each day to know each day's use."
   },
   "weighingSuggestion": {
     "title": "A quick check",
@@ -386,10 +384,7 @@
     "wordFormA": "cansada",
     "wordFormO": "cansado",
     "wordFormE": "cansade",
-    "wordFormDesc": "Only matters in Portuguese, where words like “tired” change with gender (cansada · cansado · cansade). With nothing chosen, both forms show (cansada/o). It only changes what you read: your entries stay the same.",
-    "trackPrice": "Log how much you paid (optional)",
-    "trackPriceDesc": "When you refill the bag, an optional “how much you paid” field appears. History shows the price per gram and what the amount used between weighings cost (measured mg only). Encrypted like everything else and never sent to research. Note: in some countries a record of purchases can be used as evidence.",
-    "currency": "Currency"
+    "wordFormDesc": "Only matters in Portuguese, where words like “tired” change with gender (cansada · cansado · cansade). With nothing chosen, both forms show (cansada/o). It only changes what you read: your entries stay the same."
   },
   "modals": {
     "dailyLog": {
@@ -2310,7 +2305,18 @@
       "oral": "oral",
       "injected": "injected",
       "other": "other"
-    }
+    },
+    "priceNow": "Price: {{price}}/g since {{date}}",
+    "priceAlways": "always",
+    "priceNone": "No price for {{name}} (optional).",
+    "priceAdd": "Add price per gram",
+    "priceChange": "The price changed",
+    "pricePerGram": "Price per gram",
+    "priceCurrency": "Currency",
+    "priceFrom": "From",
+    "priceSave": "Save price",
+    "priceRemove": "Delete this price",
+    "priceHint": "Write it when you buy, not at every refill. The History uses it to show what the weighed amount cost (≈). It stays with you: never sent to research."
   },
   "home2": {
     "sleepTitle": "Sleep",

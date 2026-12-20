@@ -125,9 +125,7 @@
     "weighOnlyBtn": "Só pesar (não enchi)",
     "weighOnlyLabel": "Peso do saco agora",
     "weighOnlyHint": "Pesa o saco como está. Não enches nada — serve para medir quanto gastaste desde a última pesagem.",
-    "weighOnlyExplain": "Pesagem sem encher. Útil para pesar sempre à mesma hora e ficares a saber o gasto de cada dia.",
-    "priceLabel": "Quanto pagaste ({{cur}}) — opcional",
-    "priceHint": "Só para ti: dá o preço por grama e quanto custou o que gastaste entre pesagens."
+    "weighOnlyExplain": "Pesagem sem encher. Útil para pesar sempre à mesma hora e ficares a saber o gasto de cada dia."
   },
   "weighingSuggestion": {
     "title": "Uma pequena confirmação",
@@ -386,10 +384,7 @@
     "wordFormA": "cansada",
     "wordFormO": "cansado",
     "wordFormE": "cansade",
-    "wordFormDesc": "Nas emoções e nas intenções. Sem escolher nada, a app mostra as duas formas (cansada/o). Só muda o que lês: os teus registos ficam iguais.",
-    "trackPrice": "Registar quanto pagaste (opcional)",
-    "trackPriceDesc": "Ao encher o saco, aparece um campo opcional «quanto pagaste». O Histórico mostra o preço por grama e quanto custou o que gastaste entre pesagens (só com mg medidos). Fica cifrado como o resto e nunca vai para a investigação. Atenção: em alguns países, um registo de compras pode ser usado como prova.",
-    "currency": "Moeda"
+    "wordFormDesc": "Nas emoções e nas intenções. Sem escolher nada, a app mostra as duas formas (cansada/o). Só muda o que lês: os teus registos ficam iguais."
   },
   "modals": {
     "dailyLog": {
@@ -2310,7 +2305,18 @@
       "oral": "oral",
       "injected": "injetada",
       "other": "outra"
-    }
+    },
+    "priceNow": "Preço: {{price}}/g desde {{date}}",
+    "priceAlways": "desde sempre",
+    "priceNone": "Sem preço para {{name}} (opcional).",
+    "priceAdd": "Juntar preço por grama",
+    "priceChange": "O preço mudou",
+    "pricePerGram": "Preço por grama",
+    "priceCurrency": "Moeda",
+    "priceFrom": "A partir de",
+    "priceSave": "Guardar preço",
+    "priceRemove": "Apagar este preço",
+    "priceHint": "Escreve-o quando compras, não a cada enchimento. Serve para o Histórico mostrar quanto custou o que pesaste (≈). Fica só contigo: nunca vai para a investigação."
   },
   "home2": {
     "sleepTitle": "Sono",

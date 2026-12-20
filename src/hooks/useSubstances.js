@@ -61,7 +61,11 @@ export function useSubstances() {
   // Via habitual desta substância ('' = nenhuma).
   const setRoute = useCallback((id, route) => updateItem('substances', id, { route: route || null }), [updateItem]);
 
+  // Preço por grama, com a data a partir da qual vale (lista; o mais recente
+  // até ao dia é o que conta). Opcional; nunca entra no research.
+  const setPrices = useCallback((id, prices) => updateItem('substances', id, { prices: prices || [] }), [updateItem]);
+
   const defaultEntries = useMemo(() => defaultSubstanceEntries(substances), [substances]);
 
-  return { substances, allSubstances: all, addSubstance, removeSubstance, setDefaultSubstance, setAskAmount, setRoute, defaultEntries };
+  return { substances, allSubstances: all, addSubstance, removeSubstance, setDefaultSubstance, setAskAmount, setRoute, setPrices, defaultEntries };
 }

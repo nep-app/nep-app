@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isPriceOn, currencySymbol } from '../../utils/price';
 import * as Icons from '../Icons';
 
 // IMPORTANTE: definido FORA do modal. Se estivesse dentro, o React recriava o
@@ -68,14 +67,12 @@ export const WeighingModal = ({ isOpen, onClose, weighings = [], onSubmit }) => 
   const [leftoverPrev, setLeftoverPrev] = useState(''); // peso BRUTO do saco antigo (se ainda tinha resto)
   const [oldBagLeft, setOldBagLeft] = useState('vazio'); // 'vazio' | 'resto' — o que aconteceu ao saco antigo
   const [when, setWhen] = useState('');                 // data/hora da pesagem (local)
-  const [price, setPrice] = useState('');               // quanto pagou (opcional, só com o interruptor)
-  const priceOn = isPriceOn();
 
   // Reset ao abrir/fechar
   React.useEffect(() => {
     if (isOpen) {
       setMode(firstEver ? 'novo' : 'normal');
-      setFull(''); setBefore(''); setEmpty(''); setLeftoverPrev(''); setOldBagLeft('vazio'); setPrice('');
+      setFull(''); setBefore(''); setEmpty(''); setLeftoverPrev(''); setOldBagLeft('vazio');
       setWhen(nowLocalInput()); // por defeito, agora — mas o utilizador pode mudar
     }
   }, [isOpen, firstEver]);
@@ -143,7 +140,6 @@ export const WeighingModal = ({ isOpen, onClose, weighings = [], onSubmit }) => 
       // normal e sobrou mantêm o mesmo vazio guardado
       record.empty = known.lastEmpty;
     }
-    if (priceOn && mode !== 'soPesar' && num(price) != null && num(price) > 0) record.price = num(price);
     onSubmit(record);
   };
 
@@ -225,10 +221,6 @@ export const WeighingModal = ({ isOpen, onClose, weighings = [], onSubmit }) => 
             )}
             {mode !== 'soPesar' && (
               <WField label={t('weighing.fullLabel')} value={full} onChange={setFull} placeholder="0" />
-            )}
-            {priceOn && mode !== 'soPesar' && (
-              <WField label={t('weighing.priceLabel', { cur: currencySymbol() })} value={price} onChange={setPrice}
-                placeholder="—" hint={t('weighing.priceHint')} />
             )}
             {mode === 'novo' && !firstEver && (
               <div className="space-y-2">

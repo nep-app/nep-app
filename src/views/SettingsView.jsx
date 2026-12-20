@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import * as Icons from '../components/Icons';
 import { PushRemindersSettings } from '../components/PushRemindersSettings';
 import { isOutcomeAskOn, OUTCOME_SETTING_KEY, IntentionOptionsSettings } from '../components/Intention';
-import { isPriceOn, PRICE_SETTING_KEY, CURRENCY_KEY } from '../utils/price';
 import { useData } from '../contexts/DataContext';
 import { ResearchViewer, RESEARCH_ADMIN_UID } from '../components/ResearchViewer';
 import { safeLocalStorage } from '../utils/storage';
@@ -253,14 +252,6 @@ export const SettingsView = ({
         try { localStorage.setItem(OUTCOME_SETTING_KEY, on ? 'true' : 'false'); } catch { /* best-effort */ }
     };
 
-    // Preço no enchimento — DESLIGADO por defeito (ver utils/price.js).
-    const [priceOn, setPriceOn] = useState(() => isPriceOn());
-    const [currency, setCurrency] = useState(() => { try { return localStorage.getItem(CURRENCY_KEY) || ''; } catch { return ''; } });
-    const handlePriceToggle = (on) => {
-        setPriceOn(on);
-        try { localStorage.setItem(PRICE_SETTING_KEY, on ? 'true' : 'false'); } catch { /* best-effort */ }
-    };
-
     const { lockMode, setLockMode } = useAuth();
     const isDemo = (() => { try { return localStorage.getItem('nep_demo') === '1'; } catch { return false; } })();
 
@@ -410,31 +401,6 @@ export const SettingsView = ({
                         <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${askOutcomeOn ? 'translate-x-7' : 'translate-x-1'}`} />
                     </button>
                 </div>
-                {/* Preço no enchimento — desligado por defeito. */}
-                <div className="border-t border-gray-700 my-4" />
-                <div className="flex items-center justify-between gap-3">
-                    <div>
-                        <p className="text-sm font-semibold text-white flex items-center gap-2">💶 {t('settings.trackPrice')}</p>
-                        <p className="text-xs text-gray-400 mt-0.5">{t('settings.trackPriceDesc')}</p>
-                    </div>
-                    <button
-                        onClick={() => handlePriceToggle(!priceOn)}
-                        role="switch"
-                        aria-checked={priceOn}
-                        aria-label={t('settings.trackPrice')}
-                        className={`relative w-12 h-6 rounded-full transition-colors flex-shrink-0 ${priceOn ? 'bg-purple-500' : 'bg-gray-600'}`}
-                    >
-                        <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${priceOn ? 'translate-x-7' : 'translate-x-1'}`} />
-                    </button>
-                </div>
-                {priceOn && (
-                    <label className="mt-2 flex items-center gap-2 text-xs text-gray-400">
-                        {t('settings.currency')}
-                        <input value={currency} maxLength={4} placeholder="€"
-                            onChange={(e) => { setCurrency(e.target.value); try { localStorage.setItem(CURRENCY_KEY, e.target.value.trim()); } catch { /* best-effort */ } }}
-                            className="w-16 bg-gray-700 border border-gray-600 rounded px-2 py-1 text-sm text-white" />
-                    </label>
-                )}
                 {/* Como a app fala de ti (cansada · cansado · cansade). Só visual:
                     os registos gravam sempre a palavra original. */}
                 <div className="border-t border-gray-700 my-4" />

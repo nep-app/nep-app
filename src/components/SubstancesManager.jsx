@@ -5,8 +5,79 @@ import { useSubstances } from '../hooks/useSubstances';
 import { useData } from '../contexts/DataContext';
 import { MAX_NAME, principalPeriods, principalNameOn, dayBefore, ROUTE_KEYS, ROUTE_PT } from '../utils/substances';
 import { getTodayKey, getDateKeyFromItem, formatDate } from '../utils/helpers';
+import { sortedPrices, priceOn, fmtMoney, MAX_CUR } from '../utils/price';
 
 const showDay = (day) => formatDate(`${day}T12:00:00`);
+
+// Preço por grama da principal, com a data a partir da qual vale. Quem compra
+// muito de uma vez escreve-o uma vez; quando muda, junta-se outro com a data
+// nova e o passado fica com o preço antigo. Só descreve: sem cores nem juízo.
+function PricePanel({ substance, setPrices }) {
+  const { t, i18n } = useTranslation();
+  const lang = (i18n.language || 'pt').startsWith('en') ? 'en' : 'pt';
+  const today = getTodayKey();
+  const list = sortedPrices(substance);
+  const now = priceOn(substance, today);
+  const [open, setOpen] = useState(false);
+  const [val, setVal] = useState('');
+  const [from, setFrom] = useState(today);
+  const [cur, setCur] = useState(list.length ? (list[list.length - 1].cur || '€') : '€');
+  const n = parseFloat(String(val).replace(',', '.'));
+  const ok = Number.isFinite(n) && n > 0 && n < 1e6;
+  const save = async () => {
+    if (!ok) return;
+    const rest = (substance.prices || []).filter(p => (p.from || null) !== (from || null));
+    await setPrices(substance.id, [...rest, { from: from || null, perGram: Math.round(n * 100) / 100, cur: (cur || '€').trim().slice(0, MAX_CUR) || '€' }]);
+    setVal(''); setOpen(false);
+  };
+  const remove = (p) => setPrices(substance.id, (substance.prices || []).filter(x => x !== p && !((x.from || null) === (p.from || null) && x.perGram === p.perGram)));
+  return (
+    <div className="mt-3">
+      <p className="text-sm text-gray-200">
+        💶 {now
+          ? t('substances.priceNow', { price: fmtMoney(now.perGram, now.cur, lang, true), date: now.from ? showDay(now.from) : t('substances.priceAlways') })
+          : t('substances.priceNone', { name: substance.name })}
+      </p>
+      {!open ? (
+        <button onClick={() => setOpen(true)} className="mt-1 text-xs text-purple-300 underline">
+          {now ? t('substances.priceChange') : t('substances.priceAdd')}
+        </button>
+      ) : (
+        <div className="mt-2 space-y-2 bg-gray-700 border border-gray-600 rounded-lg p-3">
+          <div className="flex gap-2 items-end">
+            <label className="flex-1 min-w-0 text-xs text-gray-300">{t('substances.pricePerGram')}
+              <input type="text" inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} placeholder="0" aria-label={t('substances.pricePerGram')}
+                className="mt-1 w-full bg-gray-800 border border-gray-600 text-white p-2 rounded-lg" />
+            </label>
+            <label className="w-16 text-xs text-gray-300">{t('substances.priceCurrency')}
+              <input type="text" value={cur} maxLength={MAX_CUR} onChange={(e) => setCur(e.target.value)} aria-label={t('substances.priceCurrency')}
+                className="mt-1 w-full bg-gray-800 border border-gray-600 text-white p-2 rounded-lg" />
+            </label>
+          </div>
+          <label className="block text-xs text-gray-300">{t('substances.priceFrom')}
+            <input type="date" value={from} max={today} onChange={(e) => setFrom(e.target.value || today)}
+              className="mt-1 w-full bg-gray-800 border border-gray-600 text-white p-2 rounded-lg" />
+          </label>
+          <div className="flex gap-2">
+            <button onClick={() => setOpen(false)} className="flex-1 py-2 rounded-lg text-sm bg-gray-800 text-gray-300">{t('common.cancel')}</button>
+            <button onClick={save} disabled={!ok} className="flex-1 py-2 rounded-lg text-sm font-semibold bg-purple-600 text-white disabled:opacity-50">{t('substances.priceSave')}</button>
+          </div>
+        </div>
+      )}
+      {list.length > 0 && (
+        <ul className="mt-2 text-xs text-gray-400 space-y-0.5">
+          {[...list].reverse().map((p, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <span>{fmtMoney(p.perGram, p.cur, lang, true)}/g · {p.from ? t('substances.historySince', { date: showDay(p.from) }) : t('substances.priceAlways')}</span>
+              <button onClick={() => remove(p)} aria-label={t('substances.priceRemove')} className="text-gray-500 hover:text-gray-300"><Icons.X className="w-3 h-3" /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-gray-400 mt-1">{t('substances.priceHint')}</p>
+    </div>
+  );
+}
 
 // "As minhas substâncias": a lista para escolher depressa o que foi em cada
 // registo, e qual é a principal (a que conta nas contas e vai logo no registo
@@ -14,7 +85,7 @@ const showDay = (day) => formatDate(`${day}T12:00:00`);
 // mudar sem querer. Tirar daqui não mexe nos registos antigos.
 export function SubstancesManager() {
   const { t } = useTranslation();
-  const { substances, allSubstances, addSubstance, removeSubstance, setDefaultSubstance, setAskAmount, setRoute } = useSubstances();
+  const { substances, allSubstances, addSubstance, removeSubstance, setDefaultSubstance, setAskAmount, setRoute, setPrices } = useSubstances();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const current = substances.find(s => s.isDefault);
@@ -126,6 +197,7 @@ export function SubstancesManager() {
                 <span>{t('substances.askAmountLabel', { name: current.name })}</span>
               </label>
               <p className="text-xs text-gray-400 mt-1 ml-6">{t('substances.askAmountHint')}</p>
+              <PricePanel key={current.id} substance={current} setPrices={setPrices} />
             </div>
           )}
 
