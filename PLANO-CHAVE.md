@@ -76,6 +76,11 @@ aparelho.
    sem exigir nada à pessoa além de definir a frase-passe.
 5. Só depois: deixar de subir o `pinVerification` e o `_system/validation`.
 
+> Não esquecer na migração: as **Notas para mim** vivem fora do Dexie, em
+> `localStorage` (`nep_self_notes`), cifradas com o PIN. Têm de ser decifradas
+> com a chave antiga e voltar a cifrar com a nova (ver `reencryptNotes` em
+> `utils/selfNotes.js`), como já se faz ao mudar o PIN.
+
 ## Riscos, ditos com todas as letras
 
 - **Mexe no login e na sincronização ao mesmo tempo.** São as duas partes onde um

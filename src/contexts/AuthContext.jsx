@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { logger } from '../utils/logger';
+import { reencryptNotes, clearNotes } from '../utils/selfNotes';
 import { clearCrossMountMemo } from '../hooks/useCrossMountMemo';
 import { db, getMetadata, setMetadata, clearUserDataOnly, clearAllData } from '../db/localDB';
 import {
@@ -765,6 +766,9 @@ export const AuthProvider = ({ children }) => {
 
       logger.log('[AuthContext] ✅ PIN alterado e dados re-encriptados atomicamente');
 
+      // "Notas para mim" (localStorage, cifradas com o PIN) — senão ficavam ilegíveis.
+      try { await reencryptNotes(currentPin, newPin, salt); } catch (e) { logger.error('[AuthContext] notas:', e); }
+
       // 4) Só agora atualizar a chave em memória (com o novo PIN)
       setEncryptionKey(newPin);
 
@@ -791,6 +795,7 @@ export const AuthProvider = ({ children }) => {
    */
   const resetApp = useCallback(async () => {
     await clearAllData();
+    clearNotes();
     clearKeyCache();
     clearCrossMountMemo();
     setUserEmail(null);

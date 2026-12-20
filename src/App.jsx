@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, lazy, Suspense, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SelfNotePopup } from './components/SelfNotePopup';
 import { getFirebaseAuth } from './utils/firebase';
 import { getTodayKey, toLocalDatetimeInput, genId, safeToISODate, goalCountsFrom, safeDate, getTodayPT, getDateKeyFromItem, timestampToPT, formatDateTime, formatDateShort, formatDateWithWeekday, formatDateWithWeekdayFull, formatDateRange, subtractDays, getDateDaysAgo, meetsGoal, isKeepGoal, isConsumptionGoal, readTolerance } from './utils/helpers';
 import * as analyticsService from './services/analyticsService';
@@ -1277,6 +1278,7 @@ export function AuthenticatedApp() {
 
             return (
                 <div className='min-h-screen dark bg-gray-900 p-4 transition-colors pb-24 overflow-x-hidden'>
+                    <SelfNotePopup />
                     <div className="max-w-2xl mx-auto">
                         {compactHeader && currentView !== 'home' ? (
                         // Fora do Início: cabeçalho de UMA linha (N·E·P + data + dias). O

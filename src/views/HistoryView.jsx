@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fmtMoney, pricePerMg } from '../utils/price';
 import * as Icons from '../components/Icons';
 import { formatSubstances } from '../utils/substances';
 import * as analyticsService from '../services/analyticsService';
@@ -538,6 +539,14 @@ export function HistoryView({
                                 {w.isNewBag && <span className="text-gray-400"> · {isEN ? 'new bag' : 'saco novo'}</span>}
                             </div>
                         )}
+                        {/* Preço (opcional, só se a pessoa o escreveu). Descritivo:
+                           sem cores nem juízo. Por grama só quando se sabe quanto se pôs. */}
+                        {!w.notWeighed && typeof w.price === 'number' && w.price > 0 && (
+                            <div className="text-xs mt-1 text-gray-300">
+                                💶 {isEN ? 'Paid ' : 'Pagaste '}<span className="font-bold">{fmtMoney(w.price, isEN ? 'en' : 'pt')}</span>
+                                {pricePerMg(w) != null && <span className="text-gray-400"> · {fmtMoney(pricePerMg(w) * 1000, isEN ? 'en' : 'pt')}/g</span>}
+                            </div>
+                        )}
                         {/* Gasto desde a pesagem anterior. É a informação que torna
                            útil pesar à mesma hora todos os dias, e não aparecia em
                            lado nenhum. Fica de fora quando o período está marcado
@@ -551,6 +560,17 @@ export function HistoryView({
                                     <> {isEN ? 'in' : 'em'} {gasto.doseCount} {isEN ? 'uses' : 'toques'}
                                     {gasto.mgPerDose != null && <> (~{gasto.mgPerDose} mg/{isEN ? 'use' : 'toque'})</>}</>
                                 )}
+                                {/* Quanto custou o que se mediu, ao preço do último
+                                   enchimento com preço. "≈" porque o saco pode ter
+                                   resto de um enchimento a outro preço. */}
+                                {gasto.prevPricePerMg != null && gasto.consumed > 0 && (() => {
+                                    const cost = gasto.consumed * gasto.prevPricePerMg;
+                                    const days = (gasto.end - gasto.start) / 86400000;
+                                    return (
+                                        <span className="text-gray-400"> · ≈ {fmtMoney(cost, isEN ? 'en' : 'pt')}
+                                        {days >= 1 && <> ({fmtMoney(cost / days, isEN ? 'en' : 'pt')}/{isEN ? 'day' : 'dia'})</>}</span>
+                                    );
+                                })()}
                             </div>
                         )}
                         {/* Marca de "enchimento esquecido": foi respondida uma vez à

@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.9.0**
+**Versão actual: v9.10.0**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -103,6 +103,15 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   de cada registo de bem-estar. A água aparece em ml certos (os registos
   antigos guardavam copos e saíam como "7 ml"). No demo, o dia de hoje tem
   exercício, sesta, pesagem e uma pausa, para se ver tudo o que a app guarda.
+- **v9.10.0:** **Notas para mim** (Config → notificações): até 3 notas escritas
+  por ti, cada uma com uma hora. O aviso no telemóvel diz só «Lembrete»; o texto
+  aparece ao abrir a app, depois do PIN. Fica cifrado só neste aparelho, nunca
+  vai para a nuvem e nunca usa localização. **Quanto pagaste** (opcional,
+  desligado): ao encher o saco, um campo para o preço; o Histórico mostra o
+  preço por grama e quanto custou o que se gastou entre pesagens (só mg
+  medidos). Saíram 25 textos antigos que já não apareciam em lado nenhum, com
+  linguagem de risco e elogio («De Risco», «gatilho validado», «Continua
+  assim!»), para não voltarem por engano.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·
