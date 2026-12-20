@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useData } from '../contexts/DataContext';
 import { useUI } from '../contexts/UIContext';
 import * as Icons from '../components/Icons';
+import { SelfNotesModal } from '../components/modals/SelfNotesModal';
+import { useSelfNotesAvailable } from '../hooks/useSelfNotes';
 import { SubstancesModal } from '../components/modals/SubstancesModal';
 import { formatSubstances } from '../utils/substances';
 import { getTodayKey, safeToISODate, getDateKeyFromItem, bedtimeMeetsTarget, limitLastDeadline, getDateDaysAgo, meetsGoal, gapCrossesDays, keepGoalZone, readTolerance } from '../utils/helpers';
@@ -239,6 +241,8 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
 
   const [showLine, setShowLine] = useState(false);
   const [showSubstances, setShowSubstances] = useState(false);
+  const [showNotes, setShowNotes] = useState(false);
+  const notesOn = useSelfNotesAvailable();
 
   const nowH = hourOf(now);
   const [hx, hy] = pt(nowH, 108);
@@ -397,8 +401,12 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
       <div className="w-full grid grid-cols-2 gap-2 mt-2">
         <button type="button" onClick={() => setShowGoalModal(true)} className="py-3 rounded-2xl text-sm font-semibold bg-orange-500/20 border border-orange-400/60 text-orange-50 hover:bg-orange-500/30">🎯 {t('home.goals')}</button>
         <button type="button" onClick={() => setShowSubstances(true)} className="py-3 rounded-2xl text-sm font-semibold bg-orange-500/20 border border-orange-400/60 text-orange-50 hover:bg-orange-500/30">🧪 {t('home2.substances')}</button>
+        {notesOn && (
+          <button type="button" onClick={() => setShowNotes(true)} className="col-span-2 py-3 rounded-2xl text-sm font-semibold bg-orange-500/20 border border-orange-400/60 text-orange-50 hover:bg-orange-500/30">📝 {t('selfNotes.myNotes')}</button>
+        )}
       </div>
       <SubstancesModal isOpen={showSubstances} onClose={() => setShowSubstances(false)} />
+      <SelfNotesModal isOpen={showNotes} onClose={() => setShowNotes(false)} />
 
       {showLine && (
         <DayTimeline

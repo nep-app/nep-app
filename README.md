@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.10.1**
+**Versão actual: v9.11.0**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -118,6 +118,17 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   antigo). O Histórico mostra «≈ X € (Y €/dia)» na linha do gasto entre
   pesagens, só com mg medidos e só se houver preço. Fica cifrado e nunca vai
   para a investigação.
+- **v9.11.0:** **Notas para mim** completas. Cada nota mostra a data em que
+  foi escrita e tem três botões: Ok · Editar · Já não faz sentido (apaga).
+  Repete todos os dias ou só uma vez. Quando aparece: a uma hora (só ao abrir
+  a app, por defeito, ou também com a app fechada, com o aviso «Lembrete»)
+  e/ou **depois de registar um consumo**, com condições opcionais (a partir
+  de uma hora, a partir do n.º uso do dia, ou se passou pouco tempo desde o
+  anterior). Depois de registar, só aparece se o registo for feito até 30 min
+  depois do consumo, no máximo uma vez por dia, e uns segundos depois de
+  guardado: registar continua a ser um toque. Botão **«As minhas notas»** no
+  Início. Só a hora das notas «com a app fechada» vai para a nuvem; o texto
+  nunca.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·

@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { safeLocalStorage } from '../utils/storage';
 import { enablePushReminders, saveReminderConfig, disablePushReminders } from '../utils/pushNotifications';
 import { logger } from '../utils/logger';
-import { useAuth } from '../contexts/AuthContext';
-import { NOTE_IDS, NOTE_MAX, readNotes, writeNotes } from '../utils/selfNotes';
+import { isNoteId, readReminders, cloudReminders } from '../utils/selfNotes';
+import { SelfNotesEditor } from './SelfNotesEditor';
 
 // Tipos de lembrete disponíveis (texto no ecrã é bilingue; o toque em si é discreto).
 const TYPES = [
@@ -17,9 +17,11 @@ const TYPES = [
 
 const STORE_KEY = 'nep_push_reminders';
 
-// "Notas para mim": só id + hora vão para a nuvem; o texto fica cifrado no aparelho.
-const NOTE_DEFAULT = { hour: 22, minute: 0 };
-const ALL_IDS = [...TYPES.map(t => ({ id: t.id, hour: t.defH, minute: t.defM })), ...NOTE_IDS.map(id => ({ id, ...NOTE_DEFAULT }))];
+const ALL_IDS = TYPES.map(t => ({ id: t.id, hour: t.defH, minute: t.defM }));
+// Este ecrã só mexe nos lembretes fixos; as notas (mesma lista guardada) são do
+// SelfNotesEditor. Ao guardar, junta-se o que lá está das notas, e para a
+// nuvem só vai a hora das notas "com a app fechada" (cloudReminders).
+const withNotes = (types) => [...types, ...readReminders().filter(r => r && isNoteId(r.id))];
 
 function defaultReminders() {
   return ALL_IDS.map(d => ({ ...d, enabled: false }));
@@ -37,27 +39,16 @@ export function PushRemindersSettings({ showToast }) {
   const [enabling, setEnabling] = useState(false);
   const [pushOn, setPushOn] = useState(() => safeLocalStorage.get('nep_push_enabled', false));
   const [msg, setMsg] = useState(null); // { text, type }
-  const { encryptionKey, getUserSalt } = useAuth();
   const isDemo = (() => { try { return localStorage.getItem('nep_demo') === '1'; } catch { return false; } })();
-  const [notes, setNotes] = useState({});
-  useEffect(() => {
-    if (!encryptionKey || isDemo) return;
-    let alive = true;
-    getUserSalt().then(salt => readNotes(encryptionKey, salt)).then(n => { if (alive) setNotes(n); }).catch(() => {});
-    return () => { alive = false; };
-  }, [encryptionKey, getUserSalt, isDemo]);
-  const saveNotes = async (next) => {
-    if (!encryptionKey || isDemo) return;
-    try { await writeNotes(next, encryptionKey, await getUserSalt()); } catch (e) { logger.error('[Notas] guardar:', e); }
-  };
 
   const notify = (text, type) => { setMsg({ text, type }); showToast?.(text, type); };
 
   const persist = (next) => {
     setReminders(next);
-    safeLocalStorage.set(STORE_KEY, next);
+    const all = withNotes(next);
+    safeLocalStorage.set(STORE_KEY, all);
     // Só enviamos ao Firestore se as notificações já estiverem ativas.
-    if (pushOn) saveReminderConfig(next).catch(e => logger.error('[Push] guardar config:', e));
+    if (pushOn) saveReminderConfig(cloudReminders(all)).catch(e => logger.error('[Push] guardar config:', e));
   };
 
   const label = (id) => { const t = TYPES.find(x => x.id === id); return t ? t[lang] : id; };
@@ -72,7 +63,7 @@ export function PushRemindersSettings({ showToast }) {
     setEnabling(true);
     try {
       await enablePushReminders();
-      await saveReminderConfig(reminders);
+      await saveReminderConfig(cloudReminders(withNotes(reminders)));
       setPushOn(true);
       safeLocalStorage.set('nep_push_enabled', true);
       notify(lang === 'pt' ? 'Notificações ativadas neste dispositivo.' : 'Notifications enabled on this device.', 'success');
@@ -125,7 +116,7 @@ export function PushRemindersSettings({ showToast }) {
       )}
 
       <div className="space-y-2">
-        {reminders.filter(r => TYPES.some(x => x.id === r.id)).map(r => (
+        {reminders.map(r => (
           <div key={r.id} className="flex items-center gap-3 bg-gray-900/40 rounded-lg px-3 py-2">
             <input
               type="checkbox"
@@ -147,31 +138,7 @@ export function PushRemindersSettings({ showToast }) {
       {!isDemo && (
         <div className="border-t border-gray-700 pt-3 space-y-2">
           <p className="text-sm font-semibold text-white">📝 {t('selfNotes.title')}</p>
-          <p className="text-xs text-gray-400">{t('selfNotes.desc')}</p>
-          {reminders.filter(r => NOTE_IDS.includes(r.id)).map(r => {
-            const text = notes[r.id] || '';
-            return (
-              <div key={r.id} className="bg-gray-900/40 rounded-lg px-3 py-2 space-y-2">
-                <div className="flex items-center gap-3">
-                  <input type="checkbox" checked={r.enabled && !!text.trim()} disabled={!text.trim()}
-                    onChange={() => toggle(r.id)} aria-label={t('selfNotes.toggle')}
-                    className="w-5 h-5 accent-purple-600 flex-shrink-0 disabled:opacity-40" />
-                  <span className={'flex-1 text-sm ' + (r.enabled && text.trim() ? 'text-white' : 'text-gray-400')}>{t('selfNotes.at')}</span>
-                  <input type="time" value={hhmm(r)} onChange={(e) => setTime(r.id, e.target.value)}
-                    className="bg-gray-800 border border-gray-600 rounded px-2 py-1 text-sm text-white" />
-                </div>
-                <textarea value={text} maxLength={NOTE_MAX} rows={2}
-                  placeholder={t('selfNotes.placeholder')}
-                  onChange={(e) => setNotes(prev => ({ ...prev, [r.id]: e.target.value }))}
-                  onBlur={() => {
-                    saveNotes(notes);
-                    // Sem texto, o lembrete desliga-se (não há nada para mostrar).
-                    if (!text.trim() && r.enabled) toggle(r.id);
-                  }}
-                  className="w-full bg-gray-800 border border-gray-600 rounded px-2 py-1.5 text-sm text-white placeholder-gray-500" />
-              </div>
-            );
-          })}
+          <SelfNotesEditor />
         </div>
       )}
 

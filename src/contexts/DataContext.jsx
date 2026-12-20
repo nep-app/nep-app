@@ -9,6 +9,7 @@ import { getDataMode, syncResearchData } from '../services/researchService';
 import { getMetadata, setMetadata, clearDerivedStats } from '../db/localDB';
 import { migrateUrgeEventsToDexie } from '../utils/urgeLog';
 import { countedConsumptions } from '../utils/substances';
+import { CONSUMPTION_EVENT } from '../utils/selfNotes';
 
 export const DataContext = createContext();
 
@@ -257,6 +258,9 @@ export const DataProvider = ({ children }) => {
   const addConsumption = useCallback(async (item) => {
     const result = await addItem('consumptions', item);
     console.log('[DataContext] ✅ Item adicionado:', item.id);
+    // Para as "notas para mim" que aparecem depois de registar (SelfNotePopup).
+    // Só depois de guardado: nada fica à frente do registo.
+    try { window.dispatchEvent(new CustomEvent(CONSUMPTION_EVENT, { detail: item })); } catch { /* nada */ }
     // ✅ AUTO-PUSH (debounced)
     schedulePush();
     return result;

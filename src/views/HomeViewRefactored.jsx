@@ -21,6 +21,8 @@ import { cleanEntries, routeFor } from '../utils/substances';
 import { SubstancePicker } from '../components/SubstancePicker';
 import { SubstancesModal } from '../components/modals/SubstancesModal';
 import { HomeRelogio } from '../demo/HomeRelogio';
+import { SelfNotesModal } from '../components/modals/SelfNotesModal';
+import { useSelfNotesAvailable } from '../hooks/useSelfNotes';
 import { RegisteredBar, IntentionSheet, OutcomeCard, customIntentionsFrom } from '../components/Intention';
 
 const UrgeSurfingModal = lazy(() => import('../components/modals/UrgeSurfingModal').then(m => ({ default: m.UrgeSurfingModal })));
@@ -49,6 +51,8 @@ export function HomeViewRefactored({
 
   const [cachedAlerts, setCachedAlerts] = useState([]);
   const [showSubstances, setShowSubstances] = useState(false);
+  const [showNotes, setShowNotes] = useState(false);
+  const notesOn = useSelfNotesAvailable();
   const [cachedTimeSince, setCachedTimeSince] = useState(null);
   const [showUrgeSurfing, setShowUrgeSurfing] = useState(false);
   // "Uma pausa" aberta à mão, a qualquer hora (sem meta, não regista nada).
@@ -507,9 +511,16 @@ export function HomeViewRefactored({
           <div className="text-xs">{t('home2.substances')}</div>
         </button>
       </div>
-      <button onClick={openFreePause} className="w-full bg-gray-500/10 border border-gray-500/30 text-gray-200 rounded-xl py-2.5 text-sm font-medium hover:bg-gray-500/20 transition-colors">
-        <span aria-hidden="true">🌬️ </span>{t('urge.freeTitle')}
-      </button>
+      <div className={'grid gap-2 ' + (notesOn ? 'grid-cols-2' : 'grid-cols-1')}>
+        <button onClick={openFreePause} className="w-full bg-gray-500/10 border border-gray-500/30 text-gray-200 rounded-xl py-2.5 text-sm font-medium hover:bg-gray-500/20 transition-colors">
+          <span aria-hidden="true">🌬️ </span>{t('urge.freeTitle')}
+        </button>
+        {notesOn && (
+          <button onClick={() => setShowNotes(true)} className="w-full bg-gray-500/10 border border-gray-500/30 text-gray-200 rounded-xl py-2.5 text-sm font-medium hover:bg-gray-500/20 transition-colors">
+            <span aria-hidden="true">📝 </span>{t('selfNotes.myNotes')}
+          </button>
+        )}
+      </div>
 
       {(() => {
         const freqGoal = goals.find(g => g.type === 'reduce_frequency');
@@ -676,6 +687,7 @@ export function HomeViewRefactored({
     {showOnboarding && <OnboardingWelcome onDone={dismissOnboarding} />}
 
     <SubstancesModal isOpen={showSubstances} onClose={() => setShowSubstances(false)} />
+    <SelfNotesModal isOpen={showNotes} onClose={() => setShowNotes(false)} />
 
     {showPastModal && (
       <div
