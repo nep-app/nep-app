@@ -22,7 +22,7 @@
 
 import { PERGUNTAS, MIN_CORRELATION_N, buildCorrelationData, testCorrelation, temValor } from './correlationQuestions';
 import { diffPermutation, rangePermutation, MIN_PER_WINDOW, compareLabelsByDay } from './stats';
-import { safeToISODate, getTodayKey, datesInRange, keepGoalZone, readTolerance } from './helpers';
+import { safeToISODate, getTodayKey, datesInRange, keepGoalZone, readTolerance, isDayMarkLog } from './helpers';
 import { getDateRangeForPeriod, filterByDateRange } from '../services/analyticsService';
 import { getEmotionCategory, emotionLabel } from '../constants/emotions';
 import { HOW_KEYS, HOW_GROUPS, OUTCOME_KEYS, hasIntentionData, howLabel } from '../components/Intention';
@@ -70,14 +70,37 @@ export function computeSynthesis({
     const fimRange = range.end ? safeToISODate(range.end) : null;
     const foraDias = new Set([...(unloggedDates || []), ...(excludedDays || [])]);
 
-    // Dias que a app CONHECE (o mesmo critério da Reflexão Geral): a partir do
-    // primeiro registo, sem "não registei os consumos" nem dias atípicos — os
-    // consumos desses dias já vêm tirados, contá-los a zero seria inventar.
-    const todasDatas = [...consumptions, ...analysisWellbeing, ...analysisCycles, ...analysisDailyLogs].map(diaDe).filter(Boolean);
-    const primeiroRegisto = todasDatas.length ? todasDatas.reduce((a, b) => (b < a ? b : a)) : null;
+    // Dias que a app CONHECE — o mesmo critério das Metas e dos Padrões: um dia
+    // com algum registo (consumo, bem-estar, ciclo, registo do dia). Um dia sem
+    // consumos conta como zero só se houver OUTRO registo nesse dia; sem registo
+    // nenhum não se sabe e fica de fora (antes contava como zero desde o registo
+    // mais antigo: um registo com a data errada um ano antes enchia a conta de
+    // centenas de "zeros" inventados). Sem "não registei" nem dias atípicos.
+    const fontes = {
+        consumo: consumptions,
+        bemEstar: [...allWellbeing, ...analysisWellbeing],
+        ciclo: [...allCycles, ...analysisCycles],
+        registoDia: analysisDailyLogs.filter(l => !isDayMarkLog(l)),
+    };
+    const comRegisto = new Set(Object.values(fontes).flat().map(diaDe).filter(Boolean));
+    const ordenados = [...comRegisto].sort();
+    // Registo mais antigo isolado (o seguinte só 60+ dias depois): pode ser uma
+    // data mal escrita. Não marca o início do período nem conta como dia; diz-se
+    // qual é e de que tipo, para a pessoa o poder ver e corrigir.
+    let isolado = null;
+    if (ordenados.length >= 2) {
+        const gap = Math.round((new Date(`${ordenados[1]}T12:00:00`) - new Date(`${ordenados[0]}T12:00:00`)) / 86400000);
+        if (gap >= 60) {
+            const tipos = Object.keys(fontes).filter(k => fontes[k].some(x => diaDe(x) === ordenados[0]));
+            isolado = { dia: ordenados[0], seguinte: ordenados[1], tipos };
+            comRegisto.delete(ordenados[0]);
+            ordenados.shift();
+        }
+    }
+    const primeiroRegisto = ordenados[0] || null;
     const diasConhecidos = (de, ate, fora = foraDias) => {
         if (!primeiroRegisto || !de || !ate) return [];
-        return datesInRange(de < primeiroRegisto ? primeiroRegisto : de, ate).filter(d => !fora.has(d));
+        return datesInRange(de < primeiroRegisto ? primeiroRegisto : de, ate).filter(d => !fora.has(d) && comRegisto.has(d));
     };
 
     const consPorDia = {};
@@ -87,13 +110,16 @@ export function computeSynthesis({
     const inicio = ini || primeiroRegisto;
     const fim = fimRange && fimRange < hoje ? fimRange : hoje;
     const conhecidos = diasConhecidos(inicio, fim);
-    const deFora = primeiroRegisto && inicio && fim >= inicio
-        ? datesInRange(inicio < primeiroRegisto ? primeiroRegisto : inicio, fim).filter(d => foraDias.has(d)).length : 0;
+    const todosDoPeriodo = primeiroRegisto && inicio && fim >= inicio
+        ? datesInRange(inicio < primeiroRegisto ? primeiroRegisto : inicio, fim) : [];
+    const deFora = todosDoPeriodo.filter(d => foraDias.has(d)).length;
+    const semRegisto = todosDoPeriodo.filter(d => !foraDias.has(d) && !comRegisto.has(d)).length;
     const completos = period === 'hoje' ? [] : conhecidos.filter(d => d !== hoje);
     const valsCompletos = completos.map(d => consPorDia[d] || 0);
     const numeros = {
         de: conhecidos[0] || null, ate: conhecidos[conhecidos.length - 1] || null,
-        nDias: conhecidos.length, deFora, total: analysisConsumptions.length,
+        nDias: conhecidos.length, deFora, semRegisto, total: analysisConsumptions.length,
+        isolado: isolado && (!ini || isolado.dia >= ini) ? isolado : null,
         nCompletos: completos.length, mediaDia: completos.length ? media(valsCompletos) : null,
     };
     // Metas de frequência (só as que ela definiu).
@@ -192,7 +218,7 @@ export function computeSynthesis({
     if ((period === 'mes' || period === 'tudo') && analysisConsumptions.length >= 14) {
         const lastDay = fimRange && fimRange < ontem ? fimRange : ontem;
         const desde = ini && primeiroRegisto && ini > primeiroRegisto ? ini : primeiroRegisto;
-        const validos = (de, ate) => (desde ? datesInRange(de < desde ? desde : de, ate).filter(d => !foraDias.has(d)) : []);
+        const validos = (de, ate) => (desde ? datesInRange(de < desde ? desde : de, ate).filter(d => !foraDias.has(d) && comRegisto.has(d)) : []);
         const k7 = validos(somaDias(lastDay, -6), lastDay);
         const k21 = validos(somaDias(lastDay, -27), somaDias(lastDay, -7));
         if (k7.length < 5 || k21.length < 14) {
@@ -567,7 +593,13 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
         const f = [];
         if (N.nDias === 1) f.push(t('sintese.p1OneDay', { date: data(N.de), defaultValue: 'Este período é um só dia ({{date}}).' }));
         else if (N.nDias > 1) f.push(t('sintese.p1Days', { from: data(N.de), to: data(N.ate), n: N.nDias, defaultValue: 'Entre {{from}} e {{to}} há {{n}} dias que a app conhece' })
-            + (N.deFora > 0 ? ' ' + t('sintese.p1Out', { n: N.deFora, defaultValue: '(mais {{n}} ficaram de fora, marcados como «não registei» ou atípicos)' }) : '') + '.');
+            + (N.deFora > 0 ? ' ' + t('sintese.p1Out', { n: N.deFora, defaultValue: '(mais {{n}} ficaram de fora, marcados como «não registei» ou atípicos)' }) : '')
+            + (N.semRegisto > 0 ? ' ' + t('sintese.p1NoRecord', { count: N.semRegisto, defaultValue: '(e {{count}} dias sem nenhum registo, que não contam)' }) : '') + '.');
+        if (N.isolado) f.push(t('sintese.p1Isolated', {
+            date: data(N.isolado.dia), next: semPonto(data(N.isolado.seguinte)),
+            types: N.isolado.tipos.map(k => t(`sintese.recType.${k}`)).join(', '),
+            defaultValue: 'Há um registo sozinho ({{types}}, a {{date}}), que não entra nestas contas: o seguinte só aparece a {{next}}. Se a data estiver errada, podes corrigi-la no Histórico.',
+        }));
         let c = t(N.total === 1 ? 'sintese.p1ConsOne' : 'sintese.p1Cons', { total: N.total, defaultValue: N.total === 1 ? 'Registaste 1 consumo' : 'Registaste {{total}} consumos' });
         if (N.mediaDia != null) c += t('sintese.p1Avg', { avg: n1(N.mediaDia), n: N.nCompletos, defaultValue: ', em média {{avg}} por dia nos {{n}} dias já completos (sem contar hoje; os dias sem consumos contam como zero)' });
         f.push(c + '.');

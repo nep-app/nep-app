@@ -2499,7 +2499,7 @@
     "p1Out": "({{n}} more were left out, marked as \"not logged\" or atypical)",
     "p1ConsOne": "You logged 1 use",
     "p1Cons": "You logged {{total}} uses",
-    "p1Avg": ", on average {{avg}} a day over the {{n}} complete days (today not included; days without uses count as zero)",
+    "p1Avg": ", on average {{avg}} a day over the {{n}} complete days (today not included; a day without uses counts as zero if it has another record)",
     "p1GoalFreq": "With your goal of up to {{target}} uses a day, {{dentro}} of those days were within it and {{acima}} above.",
     "p1MgOne": "Quantity: {{mg}} mg, on the only day with a measurement.",
     "p1Mg": "Quantity: {{mg}} mg a day on average, counting only the {{n}} days with a measurement.",
@@ -2606,7 +2606,16 @@
     "fewLateSleep": "late-night use and sleep: {{min}} days with and {{min}} without are needed, with logged sleep (there are {{nA}} and {{nB}})",
     "fewShortNight": "nights of 3 h or less: {{min}} such nights and {{min}} others are needed, logged (there are {{nA}} and {{nB}})",
     "fewSelfCare": "self-care and use: {{min}} days with and {{min}} without are needed (there are {{nA}} and {{nB}})",
-    "fewEnergyBefore": "energy before using: {{min}} logs on each side are needed (there are {{nA}} and {{nB}})"
+    "fewEnergyBefore": "energy before using: {{min}} logs on each side are needed (there are {{nA}} and {{nB}})",
+    "p1NoRecord_one": "(and 1 day with no record at all, which doesn't count)",
+    "p1NoRecord_other": "(and {{count}} days with no record at all, which don't count)",
+    "p1Isolated": "There is a record on its own ({{types}}, on {{date}}) that is left out of these numbers: the next one is only on {{next}}. If the date is wrong, you can fix it in History.",
+    "recType": {
+      "consumo": "use",
+      "bemEstar": "wellbeing",
+      "ciclo": "sleep cycle",
+      "registoDia": "daily log"
+    }
   },
   "selfNotes": {
     "title": "Notes to self",

@@ -2499,7 +2499,7 @@
     "p1Out": "(mais {{n}} ficaram de fora, marcados como «não registei» ou atípicos)",
     "p1ConsOne": "Registaste 1 consumo",
     "p1Cons": "Registaste {{total}} consumos",
-    "p1Avg": ", em média {{avg}} por dia nos {{n}} dias já completos (sem contar hoje; os dias sem consumos contam como zero)",
+    "p1Avg": ", em média {{avg}} por dia nos {{n}} dias já completos (sem contar hoje; um dia sem consumos conta como zero se tiver outro registo)",
     "p1GoalFreq": "Com a tua meta de até {{target}} consumos por dia, {{dentro}} desses dias ficaram dentro e {{acima}} acima.",
     "p1MgOne": "Quantidade: {{mg}} mg, no único dia com medição.",
     "p1Mg": "Quantidade: {{mg}} mg por dia em média, contando só os {{n}} dias com medição.",
@@ -2606,7 +2606,16 @@
     "fewLateSleep": "consumos de madrugada e sono: são precisos {{min}} dias com e {{min}} sem, com sono registado (há {{nA}} e {{nB}})",
     "fewShortNight": "noites de 3h ou menos: são precisas {{min}} dessas noites e {{min}} das outras, registadas (há {{nA}} e {{nB}})",
     "fewSelfCare": "autocuidado e consumos: são precisos {{min}} dias com e {{min}} sem (há {{nA}} e {{nB}})",
-    "fewEnergyBefore": "energia antes de consumir: são precisos {{min}} registos de cada lado (há {{nA}} e {{nB}})"
+    "fewEnergyBefore": "energia antes de consumir: são precisos {{min}} registos de cada lado (há {{nA}} e {{nB}})",
+    "p1NoRecord_one": "(e 1 dia sem nenhum registo, que não conta)",
+    "p1NoRecord_other": "(e {{count}} dias sem nenhum registo, que não contam)",
+    "p1Isolated": "Há um registo sozinho ({{types}}, a {{date}}), que não entra nestas contas: o seguinte só aparece a {{next}}. Se a data estiver errada, podes corrigi-la no Histórico.",
+    "recType": {
+      "consumo": "consumo",
+      "bemEstar": "bem-estar",
+      "ciclo": "ciclo de sono",
+      "registoDia": "registo do dia"
+    }
   },
   "selfNotes": {
     "title": "Notas para mim",
