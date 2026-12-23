@@ -12,7 +12,7 @@ import * as Icons from './Icons';
  * 2. Se não: mostra criação de conta (email + PIN + confirmar PIN)
  * 3. Se sim: mostra login (PIN)
  */
-export const AuthScreen = ({ onFirebaseLogout }) => {
+export const AuthScreen = ({ firebaseEmail, onFirebaseLogout }) => {
   const { t, i18n } = useTranslation();
   const currentLang = i18n.language;
   const handleChangeLang = (lang) => { i18n.changeLanguage(lang); localStorage.setItem('nep_lang', lang); };
@@ -21,8 +21,9 @@ export const AuthScreen = ({ onFirebaseLogout }) => {
   const [loading, setLoading] = useState(true);
 
   // Criar conta
-  const [step, setStep] = useState('email'); // 'email' | 'pin' | 'confirm'
-  const [email, setEmail] = useState('');
+  const [step, setStep] = useState(firebaseEmail ? 'pin' : 'email'); // 'email' | 'pin' | 'confirm'
+  // O email já foi dado ao criar a conta (ecrã anterior): não se pede outra vez.
+  const [email, setEmail] = useState(firebaseEmail || '');
   const [firstPIN, setFirstPIN] = useState('');
   const [error, setError] = useState('');
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -120,6 +121,7 @@ export const AuthScreen = ({ onFirebaseLogout }) => {
   };
 
   const handleFirstPIN = useCallback((pin) => {
+    setError('');
     setFirstPIN(pin);
     setStep('confirm');
   }, []);
@@ -139,12 +141,12 @@ export const AuthScreen = ({ onFirebaseLogout }) => {
 
     if (!result.success) {
       setError(result.error || t('auth.createError'));
-      setStep('email');
-      setEmail('');
+      setStep(firebaseEmail ? 'pin' : 'email');
+      setEmail(firebaseEmail || '');
       setFirstPIN('');
     }
     // Se success, o AuthContext já vai mudar isAuthenticated para true
-  }, [firstPIN, email, createAccount, t]);
+  }, [firstPIN, email, firebaseEmail, createAccount, t]);
 
   if (loading) {
     return (
@@ -366,7 +368,7 @@ export const AuthScreen = ({ onFirebaseLogout }) => {
           <PINEntry
             key="create"
             title={t('auth.createPIN')}
-            subtitle={t('auth.step2')}
+            subtitle={t(firebaseEmail ? 'auth.step1of2' : 'auth.step2')}
             onComplete={handleFirstPIN}
             error={error}
           />
@@ -398,7 +400,7 @@ export const AuthScreen = ({ onFirebaseLogout }) => {
           <PINEntry
             key="confirm"
             title={t('auth.confirmPIN')}
-            subtitle={t('auth.step3')}
+            subtitle={t(firebaseEmail ? 'auth.step2of2' : 'auth.step3')}
             onComplete={handleConfirmPIN}
             error={error}
           />

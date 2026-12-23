@@ -56,7 +56,7 @@
     "resetBullet3": "Re-sincronizar tudo do Firebase no próximo login",
     "resetHint": "💡 Usa isto se o PIN está correto mas não consegues entrar",
     "resetConfirm": "Sim, Resetar Dados Locais",
-    "loginTitle": "Bem-vinda de volta",
+    "loginTitle": "Olá outra vez",
     "loginSubtitle": "Insere o teu PIN de 4 dígitos",
     "pinWrong": "PIN incorreto. Tenta novamente.",
     "resetLink": "PIN correto mas não funciona? Resetar dados locais",
@@ -75,6 +75,8 @@
     "step2": "Passo 2 de 3: Escolhe um PIN de 4 dígitos",
     "confirmPIN": "Confirmar PIN",
     "step3": "Passo 3 de 3: Insere o PIN novamente",
+    "step1of2": "Passo 1 de 2: Escolhe um PIN de 4 dígitos",
+    "step2of2": "Passo 2 de 2: Insere o PIN novamente",
     "pinMismatch": "PINs não coincidem. Tenta novamente.",
     "createError": "Erro ao criar conta. Tenta novamente.",
     "resetError": "Erro ao resetar. Tenta recarregar a página manualmente (Ctrl+Shift+R)."
@@ -141,7 +143,7 @@
     "next": "Seguinte",
     "start": "Começar",
     "skip": "Saltar",
-    "s1Title": "Bem-vinda.",
+    "s1Title": "Olá.",
     "s1Body": "Aqui não há metas de \"parar\" nem julgamento. É um espaço teu para notares o que se passa contigo — ao teu ritmo.",
     "s2Title": "Um toque chega.",
     "s2Body": "Marca um consumo, escreve um pensamento, ou faz uma pausa quando quiseres. Fazes só o que te fizer sentido.",
@@ -191,7 +193,7 @@
     "acrosticN": "otas de",
     "acrosticE": "xperiências e",
     "acrosticP": "adrões",
-    "motto": "Não Estás Perdida.",
+    "motto": "Não Estás Perdida/o.",
     "notLoggedDay": "Dia marcado como \"não registei\""
   },
   "alerts": {
@@ -266,7 +268,7 @@
     "about": "Sobre a App",
     "appName": "NEP App - Notas de Experiências e Padrões",
     "tagline": "Noticing. Exploring. Planning.",
-    "motto": "Não Estás Perdida.",
+    "motto": "Não Estás Perdida/o.",
     "version": "Versão {{version}}",
     "copyright": "Copyright © Teresa Castro",
     "privacyNote": "Os teus dados são cifrados neste telemóvel antes de saírem.",
@@ -384,7 +386,7 @@
     "wordFormA": "cansada",
     "wordFormO": "cansado",
     "wordFormE": "cansade",
-    "wordFormDesc": "Nas emoções e nas intenções. Sem escolher nada, a app mostra as duas formas (cansada/o). Só muda o que lês: os teus registos ficam iguais."
+    "wordFormDesc": "Nas emoções, nas intenções e no lema do topo. Sem escolher nada, a app mostra as duas formas (cansada/o). Só muda o que lês: os teus registos ficam iguais."
   },
   "modals": {
     "dailyLog": {
@@ -758,10 +760,10 @@
     "Conflito": [
       "Pausa estratégica: \"Preciso de 10min para organizar ideias\" — é assertividade, não fuga",
       "Separa a pessoa do problema: o que quero resolver? Atacar o comportamento, não a pessoa. Escreve antes de falar",
-      "Após conflito intenso, não decidires sozinha — o estado emocional distorce o julgamento. Espera 2h antes de agir"
+      "Após conflito intenso, não decidas sem falar com alguém — o estado emocional distorce o julgamento. Espera 2h antes de agir"
     ],
     "Celebração": [
-      "Planeia antes: decide quantos consumos máximo, com quem és honesta sobre limites, como voltas para casa",
+      "Planeia antes: decide quantos consumos máximo, com quem falas abertamente sobre limites, como voltas para casa",
       "Alterna com não-consumo: celebra com água com gás, sumo especial, comida boa. A celebração está nas pessoas, não na substância",
       "Check-in a meio: como me estou a sentir? Cumpri o plano? Tens sempre permissão para sair mais cedo se precisares"
     ]
@@ -1576,11 +1578,11 @@
     "Celebração": "Celebração"
   },
   "gaps": {
-    "title": "Preencher gaps",
+    "title": "Completar registos",
     "titlePeriod": "7 dias",
     "allFilled": "✓ Tudo preenchido",
-    "gapCount": "{{count}} gap",
-    "gapsCount": "{{count}} gaps",
+    "gapCount": "{{count}} por preencher",
+    "gapsCount": "{{count}} por preencher",
     "fillInstruction": "Preencher dados em falta",
     "markOkInstruction": "Marcar como correto (ex: não dormiste, não há ciclo)",
     "allComplete": "🎉 Parabéns! Tens todos os registos completos nos últimos 7 dias.",
@@ -1663,7 +1665,7 @@
         "label": "Horas de sono → consumos no dia a seguir",
         "pos": "Depois de noites com mais horas de sono, houve mais consumos no dia em que acordaste.",
         "neg": "Depois de noites com mais horas de sono, houve menos consumos no dia em que acordaste.",
-        "nota": "Em parte isto é aritmética: mais horas a dormir deixam menos horas acordada nesse dia para consumir."
+        "nota": "Em parte isto é aritmética: mais horas a dormir deixam menos horas do dia para consumir."
       },
       "consToSleep": {
         "label": "Consumos de um dia → horas de sono nessa noite",
@@ -1671,15 +1673,15 @@
         "neg": "Nos dias com mais consumos, a noite a seguir teve menos horas de sono."
       },
       "awakeToCons": {
-        "label": "Horas acordada antes de dormir → consumos no dia em que acordaste",
-        "pos": "Depois de ficares mais horas acordada antes de dormir, houve mais consumos no dia em que acordaste.",
-        "neg": "Depois de ficares mais horas acordada antes de dormir, houve menos consumos no dia em que acordaste."
+        "label": "Horas sem dormir até te deitares → consumos no dia em que acordaste",
+        "pos": "Depois de ficares mais horas sem dormir, houve mais consumos no dia em que acordaste.",
+        "neg": "Depois de ficares mais horas sem dormir, houve menos consumos no dia em que acordaste."
       },
       "consToAwake": {
-        "label": "Consumos de um dia → horas acordada até te deitares",
-        "pos": "Nos dias com mais consumos, ficaste mais horas acordada até te deitares.",
-        "neg": "Nos dias com mais consumos, ficaste menos horas acordada até te deitares.",
-        "nota": "Em parte isto é aritmética: mais horas acordada dão mais tempo para consumir."
+        "label": "Consumos de um dia → horas sem dormir até te deitares",
+        "pos": "Nos dias com mais consumos, ficaste mais horas sem dormir até te deitares.",
+        "neg": "Nos dias com mais consumos, ficaste menos horas sem dormir até te deitares.",
+        "nota": "Em parte isto é aritmética: mais horas sem dormir dão mais tempo para consumir."
       },
       "consMood": {
         "label": "Consumos → humor no mesmo dia",
@@ -1717,14 +1719,14 @@
         "neg": "Depois de noites com mais horas de sono, o humor desse dia foi mais baixo."
       },
       "awakeMood": {
-        "label": "Horas acordada antes de dormir → humor no dia em que acordaste",
-        "pos": "Depois de ficares mais horas acordada antes de dormir, o humor do dia em que acordaste foi mais alto.",
-        "neg": "Depois de ficares mais horas acordada antes de dormir, o humor do dia em que acordaste foi mais baixo."
+        "label": "Horas sem dormir até te deitares → humor no dia em que acordaste",
+        "pos": "Depois de ficares mais horas sem dormir, o humor do dia em que acordaste foi mais alto.",
+        "neg": "Depois de ficares mais horas sem dormir, o humor do dia em que acordaste foi mais baixo."
       },
       "awakeEnergy": {
-        "label": "Horas acordada antes de dormir → energia no dia em que acordaste",
-        "pos": "Depois de ficares mais horas acordada antes de dormir, a energia do dia em que acordaste foi mais alta.",
-        "neg": "Depois de ficares mais horas acordada antes de dormir, a energia do dia em que acordaste foi mais baixa."
+        "label": "Horas sem dormir até te deitares → energia no dia em que acordaste",
+        "pos": "Depois de ficares mais horas sem dormir, a energia do dia em que acordaste foi mais alta.",
+        "neg": "Depois de ficares mais horas sem dormir, a energia do dia em que acordaste foi mais baixa."
       },
       "consNegEmotions": {
         "label": "Consumos → emoções negativas no mesmo dia",
@@ -1833,7 +1835,7 @@
         "unit": "/10"
       },
       "awake": {
-        "label": "horas acordada",
+        "label": "horas sem dormir",
         "unit": " h"
       },
       "mg": {
@@ -1979,7 +1981,7 @@
     "outliersTopDayN": "{{date}} teve {{n}} consumos — {{diff}} acima da tua média de {{avg}}. Um dos teus {{k}} dias mais altos.",
     "outliersOtherPeaks": "Outros picos:",
     "outliersNoteEmotion": "Outliers não são falhas — são dados. Repara no padrão emocional: {{emotion}}.",
-    "outliersNoteQuestion": "Outliers não são falhas — são dados. Que gap de necessidades foi preenchido nesses dias?",
+    "outliersNoteQuestion": "Outliers não são falhas — são dados. Que necessidade foi preenchida nesses dias?",
     "clustersLabel": "Combinações de dias:",
     "clustersHighPressure": "Dias com muitos consumos (o quarto mais alto), menos de 6h de sono e humor 5 ou mais: {{n}}.",
     "clustersParadox": "Dias com poucos consumos (o quarto mais baixo), 7h ou mais de sono e humor abaixo de 5: {{n}}.",
@@ -2140,7 +2142,7 @@
     "noSleepUnlogged": "Há ainda {{n}} dias com consumos e sem horas de sono registadas — esses ficam de fora desta conta, porque não dá para saber se dormiste pouco ou se só não registaste.",
     "gapTitle": "A que horas foram os consumos",
     "gapIntro": "Há {{n}} dias com consumos e sem horas de sono registadas. A app não sabe se dormiste nesses dias — mas sabe a que horas consumiste, e o maior intervalo sem consumos pode ajudar-te a lembrar.",
-    "gapRule": "Nos teus {{ref}} dias com sono registado: das {{longN}} noites em que o maior intervalo passou das {{longH}}h, {{longSlept}} tinham mais de {{thr}}h de sono. Já das {{shortN}} noites com intervalo abaixo de {{shortH}}h, só {{shortLittle}} tinham {{thr}}h ou menos. Ou seja: um intervalo longo costuma acompanhar uma noite dormida, mas um intervalo curto não chega para dizer que não dormiste — podes estar acordada horas sem consumir.",
+    "gapRule": "Nos teus {{ref}} dias com sono registado: das {{longN}} noites em que o maior intervalo passou das {{longH}}h, {{longSlept}} tinham mais de {{thr}}h de sono. Já das {{shortN}} noites com intervalo abaixo de {{shortH}}h, só {{shortLittle}} tinham {{thr}}h ou menos. Ou seja: um intervalo longo costuma acompanhar uma noite dormida, mas um intervalo curto não chega para dizer que não dormiste — podes passar horas sem dormir e sem consumir.",
     "gapNoRule": "Ainda não há dias suficientes com sono registado para comparar os intervalos ({{ref}} de {{min}}). Ficam as horas; a leitura é tua.",
     "gapRow": "{{n}} consumos · {{gap}}h sem consumos, das {{from}} às {{to}}",
     "gapRowNoGap": "só um consumo nesse dia — não dá para calcular intervalo",

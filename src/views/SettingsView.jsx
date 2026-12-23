@@ -10,7 +10,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { getDataMode, setDataMode } from '../services/researchService';
 import { APP_THEMES, DEMO_THEMES, applyDemoTheme, readAppTheme, saveAppTheme, readDemoTheme, saveDemoTheme, exitDemo } from '../demo/themes';
 import { useDemoPrefs, saveAppLayout } from '../demo/DemoPrefsContext';
-import { setWordForm } from '../constants/emotions';
+import { setWordForm, applyWordForm } from '../constants/emotions';
 import { useWordForm } from '../hooks/useWordForm';
 
 // Género das palavras: "cansada" · "cansado" · "cansade" (a app mostra as duas
@@ -33,7 +33,7 @@ const WordFormSettings = () => {
                         className={'px-3.5 py-1.5 rounded-full transition-colors ' + (form === id ? 'bg-purple-600 text-white font-semibold' : 'text-gray-300')}>{lbl}</button>
                 ))}
             </div>
-            <p className="text-xs text-gray-400 mt-1.5">{t('settings.wordFormDesc', 'Nas emoções e nas intenções. Sem escolher nada, a app mostra as duas formas (cansada/o). Só muda o que lês: os teus registos ficam iguais.')}</p>
+            <p className="text-xs text-gray-400 mt-1.5">{t('settings.wordFormDesc', 'Nas emoções, nas intenções e no lema do topo. Sem escolher nada, a app mostra as duas formas (cansada/o). Só muda o que lês: os teus registos ficam iguais.')}</p>
         </div>
     );
 };
@@ -211,6 +211,7 @@ export const SettingsView = ({
     firstUseDateLocked
 }) => {
     const { t, i18n } = useTranslation();
+    const wordForm = useWordForm();
     const pt = i18n.language !== 'en';
     const [syncStatus, setSyncStatus] = useState(null);
     const importInputRef = useRef(null);
@@ -710,7 +711,7 @@ export const SettingsView = ({
                     <div className="space-y-1">
                         <p><strong>{t('settings.appName')}</strong></p>
                         <p className="text-xs italic">{t('settings.tagline')}</p>
-                        <p className="text-xs italic">{t('settings.motto')}</p>
+                        <p className="text-xs italic">{applyWordForm(t('settings.motto'), wordForm)}</p>
                         <div className="mt-3 pt-3 border-t text-xs border-gray-700 text-gray-400">
                             <p>{t('settings.version', { version: APP_VERSION })}</p>
                             <p className="mt-1">{t('settings.copyright')}</p>

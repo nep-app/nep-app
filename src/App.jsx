@@ -15,6 +15,8 @@ import { customIntentionsFrom } from './components/Intention';
 import { useAuth as useFirebaseAuth } from './hooks/useAuth';
 import { useReminders } from './hooks/useReminders';
 import { AuthScreen } from './components/AuthScreen';
+import { useWordForm } from './hooks/useWordForm';
+import { applyWordForm } from './constants/emotions';
 import { FirebaseLoginScreen } from './components/FirebaseLoginScreen';
 import { DataModeSelector } from './components/DataModeSelector';
 import { CalculatorDecoy } from './components/CalculatorDecoy';
@@ -155,7 +157,7 @@ function HarmReductionTracker() {
             }
             // STEP 3: Firebase user exists but not PIN authenticated → Show PIN screen
             else if (!pinAuthenticated) {
-                content = <AuthScreen onFirebaseLogout={() => firebaseAuth.signOut()} />;
+                content = <AuthScreen firebaseEmail={firebaseUser.email} onFirebaseLogout={() => firebaseAuth.signOut()} />;
             }
             // STEP 3.5: PIN authenticated but data mode not chosen yet → Show selector
             else if (!dataModeSet) {
@@ -201,6 +203,7 @@ export function AuthenticatedApp() {
 
             // i18n
             const { t, i18n } = useTranslation();
+            const wordForm = useWordForm(); // perdida · perdido · perdide (Definições)
 
             // Custom hooks
             const { toasts, showToast } = useToast();
@@ -1308,7 +1311,7 @@ export function AuthenticatedApp() {
                                     <span className='text-gray-400 whitespace-nowrap'>
                                         <span className='text-purple-400 font-bold'>N</span>oticing. <span className='text-pink-400 font-bold'>E</span>xploring. <span className='text-blue-400 font-bold'>P</span>lanning.
                                     </span>
-                                    <span className='italic text-gray-500 whitespace-nowrap'>{t('home.motto')}</span>
+                                    <span className='italic text-gray-500 whitespace-nowrap'>{applyWordForm(t('home.motto'), wordForm)}</span>
                                     <span className='text-gray-400 whitespace-nowrap'>
                                         {new Date().toLocaleDateString(i18n.language, { weekday: 'short', day: 'numeric', month: 'short' })}
                                         {streaks.current > 0 ? ` · 🔥 ${streaks.current} ${t('common.day', { count: streaks.current })}` : ''}
@@ -1349,7 +1352,7 @@ export function AuthenticatedApp() {
                                             <span className="text-purple-600 font-bold">N</span>oticing. <span className="text-pink-600 font-bold">E</span>xploring. <span className="text-blue-600 font-bold">P</span>lanning.
                                         </p>
                                         <p className='text-xs italic text-gray-500'>
-                                            {t('home.motto').split(' ').map((word, i) => (
+                                            {applyWordForm(t('home.motto'), wordForm).split(' ').map((word, i) => (
                                                 <span key={i}>{i > 0 ? ' ' : ''}<span className={['text-purple-400','text-pink-400','text-blue-400'][i] || ''}>{word[0]}</span>{word.slice(1)}</span>
                                             ))}
                                         </p>

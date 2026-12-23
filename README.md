@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.11.3**
+**Versão actual: v9.11.4**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -144,6 +144,9 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   `syncedAt`, só para saber o que ir buscar; a data real não muda). Na primeira
   sincronização lê tudo uma vez e recupera o que tinha ficado para trás.
   Início: o consumo acabado de marcar aparece logo no relógio.
+- **v9.11.4:** Histórico: «Completar registos» conta só a partir do primeiro dia
+  de uso (nada no próprio primeiro dia). Textos sem género fixo; o lema segue a
+  forma escolhida nas Definições. Criar conta pede o email uma só vez.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·

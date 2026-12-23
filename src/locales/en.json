@@ -75,6 +75,8 @@
     "step2": "Step 2 of 3: Choose a 4-digit PIN",
     "confirmPIN": "Confirm PIN",
     "step3": "Step 3 of 3: Re-enter your PIN",
+    "step1of2": "Step 1 of 2: Choose a 4-digit PIN",
+    "step2of2": "Step 2 of 2: Re-enter your PIN",
     "pinMismatch": "PINs don't match. Please try again.",
     "createError": "Error creating account. Please try again.",
     "resetError": "Error resetting. Try reloading the page manually (Ctrl+Shift+R)."

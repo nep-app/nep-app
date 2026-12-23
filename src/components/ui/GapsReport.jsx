@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import * as Icons from '../Icons';
 import { useData } from '../../contexts/DataContext';
 import { safeToISODate } from '../../utils/helpers';
+import { getMetadata } from '../../db/localDB';
 
 // Key para localStorage
 const CONFIRMED_GAPS_KEY = 'nep-confirmed-gaps';
@@ -16,6 +17,19 @@ const GAPS_OPEN_KEY = 'nep-gaps-open';
 export const GapsReport = React.memo(({ onFillGap }) => {
   const { t, i18n } = useTranslation();
   const { consumptions, dailyLogs, cycles, wellbeingLogs, reflections, thoughts, weighings } = useData();
+
+  // Primeiro dia de uso. Conta criada nesta versão: data certa (bloqueada).
+  // Sem ela (contas antigas, demo): o registo mais antigo que houver.
+  const [firstUse, setFirstUse] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () => Promise.all([getMetadata('firstUseDate'), getMetadata('firstUseDateLocked')])
+      .then(([val, locked]) => { if (alive) setFirstUse(val ? { day: safeToISODate(val), locked: !!locked } : null); })
+      .catch(() => {});
+    load();
+    window.addEventListener('firstUseDateChanged', load);
+    return () => { alive = false; window.removeEventListener('firstUseDateChanged', load); };
+  }, []);
 
   // Estado para gaps confirmados (que o user marcou como "OK/correto")
   const [confirmedGaps, setConfirmedGaps] = useState(() => {
@@ -124,6 +138,13 @@ export const GapsReport = React.memo(({ onFillGap }) => {
       if (tDate) thoughtDates.add(tDate);
     });
 
+    // Antes de a pessoa começar a usar a app não há nada "em falta".
+    let firstDay = firstUse?.day || null;
+    if (!firstUse?.locked) {
+      [consumptionDates, dailyLogDates, unloggedDates, weighingDates, cycleDates, wellbeingCoreDates, emotionsDates, reflectionDates, thoughtDates]
+        .forEach(set => set.forEach(d => { if (d && (!firstDay || d < firstDay)) firstDay = d; }));
+    }
+
     // PASSO 2: Agora iterar pelos 7 dias usando lookups O(1) nos Sets
     const days = [];
     const today = new Date();
@@ -133,6 +154,7 @@ export const GapsReport = React.memo(({ onFillGap }) => {
       date.setDate(date.getDate() - i);
 
       const dateKey = safeToISODate(date); // YYYY-MM-DD em hora local (bate certo com os Sets acima)
+      if (!firstDay || dateKey < firstDay) continue;
       const dayName = date.toLocaleDateString(i18n.language, { weekday: 'short' });
       const dayNumber = date.getDate();
       const monthName = date.toLocaleDateString(i18n.language, { month: 'short' });
@@ -188,7 +210,7 @@ export const GapsReport = React.memo(({ onFillGap }) => {
     }
 
     return days;
-  }, [consumptions, dailyLogs, cycles, wellbeingLogs, reflections, thoughts, weighings]);
+  }, [consumptions, dailyLogs, cycles, wellbeingLogs, reflections, thoughts, weighings, firstUse]);
 
   // Contar total de gaps (excluindo confirmados)
   const totalGaps = useMemo(() => {
@@ -203,6 +225,9 @@ export const GapsReport = React.memo(({ onFillGap }) => {
     const activeGaps = day.gaps.filter(gap => !isGapConfirmed(gap.type, day.date));
     return activeGaps.length > 0;
   });
+
+  // No primeiro dia (que ainda nem acabou) não se aponta nada em falta.
+  if (last7Days.length <= 1) return null;
 
   return (
     <div className="card-tint rounded-xl p-4 border">
@@ -256,7 +281,7 @@ export const GapsReport = React.memo(({ onFillGap }) => {
                     <div className="text-xs text-gray-400">{day.date}</div>
                   </div>
                   <div className="text-xs font-medium text-yellow-400">
-                    {activeGaps.length} {activeGaps.length === 1 ? 'gap' : 'gaps'}
+                    {activeGaps.length === 1 ? t('gaps.gapCount', { count: 1 }) : t('gaps.gapsCount', { count: activeGaps.length })}
                   </div>
                 </div>
 
