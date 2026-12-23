@@ -30,7 +30,9 @@ jobs:
         with:
           node-version: '20'
       - name: Instalar firebase-admin
-        run: npm install firebase-admin@12 --no-save
+        # Versões fechadas (scripts/package-lock.json): este passo antecede o que usa
+        # a chave de admin, por isso não pode ir buscar "a mais recente".
+        run: npm ci --prefix scripts --ignore-scripts
       - name: Enviar lembretes
         run: node scripts/send-reminders.mjs
         env:

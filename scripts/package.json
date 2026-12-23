@@ -1,0 +1,11 @@
+{
+  "name": "nep-carteiro",
+  "private": true,
+  "description": "Peças do carteiro dos lembretes (send-reminders.mjs). Versões fechadas no package-lock.json: o workflow usa `npm ci`.",
+  "dependencies": {
+    "firebase-admin": "12.7.0"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
+  }
+}

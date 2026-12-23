@@ -89,6 +89,7 @@
 
 * **Arquitetura:** `src/utils/pushNotifications.js` (cliente) + `public/firebase-messaging-sw.js` (Service Worker) + `scripts/send-reminders.mjs` (Carteiro via GitHub Actions cron).
 * **Regras do Payload:** Usar **sempre `notification` payload** em vez de data-only (evita que o Android/MIUI mate o SW com a app fechada). O SW **não** deve ter `onBackgroundMessage` para evitar notificações duplicadas.
+* **Peças do carteiro:** vivem em `scripts/package.json` + `scripts/package-lock.json`, com versões fechadas (`npm ci`). Nunca voltar a `npm install firebase-admin` no workflow: esse passo antecede o uso da chave de admin e ia buscar sempre a versão mais recente.
 * **Janela do Cron:** O cron gratuito do GitHub corre com atrasos (~1h). A janela de verificação do script é de 120 min.
 * **⚠️ Cron só do ramo default:** A tarefa agendada dos lembretes só corre a partir do ramo predefinido do repo (por isso o default é `claude/branch-naming-docs-CwjcE`). Mudar o default sem querer = lembretes deixam de sair.
 
