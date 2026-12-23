@@ -87,6 +87,10 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
   // Relógio a andar: recalcula de minuto a minuto.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(id); }, []);
+  // E acerta logo que muda algum registo: senão o consumo acabado de marcar
+  // ficava "no futuro" até ao minuto seguinte (sem ponto no relógio e com
+  // «Sem registos nas últimas 24 horas» por baixo).
+  useEffect(() => { setNow(n => { const t2 = Date.now(); return Math.abs(t2 - n) > 1000 ? t2 : n; }); }, [consumptions, wellbeingLogs, cycles, weighings, urgeEvents]);
   const from = now - DAY_MS;
 
   const data = useMemo(() => {

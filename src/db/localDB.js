@@ -258,6 +258,7 @@ export async function clearDerivedStats() {
     'firstUseDate',
     'firstUseDateLocked',
     'lastSyncTimestamp',
+    'syncCursors',
   ]);
 }
 

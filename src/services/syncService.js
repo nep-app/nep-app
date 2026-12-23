@@ -1,4 +1,4 @@
-import { collection, getDocs, doc, setDoc, deleteDoc, query, where, onSnapshot } from 'firebase/firestore';
+import { collection, getDocs, doc, setDoc, deleteDoc, query, where, onSnapshot, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { logger } from '../utils/logger';
 import { db as dexieDB, getMetadata, setMetadata } from '../db/localDB';
 import { encryptForFirebase, decryptFromFirebase } from '../utils/dexieEncryption';
@@ -106,6 +106,26 @@ const COLLECTIONS = [
   // tem o seu try/catch) e fica pendente até lá — o resto sincroniza igual.
   'substances'
 ];
+
+/**
+ * 🧭 "Até onde já li" da nuvem, por coleção (metadata 'syncCursors').
+ *
+ * `lastModified` diz quando o registo foi FEITO; `syncedAt` (hora do servidor)
+ * diz quando CHEGOU à nuvem. Perguntar só "o que foi feito desde a última vez?"
+ * perdia para sempre o que é feito sem rede e sobe mais tarde: o outro aparelho
+ * já tinha sincronizado depois dessa hora e nunca mais o ia buscar.
+ * `syncedAt` serve SÓ para saber o que ir buscar — quem ganha num conflito
+ * continua a ser decidido pela data real (resolveRemote).
+ */
+const CURSORS_KEY = 'syncCursors';
+const CURSOR_OVERLAP_MS = 60 * 1000;
+/** Sem rede, getDocs responde com a cópia local (vazia) em vez de falhar: isso não é "nada de novo". */
+const getDocsOnline = async (q) => {
+  const snap = await getDocs(q);
+  if (snap.metadata?.fromCache) throw new Error('Sem ligação à nuvem');
+  return snap;
+};
+const cursorMs = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : 0);
 
 class SyncService {
   constructor() {
@@ -248,7 +268,8 @@ class SyncService {
               firebaseData = {
                 encrypted: false,
                 lastModified: item.lastModified || new Date().toISOString(),
-                deleted: true
+                deleted: true,
+                syncedAt: serverTimestamp()
               };
             } else {
               const { data, iv } = await encryptForFirebase(item, this.pin, this.salt);
@@ -257,7 +278,8 @@ class SyncService {
                 data,
                 iv,
                 lastModified: item.lastModified || new Date().toISOString(),
-                deleted: false
+                deleted: false,
+                syncedAt: serverTimestamp()
               };
             }
 
@@ -327,6 +349,13 @@ class SyncService {
         lastSyncTimestamp = null;
       }
     }
+
+    // Sem cursores (1.ª vez com esta versão) lê-se tudo uma vez: é também o que
+    // recupera os registos que tinham ficado perdidos na nuvem.
+    let cursors = null;
+    try { cursors = await getMetadata(CURSORS_KEY); } catch { /* lê tudo */ }
+    if (!cursors) lastSyncTimestamp = null;
+    const nextCursors = { ...(cursors || {}) };
 
     // Fallback para maxAge se especificado manualmente (backward compatibility)
     let effectiveMaxAge = maxAge;
@@ -410,7 +439,15 @@ class SyncService {
             firebaseCollection,
             where('lastModified', '>', lastSyncTimestamp)
           );
-          snapshot = await getDocs(q);
+          // Duas perguntas: o que CHEGOU à nuvem desde a última leitura, e o que
+          // foi feito desde então (aparelhos ainda na versão antiga, que não
+          // escrevem `syncedAt`).
+          const since = Math.max(0, (cursors[collectionName] || 0) - CURSOR_OVERLAP_MS);
+          const arrived = query(firebaseCollection, where('syncedAt', '>', Timestamp.fromMillis(since)));
+          const [byArrival, byDate] = await Promise.all([getDocsOnline(arrived), getDocsOnline(q)]);
+          const merged = new Map();
+          [...byDate.docs, ...byArrival.docs].forEach(d => merged.set(d.id, d));
+          snapshot = { docs: [...merged.values()], size: merged.size };
           queryTime = (performance.now() - queryStart).toFixed(0);
           logger.log(`[Sync] 🎯 ${collectionName}: ${snapshot.size} docs baixados em ${queryTime}ms (mudanças desde último sync)`);
         }
@@ -422,16 +459,20 @@ class SyncService {
             firebaseCollection,
             where('lastModified', '>=', cutoffDate.toISOString())
           );
-          snapshot = await getDocs(q);
+          snapshot = await getDocsOnline(q);
           queryTime = (performance.now() - queryStart).toFixed(0);
           logger.log(`[Sync] 🚀 ${collectionName}: ${snapshot.size} docs baixados em ${queryTime}ms (últimos ${effectiveMaxAge} dias)`);
         }
         // 📥 PRIORIDADE 3: Primeiro sync = buscar tudo
         else {
-          snapshot = await getDocs(firebaseCollection);
+          snapshot = await getDocsOnline(firebaseCollection);
           queryTime = (performance.now() - queryStart).toFixed(0);
           logger.log(`[Sync] 📥 ${collectionName}: ${snapshot.size} docs baixados em ${queryTime}ms (TODOS - primeiro sync)`);
         }
+
+        // 0 = ainda nada com hora do servidor (a próxima pergunta apanha tudo o que a tiver).
+        nextCursors[collectionName] = snapshot.docs.reduce(
+          (max, d) => Math.max(max, cursorMs(d.data().syncedAt)), nextCursors[collectionName] || 0);
 
         const firebaseItems = new Map();
         const decryptStart = performance.now();
@@ -461,6 +502,7 @@ class SyncService {
               // sem ele, o Dexie criaria um registo novo com id automático.
               item = { ...firebaseData, id: docSnap.id };
             }
+            delete item.syncedAt; // só interessa na nuvem
 
             item.lastModified = firebaseData.lastModified || item.lastModified || new Date().toISOString();
             firebaseItems.set(docSnap.id, item);
@@ -570,7 +612,8 @@ class SyncService {
                   encrypted: true,
                   data,
                   iv,
-                  lastModified: localItem.lastModified || new Date().toISOString()
+                  lastModified: localItem.lastModified || new Date().toISOString(),
+                  syncedAt: serverTimestamp()
                 };
                 const docRef = doc(this.firebaseDB, firebasePath, itemId);
                 await setDoc(docRef, firebaseData);
@@ -599,7 +642,7 @@ class SyncService {
                 // do item apagado não fica no servidor.
                 let firebaseData;
                 if (localItem.deleted) {
-                  firebaseData = { encrypted: false, lastModified: localItem.lastModified, deleted: true };
+                  firebaseData = { encrypted: false, lastModified: localItem.lastModified, deleted: true, syncedAt: serverTimestamp() };
                 } else {
                   const { data, iv } = await encryptForFirebase(localItem, this.pin, this.salt);
                   firebaseData = {
@@ -607,7 +650,8 @@ class SyncService {
                     data,
                     iv,
                     lastModified: localItem.lastModified,
-                    deleted: false
+                    deleted: false,
+                    syncedAt: serverTimestamp()
                   };
                 }
                 const docRef = doc(this.firebaseDB, firebasePath, itemId);
@@ -762,6 +806,7 @@ class SyncService {
         // segundo; um registo do telemóvel carimbado "antes" do fim deste sync
         // não pode ficar de fora do próximo.
         await setMetadata('lastSyncTimestamp', new Date(Date.now() - 10 * 60 * 1000).toISOString());
+        if (!effectiveMaxAge) await setMetadata(CURSORS_KEY, nextCursors);
       } catch (error) {
         logger.warn('[Sync] ⚠️ Erro ao guardar lastSyncTimestamp:', error);
       }
