@@ -10,7 +10,7 @@ import { formatSubstances } from '../utils/substances';
 import { getTodayKey, safeToISODate, getDateKeyFromItem, bedtimeMeetsTarget, limitLastDeadline, getDateDaysAgo, meetsGoal, gapCrossesDays, keepGoalZone, readTolerance } from '../utils/helpers';
 import { getUserStats } from '../utils/userStats';
 import { useMetrics } from '../contexts/MetricsContext';
-import { emotionLabel } from '../constants/emotions';
+import { emotionLabel, FAMILY_OF } from '../constants/emotions';
 
 // Água: os registos novos guardam ml; os antigos guardavam copos (< 50).
 const waterMl = (w) => (w >= 50 ? w : w * 250);
@@ -494,6 +494,16 @@ function DayTimeline({ data, now, onClose, onEdit, onNewCycle, onDelete, canEdit
     return t('demoHome.tlWeigh');
   };
 
+  // Na linha do tempo só a emoção principal (a família): "⚡ Okay" → "😊 Bem".
+  // Se o registo tem palavras de famílias diferentes, aparece cada família uma
+  // vez. As palavras todas ficam no Histórico. Emoções antigas sem família
+  // aparecem como foram gravadas.
+  const mainEmotions = (list) => {
+    const out = [];
+    (list || []).forEach(e => { const v = FAMILY_OF[e]?.value || e; if (!out.includes(v)) out.push(v); });
+    return out;
+  };
+
   const pauseText = (e) => {
     const names = (e?.exercises || []).map(k => t(`urge.exName.${k}`, k));
     return names.length ? `${t('urge.pauseLabel')} · ${names.join(', ')}` : t('urge.pauseLabel');
@@ -548,7 +558,7 @@ function DayTimeline({ data, now, onClose, onEdit, onNewCycle, onDelete, canEdit
                     {it.nap != null && <span className="inline-block px-3 py-1 rounded-full bg-indigo-500/15 border border-gray-700 text-gray-200 text-xs">🛌 {t('demoHome.tlNap', { min: it.nap })}</span>}
                     {it.record?.exerciseType && <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-emerald-100 text-xs">🏃 {it.record.exerciseType}{it.record.exerciseDuration ? ` · ${it.record.exerciseDuration} min` : ''}</span>}
                     {it.record?.waterGlasses > 0 && <span className="inline-block px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/25 text-sky-100 text-xs">💧 {waterMl(it.record.waterGlasses)} ml</span>}
-                    {(it.record?.emotions || []).map((em, k) => <span key={`em${k}`} className="inline-block px-3 py-1 rounded-full bg-fuchsia-500/10 border border-fuchsia-400/25 text-fuchsia-100 text-xs">{emotionLabel(em, i18n.language?.startsWith('en') ? 'en' : 'pt')}</span>)}
+                    {mainEmotions(it.record?.emotions).map((em, k) => <span key={`em${k}`} className="inline-block px-3 py-1 rounded-full bg-fuchsia-500/10 border border-fuchsia-400/25 text-fuchsia-100 text-xs">{emotionLabel(em, i18n.language?.startsWith('en') ? 'en' : 'pt')}</span>)}
                     {it.mood == null && it.energy == null && it.nap == null && !it.record?.exerciseType && !(it.record?.waterGlasses > 0) && !(it.record?.emotions || []).length && <span className="inline-block px-3 py-1 rounded-full bg-sky-500/15 border border-sky-500/25 text-sky-100 text-xs">{t('home.wellbeing')}</span>}
                   </span>
                 )}
