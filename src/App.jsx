@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useMemo, lazy, Suspense, useSyncExternalStore } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SelfNotePopup } from './components/SelfNotePopup';
 import { LockModeRetired } from './components/LockModeRetired';
 import { getFirebaseAuth } from './utils/firebase';
-import { getTodayKey, toLocalDatetimeInput, genId, safeToISODate, goalCountsFrom, safeDate, getTodayPT, getDateKeyFromItem, timestampToPT, formatDateTime, formatDateShort, formatDateWithWeekday, formatDateWithWeekdayFull, formatDateRange, subtractDays, getDateDaysAgo, meetsGoal, isKeepGoal, isConsumptionGoal, readTolerance } from './utils/helpers';
+import { getTodayKey, toLocalDatetimeInput, genId, safeToISODate, goalCountsFrom, safeDate, getTodayPT, timestampToPT, formatDateTime, formatDateShort, formatDateWithWeekday, formatDateWithWeekdayFull, formatDateRange, subtractDays, getDateDaysAgo, meetsGoal, isKeepGoal, isConsumptionGoal, readTolerance } from './utils/helpers';
 import * as analyticsService from './services/analyticsService';
 import { exportAndDownloadAll, exportToCSV as exportToCSVNew, downloadCSV, parseImportJSON } from './services/exportService';
 import * as Icons from './components/Icons';
@@ -36,9 +36,8 @@ import { safeLocalStorage } from './utils/storage';
 
 // ⚡ HomeView: IMPORT NORMAL (12.6KB, user SEMPRE visita, boot instantâneo)
 import { HomeViewRefactored } from './views/HomeViewRefactored';
-import { useDemoPrefs } from './demo/DemoPrefsContext';
 import { useSubstances } from './hooks/useSubstances';
-import { applyDemoTheme, readAppTheme, subscribeAppTheme } from './demo/themes';
+import { applyDemoTheme, readAppTheme } from './demo/themes';
 import { cleanEntries, routeFor } from './utils/substances';
 
 // 🔥 Views pesadas: LAZY LOAD (só carrega quando user navega)
@@ -178,13 +177,6 @@ function HarmReductionTracker() {
 export function AuthenticatedApp() {
             // Data and UI contexts
             const { auth, db, user, loading: dataLoading, allDataLoaded, consumptions, allConsumptions, dailyLogs, reflections, wellbeingLogs, cycles, goals, copingStrategies: copingStrategiesData, thoughts, healthLogs, urgeEvents, addConsumption, deleteConsumption, addDailyLog, addReflection, addWellbeingLog, addCycle, updateCycle, deleteCycle, addGoal, updateGoal, deleteGoal, addThought, weighings, addWeighing, addItem, updateItem, deleteItem: deleteItemFromContext, manualSync, forcePushAll, isSyncing, lastSyncTime, loadFullData, fullDataLoaded } = useData();
-            // Experiência do modo demo: Início com relógio e cabeçalho leve.
-            const { layout: demoLayout } = useDemoPrefs();
-            const slimHeader = demoLayout === 'relogio';
-            // Com um tema de cores (letra mais larga) o cabeçalho grande ficava
-            // enorme: usa-se o compacto também no Início de sempre.
-            const appTheme = useSyncExternalStore(subscribeAppTheme, readAppTheme, () => 'riso');
-            const compactHeader = slimHeader || appTheme !== 'atual';
             // Substâncias: a "por defeito" vai logo no registo rápido; escolhe-se
             // ao editar o registo (e no "consumo de outra hora").
             const { substances: substanceList, addSubstance, defaultEntries: defaultSubstanceEntries } = useSubstances();
@@ -264,7 +256,6 @@ export function AuthenticatedApp() {
             }, []);
 
             // Pagination States
-            const [consumptionsToShow, setConsumptionsToShow] = useState(20);
             const [wellbeingToShow, setWellbeingToShow] = useState(14);
             const [cyclesHistoryToShow, setCyclesHistoryToShow] = useState(10);
             const [allItemsToShow, setAllItemsToShow] = useState(20); // Para tab "Tudo"
@@ -1148,10 +1139,7 @@ export function AuthenticatedApp() {
 
             const todayCount = metrics.todayConsumptions.length;
             const currentCycle = cycles.length > 0 ? cycles[0] : null;
-            const today = getTodayKey();
-            const currentCycleCount = consumptions.filter(c => getDateKeyFromItem(c) === today).length;
             // ===== PRE-RENDER DATA PREPARATION =====
-            const last7 = metrics.last7Days;
             const streaks = metrics.streaks;
 
             // First day the user ever used the app (stored in metadata, editable for legacy users)
@@ -1193,29 +1181,6 @@ export function AuthenticatedApp() {
                 }
             }, [firstUseDate, consumptions, dailyLogs, cycles, wellbeingLogs, reflections, thoughts]);
 
-            // Memoized coping strategies based on triggers
-            const copingStrategies = useMemo(() => {
-                const allTriggers = cycles.flatMap(c => c.triggers || []);
-                const triggerCount = {};
-                allTriggers.forEach(t => { triggerCount[t] = (triggerCount[t] || 0) + 1; });
-                const topTriggers = Object.entries(triggerCount).sort((a,b) => b[1] - a[1]).slice(0, 3).map(([t]) => t);
-
-                const strategies = i18n.t('copingStrategiesDetailed', { returnObjects: true });
-
-                if (topTriggers.length === 0) {
-                    return i18n.t('defaultStrategies', { returnObjects: true });
-                }
-
-                const selectedStrategies = [];
-                topTriggers.forEach(trigger => {
-                    if (strategies[trigger]) {
-                        selectedStrategies.push(...strategies[trigger].slice(0, 1));
-                    }
-                });
-
-                return selectedStrategies.length > 0 ? selectedStrategies : strategies['Stress'];
-            }, [cycles, i18n.language]);
-
             // Render
             if (appError) return (
                 <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-blue-50 flex items-center justify-center p-4">
@@ -1244,7 +1209,7 @@ export function AuthenticatedApp() {
                     <SelfNotePopup />
                     <LockModeRetired />
                     <div className="max-w-2xl mx-auto">
-                        {compactHeader && currentView !== 'home' ? (
+                        {currentView !== 'home' ? (
                         // Fora do Início: cabeçalho de UMA linha (N·E·P + data + dias). O
                         // cartão completo ocupava ~1/8 do ecrã em todos os separadores, e a
                         // barra de baixo já diz onde estás. O contador de dias fica.
@@ -1257,7 +1222,7 @@ export function AuthenticatedApp() {
                                 {streaks.current > 0 ? ` · 🔥 ${streaks.current} ${t('common.day', { count: streaks.current })}` : ''}
                             </span>
                         </div>
-                        ) : compactHeader ? (
+                        ) : (
                         // Cabeçalho COMPACTO do Início relógio: o mesmo título N·E·P com as
                         // palavras à frente e o slogan, em menos de metade da altura. A
                         // Mensagem de Hoje é a primeira do cartão de mensagens, em baixo.
@@ -1279,80 +1244,10 @@ export function AuthenticatedApp() {
                                     </span>
                                 </div>
                             </div>
-                            {/* No Início de sempre a Mensagem de Hoje vivia no cabeçalho grande;
-                                no relógio é a primeira do cartão de mensagens, em baixo. */}
-                            {!slimHeader && currentReflection && (
-                                <p className='text-[11px] italic text-gray-300 mt-1.5 pt-1.5 border-t border-gray-700'>💜 {currentReflection}</p>
-                            )}
-                        </div>
-                        ) : (
-                        <div className='bg-gray-800 text-white rounded-3xl shadow-xl p-5 mb-6'>
-                            <div className="flex justify-between items-center gap-8">
-                                {/* Título - Esquerda */}
-                                <div className="flex-1">
-                                    <div className="space-y-0">
-                                        <div className="flex items-baseline gap-1">
-                                            <span className="text-5xl font-black font-display text-purple-600 leading-none">N</span>
-                                            <span className='text-2xl font-light text-gray-300'>{t('home.acrosticN')}</span>
-                                        </div>
-                                        <div className="flex items-baseline gap-1">
-                                            <span className="text-5xl font-black font-display text-pink-600 leading-none">E</span>
-                                            <span className='text-2xl font-light text-gray-300'>{t('home.acrosticE')}</span>
-                                        </div>
-                                        <div className="flex items-baseline gap-1">
-                                            <span className="text-5xl font-black font-display text-blue-600 leading-none">P</span>
-                                            <span className='text-2xl font-light text-gray-300'>{t('home.acrosticP')}</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Subtítulo e Slogan - Direita */}
-                                <div className="flex flex-col items-end gap-3">
-                                    <div className="text-right space-y-1">
-                                        <p className='text-sm font-medium tracking-wide text-gray-400'>
-                                            <span className="text-purple-600 font-bold">N</span>oticing. <span className="text-pink-600 font-bold">E</span>xploring. <span className="text-blue-600 font-bold">P</span>lanning.
-                                        </p>
-                                        <p className='text-xs italic text-gray-500'>
-                                            {applyWordForm(t('home.motto'), wordForm).split(' ').map((word, i) => (
-                                                <span key={i}>{i > 0 ? ' ' : ''}<span className={['text-purple-400','text-pink-400','text-blue-400'][i] || ''}>{word[0]}</span>{word.slice(1)}</span>
-                                            ))}
-                                        </p>
-                                    </div>
-
-                                    {streaks.current > 0 ? (
-                                        <div className="flex flex-col items-end gap-1">
-                                            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-orange-500 to-red-500 text-white text-xs font-semibold shadow-sm">
-                                                <span>🔥</span>
-                                                <span>{streaks.current} {t('common.day', {count: streaks.current})}</span>
-                                            </div>
-                                            {streaks.max > streaks.current && (
-                                                <span className="text-xs text-white/60">
-                                                    🏆 {t('home.record')}: {streaks.max} {t('common.day', {count: streaks.max})}
-                                                </span>
-                                            )}
-                                        </div>
-                                    ) : streaks.max > 0 && (
-                                        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-700 text-white text-xs font-semibold shadow-sm">
-                                            <span>💪</span>
-                                            <span>{t('home.record')}: {streaks.max} {t('common.day', {count: streaks.max})}</span>
-                                        </div>
-                                    )}
-
-                                    {/* Mensagem de Hoje - ABAIXO do streak */}
-                                    <div className="text-right space-y-1">
-                                        <p className='text-xs font-semibold text-gray-400'>
-                                            💜 {t('home.dailyMessage')}
-                                        </p>
-                                        <p className='text-xs italic max-w-xs text-white'>
-                                            {currentReflection}
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
                         )}
 
-                        <div className={slimHeader ? 'mb-6' : 'bg-gray-800/50 rounded-3xl shadow-xl p-6 mb-6'}>
+                        <div className="mb-6">
                             {currentView === 'home' && (
                                 <HomeViewRefactored
                                     currentReflection={currentReflection}
@@ -1361,11 +1256,6 @@ export function AuthenticatedApp() {
                                     openEditCycle={openEditCycle}
                                     openEditWellbeingLog={openEditWellbeingLog}
                                     deleteItem={deleteItem}
-                                    last7={last7}
-                                    copingStrategies={copingStrategies}
-                                    currentCycleCount={currentCycleCount}
-                                    consumptionsToShow={consumptionsToShow}
-                                    setConsumptionsToShow={setConsumptionsToShow}
                                     showToast={showToast}
                                 />
                             )}

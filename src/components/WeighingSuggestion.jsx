@@ -35,7 +35,7 @@ const readSnoozed = () => {
  */
 /**
  * Três sítios, o mesmo cartão:
- *  - sem `closingId` → Início antigo: a primeira suspeita que não foi adiada;
+ *  - sem `closingId` → já não se usa (era o Início antigo, que saiu na v9.16.0);
  *  - `closingId` + `asModal` → logo a seguir a guardar essa pesagem (é quando a
  *    pessoa se lembra melhor se encheu o saco a meio). "Não sei" só fecha;
  *  - `closingId` + `inline` → na própria pesagem, em Histórico → Dosagens, até

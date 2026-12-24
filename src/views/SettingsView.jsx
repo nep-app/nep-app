@@ -10,7 +10,6 @@ import { safeLocalStorage } from '../utils/storage';
 import { useAuth } from '../contexts/AuthContext';
 import { getDataMode, setDataMode } from '../services/researchService';
 import { APP_THEMES, DEMO_THEMES, applyDemoTheme, readAppTheme, saveAppTheme, readDemoTheme, saveDemoTheme, exitDemo } from '../demo/themes';
-import { useDemoPrefs, saveAppLayout } from '../demo/DemoPrefsContext';
 import { setWordForm, applyWordForm } from '../constants/emotions';
 import { useWordForm } from '../hooks/useWordForm';
 import { deleteAccountAndData } from '../utils/deleteAccount';
@@ -135,34 +134,6 @@ function DeleteAccount() {
                     {busy ? t(K + 'working') : t(K + 'confirm')}
                 </button>
             </div>
-        </div>
-    );
-}
-
-// ── Página inicial (só fora do demo; o demo usa sempre o relógio) ───────────
-function LayoutSettings() {
-    const { t } = useTranslation();
-    const { layout } = useDemoPrefs();
-    const options = [
-        { id: 'relogio', name: t('settings.layoutClock') },
-        { id: 'atual', name: t('settings.layoutCurrent') },
-    ];
-    return (
-        <div className="space-y-2">
-            {options.map(o => (
-                <button
-                    key={o.id}
-                    onClick={() => saveAppLayout(o.id)}
-                    aria-pressed={layout === o.id}
-                    className={'w-full text-left px-4 py-3 rounded-lg border-2 transition-all ' +
-                        (layout === o.id
-                            ? 'bg-purple-600 border-purple-500 text-white font-semibold'
-                            : 'bg-gray-700 border-gray-600 text-gray-300 hover:bg-gray-600')}
-                >
-                    {layout === o.id ? '✓ ' : ''}{o.name}
-                </button>
-            ))}
-            <p className="text-xs text-gray-400">{t('settings.layoutCurrentLeaving')}</p>
         </div>
     );
 }
@@ -419,20 +390,11 @@ export const SettingsView = ({
                 <GuideAccordion />
             </Section>
 
-            {/* ── Início, cores e notificações (tudo junto) ── */}
+            {/* ── Cores e notificações ── */}
             <Section
                 icon={<Icons.Bell className="w-5 h-5 text-gray-400" />}
                 title={t('settings.screenTitle')}
             >
-                {/* A página inicial não aparece no demo (lá é sempre o relógio). */}
-                {!isDemo && (
-                    <>
-                        <p className="text-sm font-semibold text-white mb-1">🕐 {t('settings.layoutTitle')}</p>
-                        <p className="text-xs text-gray-400 mb-2">{t('settings.layoutSubtitle')}</p>
-                        <LayoutSettings />
-                        <div className="border-t border-gray-700 my-4" />
-                    </>
-                )}
                 <p className="text-sm font-semibold text-white mb-1">🎨 {t('settings.themeTitle')}</p>
                 <p className="text-xs text-gray-400 mb-2">{t('settings.themeSubtitle')}</p>
                 <ThemeSettings demo={isDemo} />

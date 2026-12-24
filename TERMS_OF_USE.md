@@ -1,6 +1,6 @@
 # NEP App — Terms of Use (v1.1)
 
-**Last updated:** 22 July 2026
+**Last updated:** 25 December 2026
 
 These Terms govern the use of the NEP App ("Application", "Service", "Software"), created to support people who use drugs in self-management, self-reflection, and understanding their own patterns of use.
 
@@ -39,7 +39,7 @@ Where these overlap with the License, the License's wording prevails.
 
 ## 4. Intellectual Property
 
-The Software is distributed under the NEP App Source-Available Ethical License v1.1. That License, not these Terms, is the authoritative source for what may be done with the Code, including the ban on redistribution and reverse engineering, the requirement of written authorization for any Derivative, and the Prohibited Uses. See the License for details.
+The Software is distributed under the NEP App Source-Available Ethical License v1.1. That License, not these Terms, is the authoritative source for what may be done with the Code, including the ban on redistribution, the requirement of written authorization for any Derivative, and the Prohibited Uses. See the License for details.
 
 ## 5. API and Interoperability
 

@@ -7,6 +7,9 @@ import i18n from '../../i18n';
 import LICENSE_MD from '../../../LICENSE.md?raw';
 import TERMS_MD from '../../../TERMS_OF_USE.md?raw';
 import GOVERNANCE_MD from '../../../ETHICAL_GOVERNANCE.md?raw';
+import LICENSE_PT_MD from '../../../LICENSE.pt.md?raw';
+import TERMS_PT_MD from '../../../TERMS_OF_USE.pt.md?raw';
+import GOVERNANCE_PT_MD from '../../../ETHICAL_GOVERNANCE.pt.md?raw';
 
 export const LegalModal = ({
   isOpen,
@@ -18,15 +21,15 @@ export const LegalModal = ({
   const documentConfig = {
     license: {
       title: en ? '📜 Licence' : '📜 Licença',
-      content: LICENSE_MD
+      content: en ? LICENSE_MD : LICENSE_PT_MD
     },
     terms: {
       title: en ? '📋 Terms of Use' : '📋 Termos de Uso',
-      content: TERMS_MD
+      content: en ? TERMS_MD : TERMS_PT_MD
     },
     governance: {
       title: en ? '⚖️ Ethical Governance' : '⚖️ Governança Ética',
-      content: GOVERNANCE_MD
+      content: en ? GOVERNANCE_MD : GOVERNANCE_PT_MD
     }
   };
 
@@ -119,7 +122,7 @@ export const LegalModal = ({
             onClick={onClose}
             className="w-full py-3 rounded-lg font-medium transition-colors bg-gray-700 text-white hover:bg-gray-600"
           >
-            Fechar
+            {en ? 'Close' : 'Fechar'}
           </button>
         </div>
       </div>

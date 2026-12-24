@@ -166,56 +166,24 @@
     "s3Body": "Os teus dados ficam cifrados e privados neste telemóvel. Nas Definições podes ligar os lembretes e o modo disfarce quando quiseres."
   },
   "home": {
-    "syncing": "A sincronizar...",
-    "sync": "Sincronizar",
-    "syncError": "Verifica a tua ligação à internet.",
-    "timeSinceLabel": "Tempo desde último consumo",
-    "emptyTitle": "O teu espaço começa aqui",
-    "emptyBody": "Ainda sem registos — e está tudo bem. Quando quiseres, marca um consumo ou escreve um pensamento. Ao teu ritmo.",
     "logPast": "＋ Registar um consumo passado",
     "logPastTitle": "Registar consumo passado",
     "logPastWhen": "Quando foi?",
     "logPastNotes": "Notas (opcional)",
     "logPastHint": "Guarda sem abrir a pausa e sem contar nas pausas — para quando te esqueceste de registar na altura.",
-    "dailyMessage": "Mensagem de Hoje",
     "markConsumption": "Marcar Consumo Agora",
     "thoughts": "Pensamentos",
     "wellbeing": "Bem-estar",
-    "weighPeriodTitle": "Medido entre as tuas pesagens",
-    "weighPeriodRange": "De {{from}} a {{to}}",
-    "weighPeriodAvg": "≈ {{avg}} mg/dia em média",
-    "weighPeriodExplain": "Total real pesado, repartido pelos dias do período.",
-    "wellbeingSubtitle": "Humor • Energia • Autocuidado",
-    "emotions": "Emoções",
-    "emotionsSubtitle": "Emoções do dia",
-    "dailyReflection": "Reflexão Diária",
-    "dailyReflectionSubtitle": "Como correu o dia?",
     "newCycle": "Novo Ciclo",
     "registerMg": "Registar mg",
     "goals": "Metas",
     "today": "Hoje",
-    "avg7days": "Média 7 dias",
-    "mgPerDay": "mg/dia",
     "thisWeek": "Esta semana",
-    "goalTarget": "Meta",
-    "strategiesTitle": "💡 Estratégias para Hoje",
-    "strategiesBasedOnTriggers": "Baseado nos teus gatilhos identificados",
-    "recentConsumptions": "Consumos Recentes",
-    "showMore": "Ver mais ({{count}} restantes)",
-    "syncSuccess": "✓ Sincronizado! {{count}} registos atualizados.",
-    "syncAlreadyDone": "✓ Já está tudo sincronizado!",
-    "record": "Recorde",
     "acrosticN": "otas de",
     "acrosticE": "xperiências e",
     "acrosticP": "adrões",
     "motto": "Não Estás Perdida/o.",
     "notLoggedDay": "Dia marcado como \"não registei\"",
-    "oldHomeNotice": {
-      "title": "Este Início vai sair",
-      "body": "Numa das próximas versões, a app fica só com o Início do relógio. Regista-se tudo da mesma maneira; as novidades e as estratégias que vês aqui não passam para lá. Podes mudar já, para te habituares, e voltar a este em Config → Página inicial enquanto ele existir.",
-      "switch": "Mudar para o relógio",
-      "stay": "Ficar por agora"
-    },
     "goalPerDay": "meta: até {{n}} por dia",
     "goalKeepPerDay": "meta: {{n}} ± {{tol}} por dia"
   },
@@ -364,7 +332,12 @@
       {
         "emoji": "🔒",
         "title": "Privacidade e segurança",
-        "content": "Tudo o que escreves é cifrado no teu telemóvel com o teu PIN antes de subir; o servidor só guarda o bloco cifrado. Limite honesto: um PIN de 4 dígitos não trava quem consiga ler o servidor. Se te esqueceres do PIN, ninguém recupera os dados, nem nós. Ainda não dá para mudar o PIN. Em Config → Conta podes apagar a conta e os dados."
+        "content": "Tudo o que escreves é cifrado no teu telemóvel com o teu PIN antes de subir; o servidor só guarda o bloco cifrado. Limite honesto: um PIN de 4 dígitos não trava quem consiga ler o servidor. Se te esqueceres do PIN, ninguém recupera os dados, nem nós. Para mudar o PIN, vê «Mudar o PIN» logo abaixo. Em Config → Conta podes apagar a conta e os dados."
+      },
+      {
+        "emoji": "🔑",
+        "title": "Mudar o PIN",
+        "content": "Não há botão para mudar o PIN, mas dá para o fazer à mão, em quatro passos. 1) Em Config → Os meus dados, carrega em «Backup completo (JSON)» e guarda o ficheiro. 2) Em Config → Conta, apaga a conta. 3) Cria conta outra vez e escolhe o PIN novo. 4) Em Config → Os meus dados, carrega em «Importar backup (JSON)» e escolhe o ficheiro. O ficheiro do backup não está cifrado: quem o abrir lê tudo, por isso apaga-o no fim. Não vão no backup: as notas para ti, os lembretes e as escolhas deste aparelho (cores, bloqueio); tens de as pôr outra vez. No outro aparelho, entra com o PIN novo."
       },
       {
         "emoji": "❤️",
@@ -400,11 +373,7 @@
     "themeTitle": "Cores",
     "themeSubtitle": "Muda só o aspeto, e só neste dispositivo. Os teus dados não mexem.",
     "themeCurrent": "As de sempre",
-    "layoutTitle": "Página inicial",
-    "layoutSubtitle": "Muda só a forma do Início, e só neste dispositivo.",
-    "layoutClock": "Relógio do dia",
-    "layoutCurrent": "A de sempre",
-    "screenTitle": "Início, cores e notificações",
+    "screenTitle": "Cores e notificações",
     "askOutcome": "Perguntar depois se correu como querias",
     "askOutcomeDesc": "Entre 3 e 36 horas depois de um consumo em que marcaste uma intenção, aparece um cartão discreto no Início: «Querias: … — correu como querias?». Consumos sem intenção não são perguntados. Respondes ou dispensas. Sem notificações e nada fica por responder.",
     "wellbeingNudge": "Lembrar de registar o bem-estar",
@@ -414,7 +383,6 @@
     "wordFormO": "cansado",
     "wordFormE": "cansade",
     "wordFormDesc": "Nas emoções, nas intenções e no lema do topo. Sem escolher nada, a app mostra as duas formas (cansada/o). Só muda o que lês: os teus registos ficam iguais.",
-    "layoutCurrentLeaving": "«A de sempre» vai sair numa das próximas versões; fica só o relógio.",
     "deleteAccount": {
       "link": "Apagar a minha conta e os meus dados",
       "title": "Apagar a conta e os dados",
@@ -720,83 +688,6 @@
     "Ninguém sabe melhor do que tu o que precisas.",
     "Saber o que te faz bem é conhecimento."
   ],
-  "copingStrategiesDetailed": {
-    "Stress": [
-      "Respiração 4-7-8: inspira 4seg, segura 7seg, expira 8seg. Repete 4x quando sentires tensão aumentar",
-      "Técnica STOP: Stop (para), Take a breath (respira), Observe (observa o que sentes), Proceed (continua com escolha consciente)",
-      "Escreve 3 coisas que consegues controlar agora (ex: beber água, sair 5min, avisar alguém)"
-    ],
-    "Ansiedade": [
-      "5-4-3-2-1: Nomeia 5 coisas que vês, 4 que ouves, 3 que tocas, 2 que cheiras, 1 que saboreias",
-      "Gelo nas mãos ou rosto 30seg: sensação intensa traz-te ao presente (skill DBT - TIP)",
-      "Desafia o pensamento: \"É facto ou interpretação? Qual a probabilidade real? O que diria a um amigo?\""
-    ],
-    "Solidão": [
-      "Mensagem para 3 pessoas (sem expectativa de resposta imediata): partilha algo neutro, cria conexão",
-      "Sai de casa 15min: café, passeio, biblioteca. Presença de outros ajuda mesmo sem interação",
-      "Atividade online com pessoas (discord, gaming, livestream): conexão conta, mesmo virtual"
-    ],
-    "Festa": [
-      "Define limite ANTES: máximo X consumos, horário de saída, orçamento. Diz a alguém o teu plano",
-      "Alterna: 1 bebida → 1 água/sumo. Mantém copo na mão (menos pressão social para beber)",
-      "Identifica pessoa de confiança perto + transporte de volta planeado + local seguro se precisares sair"
-    ],
-    "Trabalho": [
-      "Micro-pausas: cada 25min para 5min (lavar cara, esticar, snack). Evita burnout acumulado",
-      "Prioriza 3 tarefas máximo/dia: resto é bonus. Pressão irrealista é gatilho para consumo",
-      "Se overwhelmed: email/mensagem para chefe \"preciso ajuste prazo/carga\". Pedir ajuda ≠ fraqueza"
-    ],
-    "Família": [
-      "Limites claros: \"Não consigo falar sobre X agora\" ou \"Preciso de espaço, falo contigo amanhã\"",
-      "Auto-compaixão: \"Estou a fazer o melhor que consigo com o que tenho agora\". Culpa não ajuda",
-      "Rede de apoio fora da família: amigo, terapeuta, grupo online. Não dependas só de quem te gatilha"
-    ],
-    "Hábito": [
-      "Quebra padrão: muda 1 passo da rotina (caminho diferente, hora diferente, contexto diferente)",
-      "Substitui: chá/café especial, duche frio, 10 flexões, 5min de jogo. Ocupa mãos + mente",
-      "Adia 15min: \"Posso fazer isto daqui a 15min se ainda quiser\". Muitas vezes o impulso passa"
-    ],
-    "Tristeza": [
-      "Valida emoção: \"Faz sentido sentir isto\". Tristeza não é fraqueza, é informação sobre o que importa",
-      "Auto-cuidado radical: banho quente, refeição que gostas, roupa limpa. Corpo afeta mente",
-      "Fala com alguém (amigo, familiar, terapeuta): partilhar alivia, não precisas resolver sozinho/a"
-    ],
-    "Dependência": [
-      "O que precisas mesmo agora? Descanso, comida/água, companhia ou calma — trata primeiro a necessidade real",
-      "Surfar impulso: imagina como onda - sobe, pico (3-15min), desce. Não preciso agir no pico",
-      "Se vou usar: planeia harm reduction (dose menor, contexto seguro, alguém sabe onde estou, água/comida preparada)"
-    ],
-    "Tédio": [
-      "Muda de ambiente: sai de casa 10min, vai a um café, parque ou biblioteca. Lugar diferente = estado diferente",
-      "Ativa o corpo: 10min de música alta, dança, caminhada rápida. Tédio é energia sem direção — dá-lhe direção",
-      "Lista de 5 coisas que tens adiado (mensagem a enviar, roupa a dobrar, série por ver). Tédio é oportunidade disfarçada"
-    ],
-    "Cansaço": [
-      "Descanso ativo: 20min de olhos fechados (não é preciso dormir). Põe alarme e deita-te — reseta o sistema",
-      "Micro-recuperação: água fria no rosto, fruta/proteína, 5 respirações lentas. Cansaço físico precisa de resposta física",
-      "Reduz estímulos 30min: sem redes sociais, luz baixa, silêncio. Cansaço mental piora com mais input"
-    ],
-    "Dor física": [
-      "Distingue dor aguda de crónica: se nova ou intensa, prioriza atenção médica — consumo mascara mas não resolve",
-      "Calor localizado (almofada quente), posição de conforto, analgésico se indicado. Gestão física primeiro",
-      "Dor persistente + consumo cria ciclo vicioso — regista onde/quando dói para identificar padrões e falar com médico"
-    ],
-    "Insónia": [
-      "Não te forces: sai da cama se não adormeceres em 20min, faz algo calmo (leitura, puzzle), volta quando sonolentas",
-      "Rotina de decompressão: temperatura baixa no quarto, sem ecrãs 30min antes, chá de camomila ou magnésio",
-      "O consumo piora a qualidade do sono — mesmo que adormeças, o sono é menos reparador. Regista para veres o padrão"
-    ],
-    "Conflito": [
-      "Pausa estratégica: \"Preciso de 10min para organizar ideias\" — é assertividade, não fuga",
-      "Separa a pessoa do problema: o que quero resolver? Atacar o comportamento, não a pessoa. Escreve antes de falar",
-      "Após conflito intenso, não decidas sem falar com alguém — o estado emocional distorce o julgamento. Espera 2h antes de agir"
-    ],
-    "Celebração": [
-      "Planeia antes: decide quantos consumos máximo, com quem falas abertamente sobre limites, como voltas para casa",
-      "Alterna com não-consumo: celebra com água com gás, sumo especial, comida boa. A celebração está nas pessoas, não na substância",
-      "Check-in a meio: como me estou a sentir? Cumpri o plano? Tens sempre permissão para sair mais cedo se precisares"
-    ]
-  },
   "history": {
     "title": "Histórico",
     "filterAll": "📋 Tudo",
@@ -1263,11 +1154,6 @@
       "reflection": "reflexão"
     }
   },
-  "defaultStrategies": [
-    "Pergunta o que precisas agora: descanso, comida/água, companhia ou calma — trata primeiro a necessidade real",
-    "Hidratação + snack: cérebro funciona melhor, decisões são melhores, impulsos mais controláveis",
-    "Rotina de sono (mesmo fim-de-semana): deita 21h-02h, acordar mesma hora ±1h. Padrões ajudam regulação emocional"
-  ],
   "urgeStats": {
     "lastPause": "Última pausa: {{date}}.",
     "offGlobal": "Está desligada nas Definições, por isso não aparece ao registar.",

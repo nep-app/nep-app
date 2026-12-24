@@ -1,38 +1,51 @@
 import React, { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import * as Icons from '../Icons';
 import { useData } from '../../contexts/DataContext';
 import { useMetrics } from '../../contexts/MetricsContext';
 import { safeDate, safeToISODate, getTodayKey } from '../../utils/helpers';
-import { EMOTION_CATEGORIES } from '../../constants/emotions';
+import { EMOTION_CATEGORIES, emotionLabel } from '../../constants/emotions';
+
+// Textos nas duas línguas, aqui mesmo (sem mexer nos ficheiros de tradução).
+// A língua lê-se no momento em que o texto é pedido, nunca ao carregar o
+// ficheiro: assim mudar de língua não precisa de recarregar a página.
+const isEN = () => (i18n.language || '').startsWith('en');
+const L = (pt, en) => (isEN() ? en : pt);
+const dateLocale = () => (isEN() ? 'en-GB' : 'pt-PT');
+// As emoções ficam guardadas em português; em inglês mostra-se o nome traduzido.
+const emo = (e) => (isEN() ? emotionLabel(e, 'en') : e);
+// O mesmo para os gatilhos (o que a pessoa escreveu por palavras suas fica como está).
+const trig = (g) => (isEN() ? i18n.t('triggers.' + g, g) : g);
 
 const SECTIONS = [
-  { id: 'consumptions', label: 'Consumos individuais', emoji: '💊' },
-  { id: 'dailyLogs',    label: 'mg por dia',             emoji: '📋' },
-  { id: 'cycles',       label: 'Ciclos / Pausas',        emoji: '🌙' },
-  { id: 'wellbeing',    label: 'Estado de bem-estar',    emoji: '💚' },
-  { id: 'reflections',  label: 'Reflexões / Diário',     emoji: '📝' },
-  { id: 'thoughts',     label: 'Pensamentos',            emoji: '💭' },
+  { id: 'consumptions', label: () => L('Consumos individuais', 'Individual uses'), emoji: '💊' },
+  { id: 'dailyLogs',    label: () => L('mg por dia', 'mg per day'), emoji: '📋' },
+  { id: 'cycles',       label: () => L('Ciclos / Pausas', 'Cycles / Breaks'), emoji: '🌙' },
+  { id: 'wellbeing',    label: () => L('Estado de bem-estar', 'Wellbeing'), emoji: '💚' },
+  { id: 'reflections',  label: () => L('Reflexões / Diário', 'Reflections / Journal'), emoji: '📝' },
+  { id: 'thoughts',     label: () => L('Pensamentos', 'Thoughts'), emoji: '💭' },
 ];
 
 const PERIODS = [
-  { id: '7d',     label: 'Últimos 7 dias' },
-  { id: '30d',    label: 'Últimos 30 dias' },
-  { id: '90d',    label: 'Últimos 3 meses' },
-  { id: '180d',   label: 'Últimos 6 meses' },
-  { id: '365d',   label: 'Último ano' },
-  { id: 'all',    label: 'Tudo' },
-  { id: 'custom', label: 'Período personalizado' },
+  { id: '7d',     label: () => L('Últimos 7 dias', 'Last 7 days') },
+  { id: '30d',    label: () => L('Últimos 30 dias', 'Last 30 days') },
+  { id: '90d',    label: () => L('Últimos 3 meses', 'Last 3 months') },
+  { id: '180d',   label: () => L('Últimos 6 meses', 'Last 6 months') },
+  { id: '365d',   label: () => L('Último ano', 'Last year') },
+  { id: 'all',    label: () => L('Tudo', 'Everything') },
+  { id: 'custom', label: () => L('Período personalizado', 'Custom period') },
 ];
 
 const fmtDate = (val) => {
   const d = safeDate(val);
-  return d ? d.toLocaleDateString('pt-PT') : '—';
+  return d ? d.toLocaleDateString(dateLocale()) : '—';
 };
 
 const fmtDateTime = (val) => {
   const d = safeDate(val);
   if (!d) return '—';
-  return `${d.toLocaleDateString('pt-PT')} ${d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}`;
+  return `${d.toLocaleDateString(dateLocale())} ${d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}`;
 };
 
 const filterByPeriod = (items, period, customFrom, customTo, dateField = 'timestamp') => {
@@ -99,13 +112,13 @@ const buildCSVs = (data, selected) => {
   const files = [];
 
   if (selected.consumptions && data.consumptions.length > 0) {
-    const rows = [csvRow(['Data', 'Hora', 'Quantidade', 'Notas', 'Intenção', 'Como', 'Correu como querias', 'Nota'])];
+    const rows = [csvRow([L('Data', 'Date'), L('Hora', 'Time'), L('Quantidade', 'Amount'), L('Notas', 'Notes'), L('Intenção', 'Intention'), L('Como', 'How'), L('Correu como querias', 'Went as you wanted'), L('Nota', 'Note')])];
     data.consumptions.forEach(c => {
       const d = safeDate(c.timestamp);
       const ev = c.evaluation && c.evaluation.outcome !== 'dismissed' ? c.evaluation : null;
       rows.push(csvRow([
-        d ? d.toLocaleDateString('pt-PT') : '',
-        d ? d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : '',
+        d ? d.toLocaleDateString(dateLocale()) : '',
+        d ? d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) : '',
         c.amount ? `${c.amount} ${c.unit || 'mg'}` : '',
         c.notes || '',
         (c.intentions || []).join('; '),
@@ -114,45 +127,45 @@ const buildCSVs = (data, selected) => {
         ev?.note || '',
       ]));
     });
-    files.push({ name: 'consumos.csv', rows });
+    files.push({ name: L('consumos.csv', 'consumptions.csv'), rows });
   }
 
   if (selected.dailyLogs && data.dailyLogs.length > 0) {
-    const rows = [csvRow(['Data', 'Dose (mg)', 'Origem', 'Nº consumos', 'Notas'])];
+    const rows = [csvRow([L('Data', 'Date'), L('Dose (mg)', 'Dose (mg)'), L('Origem', 'Source'), L('Nº consumos', 'No. of uses'), L('Notas', 'Notes')])];
     data.dailyLogs.forEach(l => {
       rows.push(csvRow([
         fmtDate(l.date || l.timestamp),
         l.mg || '',
-        l.source === 'weighing' ? 'pesagem' : 'registo à mão',
+        l.source === 'weighing' ? L('pesagem', 'weighing') : L('registo à mão', 'entered by hand'),
         l.times != null ? l.times : '',
         l.notes || '',
       ]));
     });
-    files.push({ name: 'registos_diarios.csv', rows });
+    files.push({ name: L('registos_diarios.csv', 'daily_logs.csv'), rows });
   }
 
   if (selected.cycles && data.cycles.length > 0) {
     const cyclesWithEnd = computeCycleEnds(data.cycles);
-    const rows = [csvRow(['Início', 'Fim', 'Duração (dias)', 'Hora deitar', 'Horas sono', 'Gatilhos', 'Notas'])];
+    const rows = [csvRow([L('Início', 'Start'), L('Fim', 'End'), L('Duração (dias)', 'Duration (days)'), L('Hora deitar', 'Bedtime'), L('Horas sono', 'Hours of sleep'), L('Gatilhos', 'Triggers'), L('Notas', 'Notes')])];
     cyclesWithEnd.forEach(c => {
       const start = safeDate(c.timestamp);
       const end   = c._computedEnd ? safeDate(c._computedEnd) : null;
       const days  = (start && end) ? Math.round((end - start) / 86400000) : '';
       rows.push(csvRow([
-        start ? start.toLocaleDateString('pt-PT') : '',
-        end   ? end.toLocaleDateString('pt-PT')   : 'Em curso',
+        start ? start.toLocaleDateString(dateLocale()) : '',
+        end   ? end.toLocaleDateString(dateLocale())   : L('Em curso', 'Ongoing'),
         days,
         c.bedtime || '',
         c.sleep != null ? `${c.sleep}h` : '',
-        (c.triggers || []).join('; '),
+        (c.triggers || []).map(trig).join('; '),
         c.notes || '',
       ]));
     });
-    files.push({ name: 'ciclos.csv', rows });
+    files.push({ name: L('ciclos.csv', 'cycles.csv'), rows });
   }
 
   if (selected.wellbeing && data.wellbeingLogs.length > 0) {
-    const rows = [csvRow(['Data', 'Humor (1-10)', 'Energia (1-10)', 'Água (ml)', 'Exercício (tipo)', 'Duração (min)', 'Sesta (min)', 'Sintomas', 'Alimentação', 'Social', 'Emoções', 'Notas'])];
+    const rows = [csvRow([L('Data', 'Date'), L('Humor (1-10)', 'Mood (1-10)'), L('Energia (1-10)', 'Energy (1-10)'), L('Água (ml)', 'Water (ml)'), L('Exercício (tipo)', 'Exercise (type)'), L('Duração (min)', 'Duration (min)'), L('Sesta (min)', 'Nap (min)'), L('Sintomas', 'Symptoms'), L('Alimentação', 'Food'), L('Social', 'Social'), L('Emoções', 'Emotions'), L('Notas', 'Notes')])];
     data.wellbeingLogs.forEach(w => {
       const symptoms = [
         ...(w.symptoms || []),
@@ -166,33 +179,33 @@ const buildCSVs = (data, selected) => {
         w.mood   || '',
         w.energy || '',
         waterMl || '',
-        w.exerciseType || w.exercise || (w.rest ? 'Sim' : ''),
+        w.exerciseType || w.exercise || (w.rest ? L('Sim', 'Yes') : ''),
         w.exerciseDuration || '',
         w.napDuration || '',
         symptoms,
-        w.food   ? 'Sim' : 'Não',
-        w.social ? 'Sim' : 'Não',
-        (w.emotions || []).join('; '),
+        w.food   ? L('Sim', 'Yes') : L('Não', 'No'),
+        w.social ? L('Sim', 'Yes') : L('Não', 'No'),
+        (w.emotions || []).map(emo).join('; '),
         w.notes || '',
       ]));
     });
-    files.push({ name: 'bem_estar.csv', rows });
+    files.push({ name: L('bem_estar.csv', 'wellbeing.csv'), rows });
   }
 
   if (selected.reflections && data.reflections.length > 0) {
-    const rows = [csvRow(['Data', 'Pergunta', 'Resposta'])];
+    const rows = [csvRow([L('Data', 'Date'), L('Pergunta', 'Question'), L('Resposta', 'Answer')])];
     data.reflections.forEach(r => {
       rows.push(csvRow([fmtDateTime(r.timestamp || r.date), r.question || '', r.answer || '']));
     });
-    files.push({ name: 'reflexoes.csv', rows });
+    files.push({ name: L('reflexoes.csv', 'reflections.csv'), rows });
   }
 
   if (selected.thoughts && data.thoughts.length > 0) {
-    const rows = [csvRow(['Data', 'Conteúdo'])];
+    const rows = [csvRow([L('Data', 'Date'), L('Conteúdo', 'Content')])];
     data.thoughts.forEach(t => {
       rows.push(csvRow([fmtDateTime(t.timestamp || t.date), t.content || '']));
     });
-    files.push({ name: 'pensamentos.csv', rows });
+    files.push({ name: L('pensamentos.csv', 'thoughts.csv'), rows });
   }
 
   return files;
@@ -210,11 +223,11 @@ const escapeHtml = (value) => String(value ?? '')
   .replace(/'/g, '&#39;');
 
 const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
-  const periodLabel = PERIODS.find(p => p.id === period)?.label || period;
-  const now = new Date().toLocaleDateString('pt-PT', { year: 'numeric', month: 'long', day: 'numeric' });
+  const periodLabel = PERIODS.find(p => p.id === period)?.label() || period;
+  const now = new Date().toLocaleDateString(dateLocale(), { year: 'numeric', month: 'long', day: 'numeric' });
 
   const rangeLabel = period === 'custom'
-    ? `${customFrom ? new Date(customFrom + 'T12:00:00').toLocaleDateString('pt-PT') : '…'} — ${customTo ? new Date(customTo + 'T12:00:00').toLocaleDateString('pt-PT') : '…'}`
+    ? `${customFrom ? new Date(customFrom + 'T12:00:00').toLocaleDateString(dateLocale()) : '…'} — ${customTo ? new Date(customTo + 'T12:00:00').toLocaleDateString(dateLocale()) : '…'}`
     : periodLabel;
 
   // ── Summary stats ──────────────────────────────────────────────────────────
@@ -237,10 +250,10 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
   }
   const topNegEmotions = Object.entries(emotionCounts)
     .filter(([e]) => EMOTION_CATEGORIES.negative.includes(e) && e !== '🔥 Com craving')
-    .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([e]) => e);
+    .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([e]) => emo(e));
   const topPosEmotions = Object.entries(emotionCounts)
     .filter(([e]) => EMOTION_CATEGORIES.positive.includes(e))
-    .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([e]) => e);
+    .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([e]) => emo(e));
 
   const scTotal = selected.wellbeing ? data.wellbeingLogs.length : 0;
   const scDays  = selected.wellbeing ? data.wellbeingLogs.filter(w => (w.water || w.waterGlasses > 0) || (w.rest || w.exercise) || w.food || w.social).length : 0;
@@ -248,7 +261,7 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
 
   // ── Self-care breakdown ───────────────────────────────────────────────────
   const scItems = ['water', 'rest', 'food', 'social'];
-  const scLabels = { water: 'água', rest: 'exercício', food: 'alimentação', social: 'apoio social' };
+  const scLabels = { water: L('água', 'water'), rest: L('exercício', 'exercise'), food: L('alimentação', 'food'), social: L('apoio social', 'social support') };
   const scItemPct = {};
   if (scTotal > 0) {
     scItems.forEach(k => {
@@ -269,7 +282,7 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
       .filter(w => (w.emotions || []).includes('🔥 Com craving'))
       .map(w => safeDate(w.timestamp || w.date))
       .filter(Boolean)
-      .map(d => d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' }))
+      .map(d => d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' }))
   )] : [];
 
   const lowMoodDates = selected.wellbeing ? [...new Set(
@@ -277,7 +290,7 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
       .filter(w => parseFloat(w.mood) <= 4 && !isNaN(parseFloat(w.mood)))
       .map(w => safeDate(w.timestamp || w.date))
       .filter(Boolean)
-      .map(d => d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' }))
+      .map(d => d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' }))
   )] : [];
 
   // ── Sleep quality ─────────────────────────────────────────────────────────
@@ -299,7 +312,7 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
 
   const trendHTML = (t, unit = '', upGood = true) => {
     if (!t) return '';
-    if (t.direction === 'stable') return `<span style="color:#6b7280"> (estável)</span>`;
+    if (t.direction === 'stable') return `<span style="color:#6b7280"> (${L('estável', 'stable')})</span>`;
     const color = (t.direction === 'up') === upGood ? '#16a34a' : '#dc2626';
     const arrow = t.direction === 'up' ? '↑' : '↓';
     return `<span style="color:${color}"> ${arrow} ${t.first}→${t.last}${unit}</span>`;
@@ -308,55 +321,55 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
   // ── Build stats rows ───────────────────────────────────────────────────────
   const statsRows = [
     selected.consumptions && data.consumptions.length > 0
-      ? `<tr><td>💊 Consumos</td><td><b>${data.consumptions.length}</b></td></tr>` : '',
+      ? `<tr><td>💊 ${L('Consumos', 'Uses')}</td><td><b>${data.consumptions.length}</b></td></tr>` : '',
     avgMg != null
-      ? `<tr><td>📋 Dose média/dia</td><td><b>${avgMg}mg</b></td></tr>` : '',
+      ? `<tr><td>📋 ${L('Dose média/dia', 'Average dose/day')}</td><td><b>${avgMg}mg</b></td></tr>` : '',
     avgMood != null
-      ? `<tr><td>😊 Humor médio</td><td><b>${avgMood}/10</b>${trendHTML(moodTrend)}</td></tr>` : '',
+      ? `<tr><td>😊 ${L('Humor médio', 'Average mood')}</td><td><b>${avgMood}/10</b>${trendHTML(moodTrend)}</td></tr>` : '',
     avgEnergy != null
-      ? `<tr><td>⚡ Energia média</td><td><b>${avgEnergy}/10</b>${trendHTML(energyTrend)}</td></tr>` : '',
+      ? `<tr><td>⚡ ${L('Energia média', 'Average energy')}</td><td><b>${avgEnergy}/10</b>${trendHTML(energyTrend)}</td></tr>` : '',
     avgSleep != null
-      ? `<tr><td>🌙 Sono médio</td><td><b>${avgSleep}h</b>${trendHTML(sleepTrend, 'h')}${shortNights > 0 ? `<span style="color:#9ca3af;font-size:7.5pt"> · ${shortNights}× abaixo de 6h</span>` : ''}</td></tr>` : '',
+      ? `<tr><td>🌙 ${L('Sono médio', 'Average sleep')}</td><td><b>${avgSleep}h</b>${trendHTML(sleepTrend, 'h')}${shortNights > 0 ? `<span style="color:#9ca3af;font-size:7.5pt"> · ${shortNights}× ${L('abaixo de 6h', 'under 6h')}</span>` : ''}</td></tr>` : '',
     scPct != null
-      ? `<tr><td>💚 Autocuidado</td><td><b>${scPct}%</b>${mostMissedSC ? `<span style="font-size:7.5pt;color:#9ca3af"> · mais em falta: ${scLabels[mostMissedSC]} (${scItemPct[mostMissedSC]}%)</span>` : ''}</td></tr>` : '',
+      ? `<tr><td>💚 ${L('Autocuidado', 'Self-care')}</td><td><b>${scPct}%</b>${mostMissedSC ? `<span style="font-size:7.5pt;color:#9ca3af"> · ${L('mais em falta', 'most often missing')}: ${scLabels[mostMissedSC]} (${scItemPct[mostMissedSC]}%)</span>` : ''}</td></tr>` : '',
     cravingDates.length > 0
-      ? `<tr><td>🔥 Dias com craving</td><td><b>${cravingDates.length}</b><span style="font-size:7.5pt;color:#9ca3af"> · ${cravingDates.slice(0,5).join(', ')}${cravingDates.length > 5 ? '…' : ''}</span></td></tr>` : '',
+      ? `<tr><td>🔥 ${L('Dias com craving', 'Days with craving')}</td><td><b>${cravingDates.length}</b><span style="font-size:7.5pt;color:#9ca3af"> · ${cravingDates.slice(0,5).join(', ')}${cravingDates.length > 5 ? '…' : ''}</span></td></tr>` : '',
     lowMoodDates.length > 0
-      ? `<tr><td>😔 Dias com humor ≤4</td><td><b>${lowMoodDates.length}</b><span style="font-size:7.5pt;color:#9ca3af"> · ${lowMoodDates.slice(0,5).join(', ')}${lowMoodDates.length > 5 ? '…' : ''}</span></td></tr>` : '',
+      ? `<tr><td>😔 ${L('Dias com humor ≤4', 'Days with mood ≤4')}</td><td><b>${lowMoodDates.length}</b><span style="font-size:7.5pt;color:#9ca3af"> · ${lowMoodDates.slice(0,5).join(', ')}${lowMoodDates.length > 5 ? '…' : ''}</span></td></tr>` : '',
   ].filter(Boolean);
 
   // ── Patterns section ──────────────────────────────────────────────────────
   const patternRows = [
     topPosEmotions.length > 0
-      ? `<tr><td>🌱 Emoções positivas</td><td>${topPosEmotions.join(' · ')}</td></tr>` : '',
+      ? `<tr><td>🌱 ${L('Emoções positivas', 'Positive emotions')}</td><td>${topPosEmotions.join(' · ')}</td></tr>` : '',
     topNegEmotions.length > 0
-      ? `<tr><td>⚠️ Emoções negativas</td><td>${topNegEmotions.join(' · ')}</td></tr>` : '',
+      ? `<tr><td>⚠️ ${L('Emoções negativas', 'Negative emotions')}</td><td>${topNegEmotions.join(' · ')}</td></tr>` : '',
     scTotal > 0
-      ? `<tr><td>💧 Hidratação</td><td>${scItemPct.water}%</td></tr>` : '',
+      ? `<tr><td>💧 ${L('Hidratação', 'Hydration')}</td><td>${scItemPct.water}%</td></tr>` : '',
     scTotal > 0
-      ? `<tr><td>🏃 Exercício</td><td>${scItemPct.rest}%</td></tr>` : '',
+      ? `<tr><td>🏃 ${L('Exercício', 'Exercise')}</td><td>${scItemPct.rest}%</td></tr>` : '',
     scTotal > 0
-      ? `<tr><td>🍽️ Alimentação</td><td>${scItemPct.food}%</td></tr>` : '',
+      ? `<tr><td>🍽️ ${L('Alimentação', 'Food')}</td><td>${scItemPct.food}%</td></tr>` : '',
     scTotal > 0
-      ? `<tr><td>👥 Apoio social</td><td>${scItemPct.social}%</td></tr>` : '',
+      ? `<tr><td>👥 ${L('Apoio social', 'Social support')}</td><td>${scItemPct.social}%</td></tr>` : '',
   ].filter(Boolean);
 
   const patternsHTML = patternRows.length > 0 ? `
   <section class="summary" style="margin-top:10px">
-    <div class="section-label">Padrões emocionais e autocuidado</div>
+    <div class="section-label">${L('Padrões emocionais e autocuidado', 'Emotional patterns and self-care')}</div>
     <table class="stats-table">
       <tbody>${patternRows.join('')}</tbody>
     </table>
-    <p class="trend-note">Percentagem dos registos em que cada item foi assinalado</p>
+    <p class="trend-note">${L('Percentagem dos registos em que cada item foi assinalado', 'Percentage of entries in which each item was ticked')}</p>
   </section>` : '';
 
   const statsHTML = statsRows.length > 0 ? `
   <section class="summary">
-    <div class="section-label">Resumo · ${rangeLabel}</div>
+    <div class="section-label">${L('Resumo', 'Summary')} · ${rangeLabel}</div>
     <table class="stats-table">
       <tbody>${statsRows.join('')}</tbody>
     </table>
-    <p class="trend-note">Tendências: primeira metade vs. segunda metade do período</p>
+    <p class="trend-note">${L('Tendências: primeira metade vs. segunda metade do período', 'Trends: first half vs. second half of the period')}</p>
   </section>${patternsHTML}` : '';
 
   // ── Build timeline ─────────────────────────────────────────────────────────
@@ -419,7 +432,7 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
     thought:     { bg: '#f3f4f6', border: '#6b7280', text: '#374151' },
   };
   const badge = (type, label) => { const c = TC[type]; return `<span class="badge" style="background:${c.bg};border-color:${c.border};color:${c.text}">${label}</span>`; };
-  const fmt = (d) => d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+  const fmt = (d) => d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
   const entryLine = (type, badgeLabel, detail) => `<div class="entry">${badge(type, badgeLabel)}<span class="detail">${escapeHtml(detail)}</span></div>`;
   const gapLine = (text) => `<div class="entry"><span class="gap">⚠️ ${escapeHtml(text)}</span></div>`;
 
@@ -427,11 +440,11 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
 
   let timelineHTML = '';
   if (sortedDates.length === 0) {
-    timelineHTML = '<p style="color:#888;font-style:italic;padding:12px 0;">Sem dados para o período selecionado.</p>';
+    timelineHTML = `<p style="color:#888;font-style:italic;padding:12px 0;">${L('Sem dados para o período selecionado.', 'No data for the selected period.')}</p>`;
   } else {
     sortedDates.forEach(dk => {
       const raw = rawByDate[dk];
-      const dayLabel = new Date(dk + 'T12:00:00').toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
+      const dayLabel = new Date(dk + 'T12:00:00').toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
       let rows = '';
 
       // Consumptions — grouped into one line
@@ -441,7 +454,7 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
           const times = sorted.map(({ d, c }) => c.notes ? `${fmt(d)} (${c.notes})` : fmt(d));
           rows += entryLine('consumption', `💊 ${sorted.length}×`, times.join(' · '));
         } else {
-          rows += gapLine('Sem consumos registados');
+          rows += gapLine(L('Sem consumos registados', 'No uses logged'));
         }
       }
 
@@ -449,11 +462,11 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
       if (selected.dailyLogs) {
         if (raw.dailyLogs.length > 0) {
           raw.dailyLogs.forEach(l => {
-            const parts = [l.mg ? `${l.mg}mg total${l.source === 'weighing' ? ' (medido pelas pesagens)' : ''}` : null, l.notes || null].filter(Boolean);
+            const parts = [l.mg ? `${l.mg}mg total${l.source === 'weighing' ? ` (${L('medido pelas pesagens', 'measured from the weighings')})` : ''}` : null, l.notes || null].filter(Boolean);
             rows += entryLine('daily', '📋 Dose', parts.join(' · ') || '—');
           });
         } else {
-          rows += gapLine('Sem dose diária registada');
+          rows += gapLine(L('Sem dose diária registada', 'No daily dose logged'));
         }
       }
 
@@ -463,16 +476,16 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
           raw.cycles.forEach(({ c }) => {
             const endD = c._computedEnd ? safeDate(c._computedEnd) : null;
             const parts = [
-              c.bedtime ? `Deitou ${c.bedtime}` : null,
-              c.sleep != null ? `Sono ${c.sleep}h` : null,
-              endD      ? `até ${endD.toLocaleDateString('pt-PT')}` : 'em curso',
-              (c.triggers || []).length ? c.triggers.join(', ') : null,
+              c.bedtime ? `${L('Deitou', 'Went to bed')} ${c.bedtime}` : null,
+              c.sleep != null ? `${L('Sono', 'Sleep')} ${c.sleep}h` : null,
+              endD      ? `${L('até', 'until')} ${endD.toLocaleDateString(dateLocale())}` : L('em curso', 'ongoing'),
+              (c.triggers || []).length ? c.triggers.map(trig).join(', ') : null,
               c.notes || null,
             ].filter(Boolean);
-            rows += entryLine('cycle', '🌙 Ciclo', parts.join(' · '));
+            rows += entryLine('cycle', `🌙 ${L('Ciclo', 'Cycle')}`, parts.join(' · '));
           });
         } else {
-          rows += gapLine('Sem ciclo registado');
+          rows += gapLine(L('Sem ciclo registado', 'No cycle logged'));
         }
       }
 
@@ -499,13 +512,13 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
               w.food   ? '🍽️' : null,
               w.social ? '👥' : null,
               sympStr,
-              (w.emotions || []).join(' ') || null,
+              (w.emotions || []).map(emo).join(' ') || null,
               w.notes || null,
             ].filter(Boolean);
-            rows += entryLine('wellbeing', '💚 Bem-estar', parts.join(' · ') || '—');
+            rows += entryLine('wellbeing', `💚 ${L('Bem-estar', 'Wellbeing')}`, parts.join(' · ') || '—');
           });
         } else {
-          rows += gapLine('Sem bem-estar registado');
+          rows += gapLine(L('Sem bem-estar registado', 'No wellbeing logged'));
         }
       }
 
@@ -513,10 +526,10 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
       if (selected.reflections) {
         if (raw.reflections.length > 0) {
           raw.reflections.forEach(({ r }) => {
-            rows += entryLine('reflection', '📝 Reflexão', [r.question, r.answer].filter(Boolean).join(': ') || '—');
+            rows += entryLine('reflection', `📝 ${L('Reflexão', 'Reflection')}`, [r.question, r.answer].filter(Boolean).join(': ') || '—');
           });
         } else {
-          rows += gapLine('Sem reflexão registada');
+          rows += gapLine(L('Sem reflexão registada', 'No reflection logged'));
         }
       }
 
@@ -524,10 +537,10 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
       if (selected.thoughts) {
         if (raw.thoughts.length > 0) {
           raw.thoughts.forEach(({ t }) => {
-            rows += entryLine('thought', '💭 Pensamento', t.content || '—');
+            rows += entryLine('thought', `💭 ${L('Pensamento', 'Thought')}`, t.content || '—');
           });
         } else {
-          rows += gapLine('Sem pensamento registado');
+          rows += gapLine(L('Sem pensamento registado', 'No thought logged'));
         }
       }
 
@@ -536,11 +549,11 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
   }
 
   return `<!DOCTYPE html>
-<html lang="pt">
+<html lang="${L('pt', 'en')}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>N.E.P. · Relatório</title>
+<title>N.E.P. · ${L('Relatório', 'Report')}</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:9.5pt;color:#1a1a2e;background:#fff;padding:12mm 16mm}
@@ -575,21 +588,21 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
 <div class="hdr">
   <div class="hdr-l">
     <h1>N.E.P.</h1>
-    <p>Relatório de saúde · ${rangeLabel}</p>
+    <p>${L('Relatório de saúde', 'Health report')} · ${rangeLabel}</p>
   </div>
   <div class="hdr-r">
     ${now}<br>
-    <span style="font-size:7pt">gerado localmente · partilha com o teu profissional de saúde</span>
+    <span style="font-size:7pt">${L('gerado localmente · partilha com o teu profissional de saúde', 'generated locally · share with your health professional')}</span>
   </div>
 </div>
 
 ${statsHTML}
 
-${sortedDates.length > 0 ? `<div class="tl-label">Registos por dia</div>` : ''}
+${sortedDates.length > 0 ? `<div class="tl-label">${L('Registos por dia', 'Entries by day')}</div>` : ''}
 ${timelineHTML}
 
 <div class="no-print">
-  <button class="print-btn" onclick="window.print()">🖨️ Imprimir / Guardar como PDF</button>
+  <button class="print-btn" onclick="window.print()">🖨️ ${L('Imprimir / Guardar como PDF', 'Print / Save as PDF')}</button>
 </div>
 </body>
 </html>`;
@@ -600,6 +613,8 @@ ${timelineHTML}
 export const ExportModal = ({ isOpen, onClose }) => {
   const { consumptions, dailyLogs, cycles, wellbeingLogs, reflections, thoughts } = useData();
   const metrics = useMetrics();
+  // Só chamar o hook já chega para o modal se redesenhar quando a língua muda.
+  useTranslation();
 
   // mg por dia: o "Registar mg" à mão manda; nos outros dias, os mg MEDIDOS
   // pelas pesagens (só dias 100% medidos — nunca estimativas). Antes só
@@ -660,7 +675,7 @@ export const ExportModal = ({ isOpen, onClose }) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `nep-relatorio-${getTodayKey()}.html`;
+    a.download = `${L('nep-relatorio', 'nep-report')}-${getTodayKey()}.html`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -699,7 +714,7 @@ export const ExportModal = ({ isOpen, onClose }) => {
       >
         {/* Header */}
         <div className="flex justify-between items-center mb-5 pb-3 border-b border-gray-700">
-          <h3 className="text-xl font-bold text-white">📤 Exportar dados</h3>
+          <h3 className="text-xl font-bold text-white">📤 {L('Exportar dados', 'Export data')}</h3>
           <button onClick={onClose} className="text-gray-400 hover:opacity-70 transition-opacity">
             <Icons.X className="w-6 h-6" />
           </button>
@@ -707,21 +722,21 @@ export const ExportModal = ({ isOpen, onClose }) => {
 
         {/* Period */}
         <div className="mb-5">
-          <label className="block text-sm font-medium text-gray-300 mb-2">Período</label>
+          <label className="block text-sm font-medium text-gray-300 mb-2">{L('Período', 'Period')}</label>
           <select
             value={period}
             onChange={e => setPeriod(e.target.value)}
             className="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-purple-500"
           >
             {PERIODS.map(p => (
-              <option key={p.id} value={p.id}>{p.label}</option>
+              <option key={p.id} value={p.id}>{p.label()}</option>
             ))}
           </select>
 
           {period === 'custom' && (
             <div className="flex gap-3 mt-3">
               <div className="flex-1">
-                <label className="block text-xs text-gray-400 mb-1">De</label>
+                <label className="block text-xs text-gray-400 mb-1">{L('De', 'From')}</label>
                 <input
                   type="date"
                   value={customFrom}
@@ -730,7 +745,7 @@ export const ExportModal = ({ isOpen, onClose }) => {
                 />
               </div>
               <div className="flex-1">
-                <label className="block text-xs text-gray-400 mb-1">Até</label>
+                <label className="block text-xs text-gray-400 mb-1">{L('Até', 'To')}</label>
                 <input
                   type="date"
                   value={customTo}
@@ -744,7 +759,7 @@ export const ExportModal = ({ isOpen, onClose }) => {
 
         {/* Sections */}
         <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-300 mb-2">O que incluir</label>
+          <label className="block text-sm font-medium text-gray-300 mb-2">{L('O que incluir', 'What to include')}</label>
           <div className="space-y-2">
             {SECTIONS.map(s => {
               const count = counts[s.id === 'wellbeing' ? 'wellbeing' : s.id];
@@ -757,10 +772,10 @@ export const ExportModal = ({ isOpen, onClose }) => {
                     className="w-4 h-4 accent-purple-500 cursor-pointer"
                   />
                   <span className="flex-1 text-sm text-gray-300 group-hover:text-white transition-colors">
-                    {s.emoji} {s.label}
+                    {s.emoji} {s.label()}
                   </span>
                   <span className="text-xs text-gray-500 tabular-nums">
-                    {count} {count === 1 ? 'registo' : 'registos'}
+                    {count} {count === 1 ? L('registo', 'entry') : L('registos', 'entries')}
                   </span>
                 </label>
               );
@@ -775,26 +790,26 @@ export const ExportModal = ({ isOpen, onClose }) => {
             disabled={!anySelected}
             className="w-full py-3 rounded-xl font-semibold text-sm transition-colors bg-purple-600 hover:bg-purple-700 text-white disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            🖨️ Gerar relatório PDF
+            🖨️ {L('Gerar relatório PDF', 'Generate PDF report')}
           </button>
           <button
             onClick={handleCSV}
             disabled={!anySelected}
             className="w-full py-3 rounded-xl font-semibold text-sm transition-colors bg-gray-600 hover:bg-gray-500 text-white disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            📊 Exportar CSV (Excel)
+            📊 {L('Exportar CSV (Excel)', 'Export CSV (Excel)')}
           </button>
           <button
             onClick={handleDownloadHTML}
             disabled={!anySelected}
             className="w-full py-3 rounded-xl font-semibold text-sm transition-colors bg-gray-700 hover:bg-gray-600 text-gray-300 disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            &lt;/&gt; Descarregar HTML
+            &lt;/&gt; {L('Descarregar HTML', 'Download HTML')}
           </button>
           <p className="text-xs text-gray-500 text-center">
-            PDF: abre uma página para imprimir ou guardar como PDF.<br />
-            CSV: faz download de ficheiros para abrir no Excel.<br />
-            HTML: ficheiro do relatório para editar ou partilhar.
+            {L('PDF: abre uma página para imprimir ou guardar como PDF.', 'PDF: opens a page to print or save as PDF.')}<br />
+            {L('CSV: faz download de ficheiros para abrir no Excel.', 'CSV: downloads files to open in Excel.')}<br />
+            {L('HTML: ficheiro do relatório para editar ou partilhar.', 'HTML: the report file, to edit or share.')}
           </p>
         </div>
       </div>
