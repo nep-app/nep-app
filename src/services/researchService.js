@@ -1,5 +1,4 @@
 import { doc, setDoc, deleteField } from 'firebase/firestore';
-import { analyzeNote } from '../utils/sentimentAnalysis';
 
 export const DATA_MODE_KEY = 'nep_data_mode';
 const RESEARCH_ID_KEY = 'nep_research_id';
@@ -75,15 +74,6 @@ export const circularMeanHour = (hours) => {
     return h >= 24 ? 0 : h;
 };
 
-const classifySentiment = (text) => {
-    if (!text) return 'neutral';
-    const result = analyzeNote(text);
-    if (!result) return 'neutral';
-    if (result.classification === 'very_positive' || result.classification === 'positive') return 'positive';
-    if (result.classification === 'very_negative' || result.classification === 'negative') return 'negative';
-    return 'neutral';
-};
-
 const aggregateWeek = (weekKey, consumptions, cycles, wellbeingLogs, reflections, thoughts, goals) => {
     const inWeek = (ts) => ts && getWeekKey(ts) === weekKey;
 
@@ -116,10 +106,8 @@ const aggregateWeek = (weekKey, consumptions, cycles, wellbeingLogs, reflections
         emotionCounts[e] = (emotionCounts[e] || 0) + 1;
     }));
 
-    // NOTA: o sentimento das reflexões/pensamentos NÃO é enviado para investigação.
-    // O classificador é uma lista de palavras simples (só PT, sem negação/contexto) que
-    // classifica mal contexto de redução de danos (ex.: "consumo controlado", "euforia").
-    // Dados de investigação com classificação errada são piores do que sem dados.
+    // As palavras das notas, reflexões e pensamentos nunca saem do telemóvel,
+    // nem resumidas (a análise do tom das notas saiu da app na v9.13.0).
 
     const hasConsumption = wCons.length > 0;
     const hasSleep = wCycles.length > 0;

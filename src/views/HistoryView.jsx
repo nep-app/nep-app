@@ -10,7 +10,6 @@ import { useMetrics } from '../contexts/MetricsContext';
 import { useUI } from '../contexts/UIContext';
 import { themeClasses } from '../utils/classNames';
 import { formatDateTime, formatDateShort, formatDateWithWeekday, safeDate, safeToISODate, isDayMarkLog, getDateKeyFromItem } from '../utils/helpers';
-import { analyzeNote, getSentimentDescription } from '../utils/sentimentAnalysis';
 import { periodInfoForClosing, typicalMgPerDose, balanceAverage } from '../utils/mgDerivation';
 import { GapsReport } from '../components/ui/GapsReport';
 import { DayMarksPanel } from '../components/ui/DayMarksPanel';
@@ -20,35 +19,6 @@ import { intentionLabel, howLabel, outcomeLabel } from '../components/Intention'
 import { ROUTE_PT } from '../utils/substances';
 
 const { getDateRangeForPeriod, filterByDateRange, getPeriodLabel } = analyticsService;
-
-// Cache global para análises de sentimento
-const sentimentCache = new Map();
-
-// Análise de sentimento DESATIVADA na vista de histórico.
-// O classificador é uma lista de palavras simples, só PT, sem contexto/negação:
-// em texto EN dava sempre "neutral (0.00)" e mesmo em PT etiquetava mal (ex.:
-// classificava mal linguagem de redução de danos). Mostrar isto às pessoas
-// confundia e não acrescentava valor — fica oculto até haver um classificador
-// fiável. (Basta remover esta linha para o reativar.)
-const SENTIMENT_UI_ENABLED = false;
-
-// Função com cache para análise de sentimento
-const getCachedSentimentAnalysis = (text) => {
-    if (!SENTIMENT_UI_ENABLED) return null;
-    if (!text) return null;
-
-    if (!sentimentCache.has(text)) {
-        sentimentCache.set(text, analyzeNote(text));
-
-        // Limitar tamanho do cache para evitar memory leak (máx 500 itens)
-        if (sentimentCache.size > 500) {
-            const firstKey = sentimentCache.keys().next().value;
-            sentimentCache.delete(firstKey);
-        }
-    }
-
-    return sentimentCache.get(text);
-};
 
 export function HistoryView({
     historyPeriod,
@@ -90,7 +60,6 @@ export function HistoryView({
     const trEmotion = (e) => emotionLabel(e, isEN ? 'en' : 'pt');
     const trTrigger = (tr) => t('triggers.' + tr, tr);
 
-    const [expandedAnalysis, setExpandedAnalysis] = useState(null);
 
     // Edição de PESAGENS: data/hora + "mg postos no saco" (= cheio − antes).
     const [showAllDoseDays, setShowAllDoseDays] = useState(false);
@@ -146,14 +115,6 @@ export function HistoryView({
         }
         try { await updateWeighing(w.id, updates); } catch { /* silencioso */ }
         setEditingWeighing(null);
-    };
-
-    const toggleAnalysis = (id, text) => {
-        if (expandedAnalysis === id) {
-            setExpandedAnalysis(null);
-        } else {
-            setExpandedAnalysis(id);
-        }
     };
 
     // Memoizar cálculos de filtragem para evitar recálculos a cada render
@@ -968,8 +929,6 @@ export function HistoryView({
                                                                     );
                                                                 } else if (item.type === 'reflection') {
                                                                     const r = item.data;
-                                                                    const analysis = r.answer ? getCachedSentimentAnalysis(r.answer) : null;
-                                                                    const isExpanded = expandedAnalysis === `reflection-${r.id}`;
                                                                     return (
                                                                         <div key={`r-${r.id}`} className="tint-reflexao border-l-4 pl-4 py-2 rounded-r-lg">
                                                                             <div className="flex justify-between items-start mb-1">
@@ -988,38 +947,6 @@ export function HistoryView({
                                                                             </div>
                                                                             <div className="text-sm font-medium mb-1 text-white">{r.question}</div>
                                                                             <div className="text-sm text-gray-300">{r.answer}</div>
-                                                                            {analysis && (
-                                                                                <>
-                                                                                    <button onClick={() => toggleAnalysis(`reflection-${r.id}`)} className="text-xs mt-2 px-2 py-1 rounded transition-colors bg-purple-800/50 text-purple-300 hover:bg-purple-800">
-                                                                                        {isExpanded ? t('history.hideAnalysis') : t('history.showAnalysis')}
-                                                                                    </button>
-                                                                                    {isExpanded && (
-                                                                                        <div className="mt-2 p-3 rounded text-xs bg-gray-800/50 border border-gray-700">
-                                                                                            <div className="mb-2">
-                                                                                                <span className="font-medium text-white">{t('history.classification')} </span>
-                                                                                                <span className={analysis.classification.includes('positive') ? 'text-green-400' : analysis.classification.includes('negative') ? 'text-red-400' : 'text-gray-400'}>
-                                                                                                    {getSentimentDescription(analysis.classification)} (score: {analysis.score.toFixed(2)})
-                                                                                                </span>
-                                                                                            </div>
-                                                                                            {analysis.details && analysis.details.length > 0 && (
-                                                                                                <div>
-                                                                                                    <div className="font-medium mb-1 text-white">{t('history.detectedWords')}</div>
-                                                                                                    <div className="space-y-1">
-                                                                                                        {analysis.details.filter(d => Math.abs(d.score) > 0.1).sort((a, b) => Math.abs(b.score) - Math.abs(a.score)).slice(0, 10).map((d, i) => (
-                                                                                                            <div key={i} className="text-gray-300">
-                                                                                                                • "<span className="font-medium">{d.word}</span>"
-                                                                                                                <span className={d.score > 0 ? 'text-green-400' : 'text-red-400'}>
-                                                                                                                    {' '}({d.score > 0 ? '+' : ''}{d.score.toFixed(2)})
-                                                                                                                </span>
-                                                                                                            </div>
-                                                                                                        ))}
-                                                                                                    </div>
-                                                                                                </div>
-                                                                                            )}
-                                                                                        </div>
-                                                                                    )}
-                                                                                </>
-                                                                            )}
                                                                         </div>
                                                                     );
                                                                 } else if (item.type === 'pause') {
@@ -1039,8 +966,6 @@ export function HistoryView({
                                                                     return renderWeighing(item.data);
                                                                 } else {
                                                                     const thought = item.data;
-                                                                    const analysis = thought.content ? getCachedSentimentAnalysis(thought.content) : null;
-                                                                    const isExpanded = expandedAnalysis === `thought-${thought.id}`;
                                                                     return (
                                                                         <div key={`t-${thought.id}`} className="border-pink-500 bg-pink-900/30 border-l-4 pl-4 py-2 rounded-r-lg">
                                                                             <div className="flex justify-between items-start mb-1">
@@ -1058,38 +983,6 @@ export function HistoryView({
                                                                                 </div>
                                                                             </div>
                                                                             <div className="text-sm text-gray-300">{thought.content}</div>
-                                                                            {analysis && (
-                                                                                <>
-                                                                                    <button onClick={() => toggleAnalysis(`thought-${thought.id}`)} className="text-xs mt-2 px-2 py-1 rounded transition-colors bg-pink-800/50 text-pink-300 hover:bg-pink-800">
-                                                                                        {isExpanded ? t('history.hideAnalysis') : t('history.showAnalysis')}
-                                                                                    </button>
-                                                                                    {isExpanded && (
-                                                                                        <div className="mt-2 p-3 rounded text-xs bg-gray-800/50 border border-gray-700">
-                                                                                            <div className="mb-2">
-                                                                                                <span className="font-medium text-white">{t('history.classification')} </span>
-                                                                                                <span className={analysis.classification.includes('positive') ? 'text-green-400' : analysis.classification.includes('negative') ? 'text-red-400' : 'text-gray-400'}>
-                                                                                                    {getSentimentDescription(analysis.classification)} (score: {analysis.score.toFixed(2)})
-                                                                                                </span>
-                                                                                            </div>
-                                                                                            {analysis.details && analysis.details.length > 0 && (
-                                                                                                <div>
-                                                                                                    <div className="font-medium mb-1 text-white">{t('history.detectedWords')}</div>
-                                                                                                    <div className="space-y-1">
-                                                                                                        {analysis.details.filter(d => Math.abs(d.score) > 0.1).sort((a, b) => Math.abs(b.score) - Math.abs(a.score)).slice(0, 10).map((d, i) => (
-                                                                                                            <div key={i} className="text-gray-300">
-                                                                                                                • "<span className="font-medium">{d.word}</span>"
-                                                                                                                <span className={d.score > 0 ? 'text-green-400' : 'text-red-400'}>
-                                                                                                                    {' '}({d.score > 0 ? '+' : ''}{d.score.toFixed(2)})
-                                                                                                                </span>
-                                                                                                            </div>
-                                                                                                        ))}
-                                                                                                    </div>
-                                                                                                </div>
-                                                                                            )}
-                                                                                        </div>
-                                                                                    )}
-                                                                                </>
-                                                                            )}
                                                                         </div>
                                                                     );
                                                                 }
@@ -1445,8 +1338,6 @@ export function HistoryView({
                                                             .map(item => {
                                                                 if (item.type === 'reflection') {
                                                                     const r = item.data;
-                                                                    const analysis = r.answer ? getCachedSentimentAnalysis(r.answer) : null;
-                                                                    const isExpanded = expandedAnalysis === `reflection-${r.id}`;
                                                                     return (
                                                                         <div key={`r-${r.id}`} className="tint-reflexao border-l-4 pl-4 py-2 rounded-r-lg">
                                                                             {/* Etiqueta: distinguir pelo NOME, não só pela cor. */}
@@ -1470,46 +1361,12 @@ export function HistoryView({
                                                                             </div>
                                                                             <div className="text-sm font-medium mb-1 text-white">{r.question}</div>
                                                                             <div className="text-sm text-gray-300">{r.answer}</div>
-                                                                            {analysis && (
-                                                                                <>
-                                                                                    <button onClick={() => toggleAnalysis(`reflection-${r.id}`)} className="text-xs mt-2 px-2 py-1 rounded transition-colors bg-purple-800/50 text-purple-300 hover:bg-purple-800">
-                                                                                        {isExpanded ? t('history.hideAnalysis') : t('history.showAnalysis')}
-                                                                                    </button>
-                                                                                    {isExpanded && (
-                                                                                        <div className="mt-2 p-3 rounded text-xs bg-gray-800/50 border border-gray-700">
-                                                                                            <div className="mb-2">
-                                                                                                <span className="font-medium text-white">{t('history.classification')} </span>
-                                                                                                <span className={analysis.classification.includes('positive') ? 'text-green-400' : analysis.classification.includes('negative') ? 'text-red-400' : 'text-gray-400'}>
-                                                                                                    {getSentimentDescription(analysis.classification)} (score: {analysis.score.toFixed(2)})
-                                                                                                </span>
-                                                                                            </div>
-                                                                                            {analysis.details && analysis.details.length > 0 && (
-                                                                                                <div>
-                                                                                                    <div className="font-medium mb-1 text-white">{t('history.detectedWords')}</div>
-                                                                                                    <div className="space-y-1">
-                                                                                                        {analysis.details.filter(d => Math.abs(d.score) > 0.1).sort((a, b) => Math.abs(b.score) - Math.abs(a.score)).slice(0, 10).map((d, i) => (
-                                                                                                            <div key={i} className="text-gray-300">
-                                                                                                                • "<span className="font-medium">{d.word}</span>"
-                                                                                                                <span className={d.score > 0 ? 'text-green-400' : 'text-red-400'}>
-                                                                                                                    {' '}({d.score > 0 ? '+' : ''}{d.score.toFixed(2)})
-                                                                                                                </span>
-                                                                                                            </div>
-                                                                                                        ))}
-                                                                                                    </div>
-                                                                                                </div>
-                                                                                            )}
-                                                                                        </div>
-                                                                                    )}
-                                                                                </>
-                                                                            )}
                                                                         </div>
                                                                     );
                                                                 } else if (item.type === 'weighing') {
                                                                     return renderWeighing(item.data);
                                                                 } else {
                                                                     const thought = item.data;
-                                                                    const analysis = thought.content ? getCachedSentimentAnalysis(thought.content) : null;
-                                                                    const isExpanded = expandedAnalysis === `thought-${thought.id}`;
                                                                     return (
                                                                         <div key={`t-${thought.id}`} className="border-pink-500 bg-pink-900/30 border-l-4 pl-4 py-2 rounded-r-lg">
                                                                             {/* Etiqueta: distinguir pelo NOME, não só pela cor. */}
@@ -1532,38 +1389,6 @@ export function HistoryView({
                                                                                 </div>
                                                                             </div>
                                                                             <div className="text-sm text-gray-300">{thought.content}</div>
-                                                                            {analysis && (
-                                                                                <>
-                                                                                    <button onClick={() => toggleAnalysis(`thought-${thought.id}`)} className="text-xs mt-2 px-2 py-1 rounded transition-colors bg-pink-800/50 text-pink-300 hover:bg-pink-800">
-                                                                                        {isExpanded ? t('history.hideAnalysis') : t('history.showAnalysis')}
-                                                                                    </button>
-                                                                                    {isExpanded && (
-                                                                                        <div className="mt-2 p-3 rounded text-xs bg-gray-800/50 border border-gray-700">
-                                                                                            <div className="mb-2">
-                                                                                                <span className="font-medium text-white">{t('history.classification')} </span>
-                                                                                                <span className={analysis.classification.includes('positive') ? 'text-green-400' : analysis.classification.includes('negative') ? 'text-red-400' : 'text-gray-400'}>
-                                                                                                    {getSentimentDescription(analysis.classification)} (score: {analysis.score.toFixed(2)})
-                                                                                                </span>
-                                                                                            </div>
-                                                                                            {analysis.details && analysis.details.length > 0 && (
-                                                                                                <div>
-                                                                                                    <div className="font-medium mb-1 text-white">{t('history.detectedWords')}</div>
-                                                                                                    <div className="space-y-1">
-                                                                                                        {analysis.details.filter(d => Math.abs(d.score) > 0.1).sort((a, b) => Math.abs(b.score) - Math.abs(a.score)).slice(0, 10).map((d, i) => (
-                                                                                                            <div key={i} className="text-gray-300">
-                                                                                                                • "<span className="font-medium">{d.word}</span>"
-                                                                                                                <span className={d.score > 0 ? 'text-green-400' : 'text-red-400'}>
-                                                                                                                    {' '}({d.score > 0 ? '+' : ''}{d.score.toFixed(2)})
-                                                                                                                </span>
-                                                                                                            </div>
-                                                                                                        ))}
-                                                                                                    </div>
-                                                                                                </div>
-                                                                                            )}
-                                                                                        </div>
-                                                                                    )}
-                                                                                </>
-                                                                            )}
                                                                         </div>
                                                                     );
                                                                 }
@@ -1587,8 +1412,6 @@ export function HistoryView({
                                                     <h3 className="font-semibold text-white mb-4 flex items-center gap-2"><Icons.Brain className="w-4 h-4 text-white" /> {t('history.sectionReflections')} ({filteredReflections.length})</h3>
                                                     <div className="space-y-4">
                                                         {filteredReflections.slice(0, reflectionsToShow).map(r => {
-                                                            const analysis = r.answer ? getCachedSentimentAnalysis(r.answer) : null;
-                                                                const isExpanded = expandedAnalysis === `reflection-${r.id}`;
 
                                                                 return (
                                                                 <div key={r.id} className="tint-reflexao border-l-4 pl-4 py-2 rounded-r-lg">
@@ -1607,51 +1430,6 @@ export function HistoryView({
                                                                     <div className="text-sm font-medium mb-1 text-white">{r.question}</div>
                                                                     <div className="text-sm text-gray-300">{r.answer}</div>
 
-                                                                    {analysis && (
-                                                                        <>
-                                                                            <button
-                                                                                onClick={() => toggleAnalysis(`reflection-${r.id}`)}
-                                                                                className="text-xs mt-2 px-2 py-1 rounded transition-colors bg-purple-800/50 text-purple-300 hover:bg-purple-800"
-                                                                            >
-                                                                                {isExpanded ? t('history.hideAnalysis') : t('history.showAnalysis')}
-                                                                            </button>
-
-                                                                            {isExpanded && (
-                                                                                <div className="mt-2 p-3 rounded text-xs bg-gray-800/50 border border-gray-700">
-                                                                                    <div className="mb-2">
-                                                                                        <span className="font-medium text-white">{t('history.classification')} </span>
-                                                                                        <span className={
-                                                                                            analysis.classification.includes('positive') ? 'text-green-400' :
-                                                                                            analysis.classification.includes('negative') ? 'text-red-400' :
-                                                                                            'text-gray-400'
-                                                                                        }>
-                                                                                            {getSentimentDescription(analysis.classification)} (score: {analysis.score.toFixed(2)})
-                                                                                        </span>
-                                                                                    </div>
-
-                                                                                    {analysis.details && analysis.details.length > 0 && (
-                                                                                        <div>
-                                                                                            <div className="font-medium mb-1 text-white">{t('history.detectedWords')}</div>
-                                                                                            <div className="space-y-1">
-                                                                                                {analysis.details
-                                                                                                    .filter(d => Math.abs(d.score) > 0.1)
-                                                                                                    .sort((a, b) => Math.abs(b.score) - Math.abs(a.score))
-                                                                                                    .slice(0, 10)
-                                                                                                    .map((d, i) => (
-                                                                                                    <div key={i} className="text-gray-300">
-                                                                                                        • "<span className="font-medium">{d.word}</span>"
-                                                                                                        <span className={d.score > 0 ? 'text-green-400' : 'text-red-400'}>
-                                                                                                            {' '}({d.score > 0 ? '+' : ''}{d.score.toFixed(2)})
-                                                                                                        </span>
-                                                                                                    </div>
-                                                                                                ))}
-                                                                                            </div>
-                                                                                        </div>
-                                                                                    )}
-                                                                                </div>
-                                                                            )}
-                                                                        </>
-                                                                    )}
                                                                 </div>
                                                             )})}
                                                         </div>
@@ -1668,8 +1446,6 @@ export function HistoryView({
                                                         <h3 className="font-semibold text-white mb-4 flex items-center gap-2"><Icons.BookOpen className="w-4 h-4 text-pink-400" /> {t('history.sectionThoughts')} ({filteredThoughts.length})</h3>
                                                         <div className="space-y-4">
                                                             {filteredThoughts.slice(0, thoughtsToShow).map(thought => {
-                                                                const analysis = thought.content ? getCachedSentimentAnalysis(thought.content) : null;
-                                                                const isExpanded = expandedAnalysis === `thought-${thought.id}`;
 
                                                                 return (
                                                                 <div key={thought.id} className="border-pink-500 bg-pink-900/30 border-l-4 pl-4 py-2 rounded-r-lg">
@@ -1687,51 +1463,6 @@ export function HistoryView({
                                                                     </div>
                                                                     <div className="text-sm text-gray-300">{thought.content}</div>
 
-                                                                    {analysis && (
-                                                                        <>
-                                                                            <button
-                                                                                onClick={() => toggleAnalysis(`thought-${thought.id}`)}
-                                                                                className="text-xs mt-2 px-2 py-1 rounded transition-colors bg-pink-800/50 text-pink-300 hover:bg-pink-800"
-                                                                            >
-                                                                                {isExpanded ? t('history.hideAnalysis') : t('history.showAnalysis')}
-                                                                            </button>
-
-                                                                            {isExpanded && (
-                                                                                <div className="mt-2 p-3 rounded text-xs bg-gray-800/50 border border-gray-700">
-                                                                                    <div className="mb-2">
-                                                                                        <span className="font-medium text-white">{t('history.classification')} </span>
-                                                                                        <span className={
-                                                                                            analysis.classification.includes('positive') ? 'text-green-400' :
-                                                                                            analysis.classification.includes('negative') ? 'text-red-400' :
-                                                                                            'text-gray-400'
-                                                                                        }>
-                                                                                            {getSentimentDescription(analysis.classification)} (score: {analysis.score.toFixed(2)})
-                                                                                        </span>
-                                                                                    </div>
-
-                                                                                    {analysis.details && analysis.details.length > 0 && (
-                                                                                        <div>
-                                                                                            <div className="font-medium mb-1 text-white">{t('history.detectedWords')}</div>
-                                                                                            <div className="space-y-1">
-                                                                                                {analysis.details
-                                                                                                    .filter(d => Math.abs(d.score) > 0.1)
-                                                                                                    .sort((a, b) => Math.abs(b.score) - Math.abs(a.score))
-                                                                                                    .slice(0, 10)
-                                                                                                    .map((d, i) => (
-                                                                                                    <div key={i} className="text-gray-300">
-                                                                                                        • "<span className="font-medium">{d.word}</span>"
-                                                                                                        <span className={d.score > 0 ? 'text-green-400' : 'text-red-400'}>
-                                                                                                            {' '}({d.score > 0 ? '+' : ''}{d.score.toFixed(2)})
-                                                                                                        </span>
-                                                                                                    </div>
-                                                                                                ))}
-                                                                                            </div>
-                                                                                        </div>
-                                                                                    )}
-                                                                                </div>
-                                                                            )}
-                                                                        </>
-                                                                    )}
                                                                 </div>
                                                             )})}
                                                         </div>

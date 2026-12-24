@@ -308,17 +308,17 @@
       {
         "emoji": "💊",
         "title": "Registar um consumo",
-        "content": "Carrega no botão + na página Início para registar um consumo. Podes adicionar notas, a hora exata, e depois editar ou apagar se necessário. Cada registo é encriptado e guardado só no teu dispositivo."
+        "content": "No Início, «Marcar Consumo Agora» regista logo, com a hora de agora. «＋ Registar um consumo passado» serve para um que já foi. No Histórico podes mudar a hora, juntar notas ou apagar. Os registos ficam encriptados no teu dispositivo; se usares a nuvem, já saem daqui encriptados."
       },
       {
         "emoji": "🌡️",
-        "title": "Registo diário (ciclo)",
-        "content": "No Início, o botão \"Registo do dia\" abre um formulário onde podes registar como dormiste, o teu humor, energia, sintomas e outras notas. Estes dados alimentam as análises e correlações."
+        "title": "Ciclo (quando acordas)",
+        "content": "Quando acordas, regista a que horas te deitaste, quanto dormiste e como acordaste. No Início, toca em «toca para ver o dia» (dentro do relógio) e depois em «Novo Ciclo». É daqui que vêm as contas do sono."
       },
       {
         "emoji": "🎭",
         "title": "Bem-estar e emoções",
-        "content": "Podes registar o teu estado emocional, o que estás a sentir e possíveis gatilhos. Com o tempo, a app identifica padrões entre o teu bem-estar e os consumos."
+        "content": "No Início, o botão «Bem-estar» guarda o teu humor, energia, emoções, sintomas, água, comida, exercício e companhia. Em Análises → Estado vês o que registaste e se anda junto com os consumos. Quando não se distingue do acaso, a app diz."
       },
       {
         "emoji": "📅",
@@ -328,17 +328,17 @@
       {
         "emoji": "🎯",
         "title": "Metas",
-        "content": "Define metas de redução no Início (ex: máximo de X consumos por dia, hora de dormir antes das Xh). A app acompanha quantos dias cumpriste cada meta e mostra o progresso nos Padrões."
+        "content": "No Início, em «Metas», escolhes as que quiseres: reduzir ou manter por volta de um valor, espaçar mais, horas de sono ou de deitar. A app conta em quantos dias cada uma foi cumprida e mostra-o nos Padrões. Sem metas, a app só descreve."
       },
       {
         "emoji": "📊",
         "title": "Padrões e Análises",
-        "content": "A tab Padrões mostra gráficos e tendências dos teus dados. A tab Análises vai mais fundo: correlações entre consumo e sono/humor/energia, impacto por hora do dia, e uma reflexão geral gerada com base nos teus dados."
+        "content": "A página Padrões mostra os números e os gráficos: quanto, quando e o que mudou. A página Análises procura o que anda junto (sono, humor, energia, consumos) e junta tudo na Reflexão Geral."
       },
       {
         "emoji": "💬",
         "title": "Reflexões",
-        "content": "Podes responder a uma pergunta reflexiva diária (baseada em DBT) para explorar a tua relação com os consumos. As respostas ficam guardadas no Histórico e são analisadas ao longo do tempo."
+        "content": "No Início, «Fazer a reflexão de hoje» abre uma pergunta para responderes por escrito. As respostas ficam no Histórico, em Diário. A app não analisa o que escreves."
       },
       {
         "emoji": "🔒",
@@ -386,6 +386,8 @@
     "screenTitle": "Início, cores e notificações",
     "askOutcome": "Perguntar depois se correu como querias",
     "askOutcomeDesc": "Entre 3 e 36 horas depois de um consumo em que marcaste uma intenção, aparece um cartão discreto no Início: «Querias: … — correu como querias?». Consumos sem intenção não são perguntados. Respondes ou dispensas. Sem notificações e nada fica por responder.",
+    "wellbeingNudge": "Lembrar de registar o bem-estar",
+    "wellbeingNudgeDesc": "Aviso dentro da app, no máximo uma vez por dia, quando há 2 ou mais consumos sem registo de bem-estar.",
     "wordFormTitle": "Como queres que a app fale de ti",
     "wordFormA": "cansada",
     "wordFormO": "cansado",
@@ -571,19 +573,11 @@
     "deleteItem": "este item"
   },
   "feedback": {
-    "streakHigh": "🔥 Incrível! {{count}} dias consecutivos de registo!",
-    "streakMid": "💪 Mantém o ritmo! {{count}} dias seguidos!",
-    "intervalGood": "✨ Ótimo trabalho! Último intervalo de {{hours}}h",
-    "selfcareGood": "💚 Autocuidado em dia! {{count}}/4 itens",
     "reloadPage": "Recarregar Página",
     "loadingError": "Se o problema persistir, abre o browser numa janela privada ou limpa o cache.",
     "loading": "A carregar... 🔄",
     "errorTitle": "⚠️ Erro",
-    "errorLoading": "Ocorreu um erro ao carregar a aplicação.",
-    "default1": "🌟 Cada registo é um passo importante",
-    "default2": "💜 Estás a cuidar de ti. Isso é o que importa",
-    "default3": "🌱 O progresso não é linear, e está tudo bem",
-    "default4": "✨ A tua presença aqui já é uma vitória"
+    "errorLoading": "Ocorreu um erro ao carregar a aplicação."
   },
   "reminders": {
     "notifNotSupported": "✗ Notificações não suportadas no teu browser",
@@ -604,7 +598,7 @@
     "eveningBody": "Falta registar: {{items}}",
     "doseToast": "📊 Lembrete: Regista a tua dose diária!",
     "doseBody": "Tens um registo pendente para hoje.",
-    "wellbeingToast": "💚 Lembrete: Já tens {{n}} consumos! Regista o teu bem-estar",
+    "wellbeingToast": "💚 {{n}} consumos desde o último registo de bem-estar. Se quiseres, regista como estás.",
     "wellbeingBody": "Um momento para ti — como te sentes?"
   },
   "dbtQuestions": [
@@ -792,10 +786,6 @@
     "symptomsLabel": "🩺 Sintomas:",
     "foodTag": "Alimentação",
     "socialTag": "Social",
-    "hideAnalysis": "▼ Ocultar análise",
-    "showAnalysis": "▶ Ver análise",
-    "classification": "Classificação:",
-    "detectedWords": "Palavras detectadas:",
     "bedtime": "Hora de deitar:",
     "sleepHours": "Horas de sono:",
     "triggers": "Gatilhos:",
@@ -1012,12 +1002,6 @@
       "hours": "horas",
       "routines": "🌙 Rotinas e Autocuidado",
       "activitiesPerCycle": "atividades/ciclo",
-      "emotional": "🧠 Estado Emocional",
-      "negEmotions": "Emoções Negativas",
-      "posEmotions": "Emoções Positivas",
-      "ofTotal": "do total",
-      "ofEmotions": "{{count}} de {{total}} emoções",
-      "wasPercent": "era {{val}}%",
       "top3Emotions": "Top 3 Emoções",
       "selfCare": "💚 Análise de Autocuidado",
       "overallRate": "Taxa geral de autocuidado",
@@ -1421,8 +1405,6 @@
     "lowRisk": "📊 Média de consumos mais baixa",
     "lowRiskDesc": "Quando registas isto: média de {{avg}} consumos.",
     "insufficientCorrelation": "Sem dados suficientes para correlação (necessário ≥2 ocorrências por emoção)",
-    "noTriggers": "Sem gatilhos registados",
-    "noTriggersDesc": "Identifica e regista os teus gatilhos ao criar novos ciclos para veres análises detalhadas aqui.",
     "triggerOverview": "⚡ Panorama de Gatilhos",
     "totalTriggers": "Total de gatilhos",
     "identified": "identificados",
@@ -1435,7 +1417,7 @@
     "mostTriggersDay": "💡 Dia da semana com mais gatilhos registados: {{day}} ({{count}}).",
     "triggersVsConsumption": "🔍 Gatilhos vs Consumo",
     "awarenessSection": "🧠 Consciencialização",
-    "awarenessText": "Conhecer os teus gatilhos é o primeiro passo para os gerir. Quando identificas um gatilho, tens mais tempo para escolher a tua resposta.",
+    "awarenessText": "Já não se registam gatilhos novos: isto vem dos registos antigos.",
     "noExerciseData": "Sem dados de exercício",
     "exerciseSection": "🏃 Exercício",
     "exerciseDaysPercent": "{{pct}}% dos dias com exercício ({{days}} de {{total}} dias).",
@@ -2019,26 +2001,6 @@
     "selfCareContextSocial": "socialização",
     "triggerMappingLabel": "Consumos de madrugada e sono:",
     "triggerMappingLate": "{{pct}}% dos consumos tardios (00h-06h) aconteceram em dias com <6h sono. Padrão forte: privação de sono está consistentemente associada a consumo nocturno. Melhorar o sono pode ser uma alavanca útil.",
-    "notesLabel": "Análise das tuas Reflexões ({{n}} notas):",
-    "notesPatternsLabel": "Padrões emocionais:",
-    "notesPositiveTone": "Tom geral positivo ({{positivePct}}% positivas vs {{negativePct}}% negativas).",
-    "notesNegativeTone": "Tom geral negativo ({{negativePct}}% negativas vs {{positivePct}}% positivas).",
-    "notesBalancedTone": "Tom misto: {{positivePct}}% positivas, {{negativePct}}% negativas e {{neutralPct}}% neutras.",
-    "notesTrendImproving": "Nas notas mais recentes o tom está mais positivo.",
-    "notesTrendWorsening": "Nas notas mais recentes o tom está mais negativo.",
-    "notesHighNegPattern": "Dias com reflexões mais negativas coincidem com mais consumos ({{n}} de {{total}} dias). Coincidem — não quer dizer que um cause o outro.",
-    "notesThemesLabel": "Temas principais:",
-    "notesThemeSleep": "sono",
-    "notesThemeStress": "stress/ansiedade",
-    "notesThemeEnergy": "energia",
-    "notesThemeMood": "humor",
-    "notesThemeFocus": "foco/concentração",
-    "notesThemeSocial": "relações sociais",
-    "notesThemeHealth": "saúde física",
-    "notesStressNote": "As notas sobre stress/ansiedade têm um tom mais negativo.",
-    "notesSleepNote": "O sono aparece muitas vezes nas tuas notas.",
-    "notesNoThemes": "Escreve mais reflexões para identificar temas recorrentes.",
-    "notesEncourage": "Encorajo-te a escrever mais nas tuas reflexões - expressar pensamentos e sentimentos ajuda a processar emoções e a identificar padrões.",
     "synthesisLabel": "Síntese:",
     "synthesisEffortAndLimits": "Neste período tiveste {{goodDays}} dias mais leves e {{difficultDays}} dias mais pesados — ambos fazem parte do quadro.",
     "synthesisEffort": "Em média, {{avg}} consumos/dia — um padrão bastante estável ultimamente.",
@@ -2493,8 +2455,6 @@
     "howMade": "Escrito pela app a partir das mesmas contas das outras abas — por regras, sem IA, e nada sai do telemóvel.",
     "computing": "A fazer as contas…",
     "detailsIntro": "Pormenores que o texto não repete:",
-    "noNotes": "Sem notas escritas neste período.",
-    "noThemes": "nenhum tema aparece mais de 2 vezes.",
     "lead1": "O período em números.",
     "lead2": "O que se distingue do acaso.",
     "lead3": "O que não se distingue do acaso.",

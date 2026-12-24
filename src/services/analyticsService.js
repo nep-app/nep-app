@@ -6,20 +6,6 @@ import { isUnknownLongCycle } from '../utils/mgDerivation';
 
 // ===== ANALYTICS LOGIC =====
 
-export const analyzeSentiment = (note) => {
-    // Placeholder for sentiment analysis logic
-    return { score: 0, label: 'Neutral' };
-};
-
-export const analyzeMultipleNotes = (notes) => {
-    // Placeholder
-    return { score: 0, label: 'Neutral' };
-};
-
-export const identifyThemes = (notes) => {
-    return [];
-};
-
 export const calculateCorrelations = (data) => {
     return [];
 };

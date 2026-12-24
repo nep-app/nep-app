@@ -1,6 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { analyzeMultipleNotes, identifyThemes } from '../../utils/sentimentAnalysis';
 import { safeToISODate, getTodayKey } from '../../utils/helpers';
 import { useCrossMountMemo } from '../../hooks/useCrossMountMemo';
 import { useData } from '../../contexts/DataContext';
@@ -85,19 +84,7 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
         // assumir um alvo.
         const frequencyGoal = goals.find(g => g.type === 'reduce_frequency');
 
-        // Notas do período (ficam no telemóvel; nunca vão para a investigação).
-        const allNotes = [
-            ...analysisConsumptions.map(c => c.notes || ''),
-            ...analysisWellbeing.map(w => w.notes || ''),
-            ...analysisCycles.map(c => c.notes || ''),
-            ...analysisReflections.map(r => r.answer || ''),
-            ...analysisDailyLogs.map(d => d.notes || ''),
-            ...analysisThoughts.map(t => t.content || '')
-        ].filter(n => n.length > 0);
-        const sentimentAnalysis = analyzeMultipleNotes(allNotes);
-        const sentimentThemes = identifyThemes(allNotes);
-
-        return { frequencyGoal, allNotes, sentimentAnalysis, sentimentThemes };
+        return { frequencyGoal };
     });
 
     // ===== O TEXTO ÚNICO (utils/synthesis.js) =====
@@ -153,7 +140,6 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
         dias: false,
         horarios: false,
         sono: false,
-        emocoes: false,
     });
 
     if (!coachData) {
@@ -162,9 +148,6 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
 
     const {
         frequencyGoal,
-        allNotes,
-        sentimentAnalysis,
-        sentimentThemes,
     } = coachData;
 
 
@@ -696,98 +679,6 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
                 </div>
             )}
 
-            {/* ── SECÇÃO 5: EMOÇÕES E BEM-ESTAR ── */}
-            {sectionBtn('emocoes', '🌈', i18n.language === 'en' ? 'Emotions & Wellbeing' : 'Emoções e Bem-estar')}
-            {openSections.emocoes && (
-                <div className={'!border-t-0 px-4 pb-5 pt-1 space-y-4 leading-relaxed text-gray-200'}>
-
-                    {/* Notes / Sentiment Analysis */}
-                    <p>
-                        {allNotes.length > 0 ? (
-                            <>
-                                📝 <strong className={('text-white')}>{t('coach.notesLabel', { n: sentimentAnalysis.noteCount })}</strong>
-                                {(() => {
-                                    // Calcular sentimento com base na DISTRIBUIÇÃO em vez da média
-                                    const dist = sentimentAnalysis.distribution;
-                                    const total = sentimentAnalysis.noteCount;
-                                    const positivePercent = Math.round(((dist.very_positive + dist.positive) / total) * 100);
-                                    const negativePercent = Math.round(((dist.very_negative + dist.negative) / total) * 100);
-                                    const neutralPercent = Math.round((dist.neutral / total) * 100);
-
-                                    // Classificar com base na distribuição
-                                    let realOverall = 'neutral';
-                                    if (positivePercent >= 60) realOverall = 'positive';
-                                    else if (positivePercent >= 40 && positivePercent > negativePercent) realOverall = 'positive';
-                                    else if (negativePercent >= 60) realOverall = 'negative';
-                                    else if (negativePercent >= 40 && negativePercent > positivePercent) realOverall = 'negative';
-
-                                    // ⚠️ Saíram daqui: "Dias com reflexões mais negativas coincidem
-                                    // com mais consumos" (nunca funcionava: as notas são texto
-                                    // solto, sem data, por isso a contagem dava sempre 0) e a
-                                    // "tendência" do tom das notas (mais positivo/negativo nas
-                                    // recentes), que nunca foi testada contra o acaso.
-
-                                    return (
-                                        <>
-                                            <br/>
-                                            🔍 <strong className={('text-white')}>{t('coach.notesPatternsLabel')}</strong>
-                                            {realOverall === 'positive' ? (
-                                                <> {t('coach.notesPositiveTone', { positivePct: positivePercent, negativePct: negativePercent })}</>
-                                            ) : realOverall === 'negative' ? (
-                                                <> {t('coach.notesNegativeTone', { negativePct: negativePercent, positivePct: positivePercent })}</>
-                                            ) : (
-                                                <> {t('coach.notesBalancedTone', { positivePct: positivePercent, negativePct: negativePercent, neutralPct: neutralPercent })}</>
-                                            )}
-                                        </>
-                                    );
-                                })()}
-                                <br/>
-                                💭 <strong className={('text-white')}>{t('coach.notesThemesLabel')}</strong>
-                                {(() => {
-                                    const topThemes = Object.entries(sentimentThemes)
-                                        .filter(([_, data]) => data.count > 2)
-                                        .sort((a, b) => b[1].count - a[1].count)
-                                        .slice(0, 3);
-                                    const themeNames = {
-                                        sleep: t('coach.notesThemeSleep'),
-                                        stress: t('coach.notesThemeStress'),
-                                        energy: t('coach.notesThemeEnergy'),
-                                        mood: t('coach.notesThemeMood'),
-                                        focus: t('coach.notesThemeFocus'),
-                                        social: t('coach.notesThemeSocial'),
-                                        health: t('coach.notesThemeHealth')
-                                    };
-                                    if (topThemes.length > 0) {
-                                        return (
-                                            <>
-                                                {topThemes.map(([theme, data], idx) => {
-                                                    // Sem verde/vermelho nem ✓/⚠: o tom das notas descreve-se, não se julga.
-                                                    return (
-                                                        <span key={theme}>
-                                                            {idx > 0 && ', '}
-                                                            <strong className="text-white">{themeNames[theme]}</strong> ({data.count}x)
-                                                        </span>
-                                                    );
-                                                })}
-                                                .
-                                                {sentimentThemes.stress && sentimentThemes.stress.avgSentiment < -0.3 && <> {t('coach.notesStressNote')}</>}
-                                                {sentimentThemes.sleep && sentimentThemes.sleep.avgSentiment < -0.3 && <> {t('coach.notesSleepNote')}</>}
-                                            </>
-                                        );
-                                    }
-                                    // Antes: "Escreve mais reflexões…" (conselho). Só se diz o que há.
-                                    return <> <span className="text-gray-400">{t('sintese.noThemes', 'nenhum tema aparece mais de 2 vezes.')}</span></>;
-                                })()}
-                            </>
-                        ) : (
-                            // Antes: "Encorajo-te a escrever mais nas tuas reflexões…" — conselho.
-                            // Sem notas, só se diz que não há.
-                            <span className="text-gray-400">{t('sintese.noNotes', 'Sem notas escritas neste período.')}</span>
-                        )}
-                    </p>
-
-                </div>
-            )}
             </div>
         </div>
     );

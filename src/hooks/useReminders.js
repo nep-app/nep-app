@@ -4,6 +4,16 @@ import { getTodayKey, getDateKeyFromItem, safeToISODate, getDateDaysAgo } from '
 import { safeLocalStorage } from '../utils/storage';
 import { logger } from '../utils/logger';
 
+// Aviso «X consumos desde o último registo de bem-estar»: LIGADO por defeito
+// (só 'false' desliga). Vive só neste aparelho.
+const WELLBEING_NUDGE_KEY = 'nep_wellbeing_nudge';
+export const isWellbeingNudgeOn = () => {
+  try { return localStorage.getItem(WELLBEING_NUDGE_KEY) !== 'false'; } catch { return true; }
+};
+export const setWellbeingNudge = (on) => {
+  try { localStorage.setItem(WELLBEING_NUDGE_KEY, on ? 'true' : 'false'); } catch { /* best-effort */ }
+};
+
 export const useReminders = (user, wellbeingLogs, consumptions, cycles, reflections, dailyLogs, showToast, allDataLoaded) => {
   const { t } = useTranslation();
   const [notificationsEnabled, setNotificationsEnabled] = useState(() => {
@@ -145,6 +155,8 @@ export const useReminders = (user, wellbeingLogs, consumptions, cycles, reflecti
   // Check for wellbeing reminder after every 2 consumptions
   useEffect(() => {
     if (!user || !cycles || cycles.length === 0) return;
+    // Definições → «Lembrar de registar o bem-estar». No máximo uma vez por dia.
+    if (!isWellbeingNudgeOn()) return;
 
     try {
       const today = getTodayKey();
@@ -186,6 +198,5 @@ export const useReminders = (user, wellbeingLogs, consumptions, cycles, reflecti
   return {
     notificationsEnabled,
     requestNotificationPermission,
-    dismissReminder: dismissToday,
   };
 };

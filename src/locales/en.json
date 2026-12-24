@@ -308,17 +308,17 @@
       {
         "emoji": "💊",
         "title": "Log a consumption",
-        "content": "Tap the + button on the Home page to log a consumption. You can add notes, the exact time, and edit or delete it later. Each entry is encrypted and stored only on your device."
+        "content": "On Home, the big button logs a use right away, at the current time. The link below it is for one that already happened. In History you can change the time, add notes or delete it. Entries are encrypted on your device; if you use the cloud, they leave it already encrypted."
       },
       {
         "emoji": "🌡️",
-        "title": "Daily log (cycle)",
-        "content": "On Home, the \"Daily log\" button opens a form where you can record how you slept, your mood, energy, symptoms and other notes. This data feeds the analyses and correlations."
+        "title": "Cycle (when you wake up)",
+        "content": "When you wake up, log what time you went to bed, how long you slept and how you woke up. On Home, tap the label inside the clock to see the day, then «New Cycle». This is where the sleep numbers come from."
       },
       {
         "emoji": "🎭",
         "title": "Wellbeing & emotions",
-        "content": "You can log your emotional state, what you're feeling and possible triggers. Over time, the app identifies patterns between your wellbeing and consumption."
+        "content": "On Home, the wellbeing button saves your mood, energy, emotions, symptoms, water, food, exercise and company. In Analyses → Wellbeing you see what you logged and whether it goes along with your use. When it can't be told apart from chance, the app says so."
       },
       {
         "emoji": "📅",
@@ -328,17 +328,17 @@
       {
         "emoji": "🎯",
         "title": "Goals",
-        "content": "Set reduction goals on Home (e.g. max X consumptions per day, bedtime before Xh). The app tracks how many days you met each goal and shows progress in Patterns."
+        "content": "On Home, under «Goals», pick the ones you want: reduce or keep around a value, space out more, hours of sleep or bedtime. The app counts how many days each one was met and shows it in Patterns. Without goals, the app only describes."
       },
       {
         "emoji": "📊",
         "title": "Patterns & Analyses",
-        "content": "The Patterns tab shows charts and trends from your data. The Analyses tab goes deeper: correlations between consumption and sleep/mood/energy, impact by time of day, and an overall reflection generated from your data."
+        "content": "The Patterns page shows the numbers and charts: how much, when and what changed. The Analyses page looks for what goes together (sleep, mood, energy, use) and brings it all into the General Reflection."
       },
       {
         "emoji": "💬",
         "title": "Reflections",
-        "content": "You can answer a daily reflective question (DBT-based) to explore your relationship with consumption. Answers are saved in History and analysed over time."
+        "content": "On Home, today's reflection link opens a question for you to answer in writing. Answers are kept in History, under Diary. The app doesn't analyse what you write."
       },
       {
         "emoji": "🔒",
@@ -386,6 +386,8 @@
     "screenTitle": "Home, colours & notifications",
     "askOutcome": "Ask later if it went the way you wanted",
     "askOutcomeDesc": "Between 3 and 36 hours after a use where you marked an intention, a discreet card shows on Home: «You wanted: … — did it go as you wanted?». Uses without an intention aren't asked about. Answer or dismiss. No notifications, nothing left pending.",
+    "wellbeingNudge": "Remind me to log wellbeing",
+    "wellbeingNudgeDesc": "A message inside the app, once a day at most, when there are 2 or more uses without a wellbeing entry.",
     "wordFormTitle": "How the app talks about you (Portuguese)",
     "wordFormA": "cansada",
     "wordFormO": "cansado",
@@ -571,19 +573,11 @@
     "deleteItem": "this item"
   },
   "feedback": {
-    "streakHigh": "🔥 Amazing! {{count}} consecutive days of logging!",
-    "streakMid": "💪 Keep it up! {{count}} days in a row!",
-    "intervalGood": "✨ Great work! Last interval was {{hours}}h",
-    "selfcareGood": "💚 Self-care on track! {{count}}/4 items",
     "reloadPage": "Reload Page",
     "loadingError": "If the problem persists, open the browser in a private window or clear the cache.",
     "loading": "Loading... 🔄",
     "errorTitle": "⚠️ Error",
-    "errorLoading": "An error occurred while loading the app.",
-    "default1": "🌟 Each log is an important step",
-    "default2": "💜 You're taking care of yourself. That's what matters",
-    "default3": "🌱 Progress isn't linear, and that's OK",
-    "default4": "✨ Your presence here is already a victory"
+    "errorLoading": "An error occurred while loading the app."
   },
   "reminders": {
     "notifNotSupported": "✗ Notifications not supported in your browser",
@@ -604,7 +598,7 @@
     "eveningBody": "Still to log: {{items}}",
     "doseToast": "📊 Reminder: Log your daily dose!",
     "doseBody": "You have an entry pending for today.",
-    "wellbeingToast": "💚 Reminder: You have {{n}} uses! Log your wellbeing",
+    "wellbeingToast": "💚 {{n}} uses since your last wellbeing entry. If you like, log how you are.",
     "wellbeingBody": "A moment for you — how are you feeling?"
   },
   "dbtQuestions": [
@@ -949,12 +943,6 @@
       "hours": "hours",
       "routines": "🌙 Routines & Self-care",
       "activitiesPerCycle": "activities/cycle",
-      "emotional": "🧠 Emotional State",
-      "negEmotions": "Negative Emotions",
-      "posEmotions": "Positive Emotions",
-      "ofTotal": "of total",
-      "ofEmotions": "{{count}} of {{total}} emotions",
-      "wasPercent": "was {{val}}%",
       "top3Emotions": "Top 3 Emotions",
       "selfCare": "💚 Self-care Analysis",
       "overallRate": "Overall self-care rate",
@@ -1285,10 +1273,6 @@
     "symptomsLabel": "🩺 Symptoms:",
     "foodTag": "Food",
     "socialTag": "Social",
-    "hideAnalysis": "▼ Hide analysis",
-    "showAnalysis": "▶ Show analysis",
-    "classification": "Classification:",
-    "detectedWords": "Detected words:",
     "bedtime": "Bedtime:",
     "sleepHours": "Sleep hours:",
     "triggers": "Triggers:",
@@ -1421,8 +1405,6 @@
     "lowRisk": "📊 Lower average use",
     "lowRiskDesc": "When you log this: {{avg}} uses on average.",
     "insufficientCorrelation": "Insufficient data for correlation (≥2 occurrences per emotion required)",
-    "noTriggers": "No triggers recorded",
-    "noTriggersDesc": "Identify and record your triggers when creating new cycles to see detailed analyses here.",
     "triggerOverview": "⚡ Triggers Overview",
     "totalTriggers": "Total triggers",
     "identified": "identified",
@@ -1435,7 +1417,7 @@
     "mostTriggersDay": "💡 Weekday with the most triggers logged: {{day}} ({{count}}).",
     "triggersVsConsumption": "🔍 Triggers vs Use",
     "awarenessSection": "🧠 Awareness",
-    "awarenessText": "Understanding your triggers is the first step to managing them. When you identify a trigger, you have more time to choose your response.",
+    "awarenessText": "New triggers are no longer logged: this comes from older entries.",
     "noExerciseData": "No exercise data",
     "exerciseSection": "🏃 Exercise",
     "exerciseDaysPercent": "{{pct}}% of days with exercise ({{days}} of {{total}} days).",
@@ -2019,26 +2001,6 @@
     "selfCareContextSocial": "socialising",
     "triggerMappingLabel": "Late-night uses and sleep:",
     "triggerMappingLate": "{{pct}}% of late-night uses (00h-06h) happened on days with <6h sleep. Strong pattern: sleep deprivation is consistently linked to night-time use. Improving sleep may be a useful lever.",
-    "notesLabel": "Your Reflections Analysis ({{n}} notes):",
-    "notesPatternsLabel": "Emotional patterns:",
-    "notesPositiveTone": "Overall positive tone ({{positivePct}}% positive vs {{negativePct}}% negative).",
-    "notesNegativeTone": "Overall negative tone ({{negativePct}}% negative vs {{positivePct}}% positive).",
-    "notesBalancedTone": "Mixed tone: {{positivePct}}% positive, {{negativePct}}% negative and {{neutralPct}}% neutral.",
-    "notesTrendImproving": "In the most recent notes the tone is more positive.",
-    "notesTrendWorsening": "In the most recent notes the tone is more negative.",
-    "notesHighNegPattern": "Days with more negative reflections coincide with more uses ({{n}} of {{total}} days). They coincide — that does not mean one causes the other.",
-    "notesThemesLabel": "Main themes:",
-    "notesThemeSleep": "sleep",
-    "notesThemeStress": "stress/anxiety",
-    "notesThemeEnergy": "energy",
-    "notesThemeMood": "mood",
-    "notesThemeFocus": "focus/concentration",
-    "notesThemeSocial": "social relationships",
-    "notesThemeHealth": "physical health",
-    "notesStressNote": "Notes about stress/anxiety have a more negative tone.",
-    "notesSleepNote": "Sleep comes up often in your notes.",
-    "notesNoThemes": "Write more reflections to identify recurring themes.",
-    "notesEncourage": "I encourage you to write more in your reflections — expressing thoughts and feelings helps process emotions and identify patterns.",
     "synthesisLabel": "Synthesis:",
     "synthesisEffortAndLimits": "Over this period you had {{goodDays}} lighter days and {{difficultDays}} heavier days — both are part of the picture.",
     "synthesisEffort": "On average, {{avg}} uses/day — a fairly steady pattern lately.",
@@ -2493,8 +2455,6 @@
     "howMade": "Written by the app from the same calculations as the other tabs — by rules, no AI, and nothing leaves your phone.",
     "computing": "Doing the maths…",
     "detailsIntro": "Details the text doesn't repeat:",
-    "noNotes": "No written notes in this period.",
-    "noThemes": "no theme comes up more than twice.",
     "lead1": "The period in numbers.",
     "lead2": "What stands out from chance.",
     "lead3": "What doesn't stand out from chance.",

@@ -28,12 +28,10 @@ import { countConsumptionsOnDate } from './db/localDB';
 import { validateSleepHours, validateMoodEnergy, validateText, sanitizeText, MAX_NOTE_LENGTH, MAX_THOUGHT_LENGTH } from './utils/validation';
 import { deriveDailyMg, typicalMgPerDose } from './utils/mgDerivation';
 import { themeClasses, cn, cx } from './utils/classNames';
-import { analyzeMultipleNotes, identifyThemes, getSentimentDescription, getTrendDescription } from './utils/sentimentAnalysis';
 import { logger } from './utils/logger';
 import { safeLocalStorage } from './utils/storage';
 
 // Lazy load heavy components (reduces initial bundle)
-const WellbeingChart = lazy(() => import('./components/WellbeingChart'));
 
 // ⚡ HomeView: IMPORT NORMAL (12.6KB, user SEMPRE visita, boot instantâneo)
 import { HomeViewRefactored } from './views/HomeViewRefactored';
@@ -209,7 +207,7 @@ export function AuthenticatedApp() {
             // Custom hooks
             const { toasts, showToast } = useToast();
             const { handleLogout } = useFirebaseAuth(auth); // Only need logout for settings
-            const { notificationsEnabled, requestNotificationPermission, dismissReminder } = useReminders(user, wellbeingLogs, consumptions, cycles, reflections, dailyLogs, showToast, allDataLoaded);
+            const { notificationsEnabled, requestNotificationPermission } = useReminders(user, wellbeingLogs, consumptions, cycles, reflections, dailyLogs, showToast, allDataLoaded);
 
             // Use metrics context for centralized analytics and computations
             const metrics = useMetrics();
@@ -769,13 +767,6 @@ export function AuthenticatedApp() {
                         exerciseDuration: '', napDuration: '', social: false, food: false, emotions: [], symptoms: [], customSymptom: '', notes: '', datetime: '', isAtypical: false, atypicalReason: '' });
                     setShowWellbeingModal(false);
 
-                    // Reset wellbeing-consumption reminder so it can trigger again at next 2 consumptions
-                    if (dismissReminder && !editingWellbeingLog) {
-                        const dismissed = JSON.parse(localStorage.getItem('reminderDismissed') || '{}');
-                        delete dismissed['wellbeing-consumption'];
-                        localStorage.setItem('reminderDismissed', JSON.stringify(dismissed));
-                    }
-
                     showToast(t('messages.wellbeingSaved'), 'success');
                 } catch (error) {
                     logger.error('❌ ERRO COMPLETO:', error);
@@ -1212,56 +1203,6 @@ export function AuthenticatedApp() {
 
                 return selectedStrategies.length > 0 ? selectedStrategies : strategies['Stress'];
             }, [cycles, i18n.language]);
-
-            // Memoized positive daily feedback
-            const positiveFeedback = useMemo(() => {
-                const messages = [];
-
-                // Check streak
-                if (streaks.current >= 7) messages.push(t('feedback.streakHigh', { count: streaks.current }));
-                else if (streaks.current >= 3) messages.push(t('feedback.streakMid', { count: streaks.current }));
-
-                // Intervalo entre consumos — SÓ se a pessoa tiver essa meta.
-                // A app não pode decidir por si que intervalos maiores são
-                // melhores: isso é assumir que menos consumo = melhor. Se ela
-                // própria definiu a meta, reconhecer o progresso é apoiar a
-                // escolha dela, não impor uma direcção.
-                const intervalGoalMsg = (goals || []).find(g => g.type === 'increase_interval' && g.active !== false && !g.completed);
-                if (intervalGoalMsg && consumptions.length >= 2) {
-                    const lastIntervalData = metrics.lastInterval;
-                    // Elogio só se o último intervalo (dentro do dia) chega à meta DELA
-                    // (antes era um limite fixo de 2h, fosse qual fosse a meta).
-                    if (lastIntervalData && meetsGoal('increase_interval', parseFloat(lastIntervalData.hours), parseFloat(intervalGoalMsg.target)) === true) {
-                        messages.push(t('feedback.intervalGood', { hours: lastIntervalData.hours }));
-                    }
-                }
-
-                // Check wellbeing completion
-                if (wellbeingLogs.length > 0) {
-                    const recent = wellbeingLogs[0];
-                    const completedItems = [(recent.waterGlasses > 0 || recent.water), (recent.exerciseType || recent.exercise || recent.rest), recent.social, recent.food].filter(Boolean).length;
-                    if (completedItems >= 3) messages.push(t('feedback.selfcareGood', { count: completedItems }));
-                }
-
-                // ⛔ REMOVIDO: "📉 Progresso visível! Menos X consumos que antes".
-                // Chamava PROGRESSO a usar menos, sem a pessoa ter pedido nada.
-                // É a linha vermelha do projeto: tom observacional, nunca assumir
-                // que menos consumo = melhor. Quem tem uma meta de redução vê o
-                // progresso dessa meta no sítio das metas — aí é a escolha dela.
-
-                // Default positive messages
-                if (messages.length === 0) {
-                    const defaults = [
-                        t('feedback.default1'),
-                        t('feedback.default2'),
-                        t('feedback.default3'),
-                        t('feedback.default4')
-                    ];
-                    messages.push(defaults[Math.floor(Math.random() * defaults.length)]);
-                }
-
-                return messages[0];
-            }, [streaks, consumptions, metrics.lastInterval, wellbeingLogs, goals, i18n.language]);
 
             // Render
             if (appError) return (

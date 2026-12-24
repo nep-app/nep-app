@@ -624,17 +624,9 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
                     </div>
                 </div>
             )}
-            {!triggerStats ? (
-                <div className={'bg-gray-800 border-gray-700' + ' rounded-xl p-8 border text-center'}>
-                    <div className="text-4xl mb-3">⚡</div>
-                    <p className={'text-lg font-medium mb-2 ' + ('text-white')}>
-                        {t('analyses.noTriggers')}
-                    </p>
-                    <p className={'text-sm ' + ('text-gray-400')}>
-                        {t('analyses.noTriggersDesc')}
-                    </p>
-                </div>
-            ) : (
+            {/* Gatilhos: deixaram de se registar a 15-11-2026. O bloco só aparece
+                para quem tem registos antigos no período escolhido. */}
+            {triggerStats && (
                 <div className="space-y-4">
                     {/* Overview */}
                     <div className={'bg-gray-800 border-gray-700' + ' rounded-xl p-6 border'}>

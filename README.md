@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.12.0**
+**Versão actual: v9.13.0**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -163,6 +163,12 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   período, só com preço escrito e só com os dias medidos. Início: um consumo marcado
   logo ao abrir a app aparece de imediato no relógio. Reflexão Geral: botão
   «Ver este registo» que abre o Histórico no dia do registo sozinho.
+- **v9.13.0:** limpeza. Saiu a análise do tom das notas (lista de palavras que se
+  enganava; as notas ficam). Padrões → Comparar: as emoções passam a duas linhas
+  no bem-estar (o pormenor está em Análises → Estado). Gatilhos: o bloco só
+  aparece com registos antigos. O guia descreve os botões que existem hoje.
+  Definições: interruptor para o aviso do bem-estar, agora mesmo só uma vez por dia.
+  Interruptores: a bolinha estava fora do sítio (desligado parecia ligado).
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·
@@ -247,7 +253,7 @@ Migração para arquitectura local-first com IndexedDB. Encriptação AES-256-GC
 Adição de ciclos de sono, bem-estar diário, emoções, reflexões. A ideia era perceber o contexto de cada consumo, não só o consumo em si.
 
 **Fase 4 — Análises e correlações**
-Motor de correlações de Pearson para detectar automaticamente padrões. Análise de sentimento das reflexões (em português). Coach tab com narrativa gerada a partir dos dados.
+Motor de correlações de Pearson para detectar automaticamente padrões. Coach tab com narrativa gerada a partir dos dados.
 
 **Fase 5 — Metas, PWA e internacionalização**
 Sistema de metas com acompanhamento diário. PWA instalável. Tradução completa para inglês (incluindo correlações, emoções, análises).
@@ -309,7 +315,6 @@ src/
 │   ├── encryption.js          # AES-256-GCM
 │   ├── helpers.js             # Datas, fusos horários (getTodayKey, safeToISODate)
 │   ├── stats.js               # Spearman/permutação: "não se distingue do acaso"
-│   ├── sentimentAnalysis.js   # Análise de sentimento em PT
 │   └── userStats.js           # Stats pré-calculadas (boot rápido)
 ├── views/
 │   ├── HomeViewRefactored.jsx

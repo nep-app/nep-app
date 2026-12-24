@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as Icons from '../components/Icons';
 import { PushRemindersSettings } from '../components/PushRemindersSettings';
+import { isWellbeingNudgeOn, setWellbeingNudge } from '../hooks/useReminders';
 import { isOutcomeAskOn, OUTCOME_SETTING_KEY, IntentionOptionsSettings } from '../components/Intention';
 import { useData } from '../contexts/DataContext';
 import { ResearchViewer, RESEARCH_ADMIN_UID } from '../components/ResearchViewer';
@@ -253,6 +254,10 @@ export const SettingsView = ({
         try { localStorage.setItem(OUTCOME_SETTING_KEY, on ? 'true' : 'false'); } catch { /* best-effort */ }
     };
 
+    // Aviso dentro da app: "X consumos desde o último registo de bem-estar".
+    const [nudgeOn, setNudgeOn] = useState(() => isWellbeingNudgeOn());
+    const handleNudgeToggle = (on) => { setNudgeOn(on); setWellbeingNudge(on); };
+
     const { lockMode, setLockMode } = useAuth();
     const isDemo = (() => { try { return localStorage.getItem('nep_demo') === '1'; } catch { return false; } })();
 
@@ -377,7 +382,7 @@ export const SettingsView = ({
                         aria-label={t('settings.urgeExercise')}
                         className={`relative w-12 h-6 rounded-full transition-colors flex-shrink-0 ${urgeExerciseOn ? 'bg-purple-500' : 'bg-gray-600'}`}
                     >
-                        <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${urgeExerciseOn ? 'translate-x-7' : 'translate-x-1'}`} />
+                        <span style={{ background: '#fff' }} className={`absolute top-1 left-0 w-4 h-4 rounded-full shadow transition-transform ${urgeExerciseOn ? 'translate-x-7' : 'translate-x-1'}`} />
                     </button>
                 </div>
 
@@ -398,7 +403,26 @@ export const SettingsView = ({
                         aria-label={t('settings.askOutcome', 'Perguntar depois se correu como querias')}
                         className={`relative w-12 h-6 rounded-full transition-colors flex-shrink-0 ${askOutcomeOn ? 'bg-purple-500' : 'bg-gray-600'}`}
                     >
-                        <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${askOutcomeOn ? 'translate-x-7' : 'translate-x-1'}`} />
+                        <span style={{ background: '#fff' }} className={`absolute top-1 left-0 w-4 h-4 rounded-full shadow transition-transform ${askOutcomeOn ? 'translate-x-7' : 'translate-x-1'}`} />
+                    </button>
+                </div>
+                {/* Aviso do bem-estar — ligado por defeito, no máximo uma vez por dia. */}
+                <div className="border-t border-gray-700 my-4" />
+                <div className="flex items-center justify-between gap-3">
+                    <div>
+                        <p className="text-sm font-semibold text-white flex items-center gap-2">
+                            💚 {t('settings.wellbeingNudge')}
+                        </p>
+                        <p className="text-xs text-gray-400 mt-0.5">{t('settings.wellbeingNudgeDesc')}</p>
+                    </div>
+                    <button
+                        onClick={() => handleNudgeToggle(!nudgeOn)}
+                        role="switch"
+                        aria-checked={nudgeOn}
+                        aria-label={t('settings.wellbeingNudge')}
+                        className={`relative w-12 h-6 rounded-full transition-colors flex-shrink-0 ${nudgeOn ? 'bg-purple-500' : 'bg-gray-600'}`}
+                    >
+                        <span style={{ background: '#fff' }} className={`absolute top-1 left-0 w-4 h-4 rounded-full shadow transition-transform ${nudgeOn ? 'translate-x-7' : 'translate-x-1'}`} />
                     </button>
                 </div>
                 {/* Como a app fala de ti (cansada · cansado · cansade). Só visual:
@@ -631,7 +655,7 @@ export const SettingsView = ({
                             aria-label={pt ? 'Modo disfarce' : 'Disguise mode'}
                             className={`relative w-12 h-6 rounded-full transition-colors flex-shrink-0 ${disguiseOn ? 'bg-purple-500' : 'bg-gray-600'}`}
                         >
-                            <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${disguiseOn ? 'translate-x-7' : 'translate-x-1'}`} />
+                            <span style={{ background: '#fff' }} className={`absolute top-1 left-0 w-4 h-4 rounded-full shadow transition-transform ${disguiseOn ? 'translate-x-7' : 'translate-x-1'}`} />
                         </button>
                     </div>
                     {/* Como entrar (gesto fixo, não personalizável) */}

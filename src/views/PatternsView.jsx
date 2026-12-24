@@ -1977,14 +1977,6 @@ export function PatternsView({
                                             const recentPositiveCount = recentEmotions.filter(e => getEmotionCategory(e) === 'positive').length;
                                             const previousPositiveCount = previousEmotions.filter(e => getEmotionCategory(e) === 'positive').length;
 
-                                            // Top 3 emoções mais frequentes (período recente)
-                                            const emotionFreq = {};
-                                            recentEmotions.forEach(e => { emotionFreq[e] = (emotionFreq[e] || 0) + 1; });
-                                            const topEmotions = Object.entries(emotionFreq)
-                                                .sort((a, b) => b[1] - a[1])
-                                                .slice(0, 3)
-                                                .map(([emotion, count]) => ({ emotion, count, category: getEmotionCategory(emotion) }));
-
                                             if (recentNegativeCount > 0 || previousNegativeCount > 0) {
                                                 const recentNegativePercent = recentEmotions.length > 0 ? (recentNegativeCount / recentEmotions.length) * 100 : null;
                                                 const previousNegativePercent = previousEmotions.length > 0 ? (previousNegativeCount / previousEmotions.length) * 100 : null;
@@ -2011,13 +2003,11 @@ export function PatternsView({
                                                 };
                                             }
 
-                                            if (topEmotions.length > 0) progressData.topEmotions = topEmotions;
-
                                             // VEREDICTO DE META (o único sítio onde há cor/✓): a métrica tem meta
                                             // ativa, a diferença distingue-se do acaso e o teste aponta para o
                                             // mesmo lado que as médias. 'toward' = na direção da meta; 'away' = ao
                                             // contrário (amarelo, como no Início; nunca vermelho). Resto: null.
-                                            const metricEntries = Object.entries(progressData).filter(([k]) => k !== 'topEmotions');
+                                            const metricEntries = Object.entries(progressData);
                                             metricEntries.forEach(([, m]) => {
                                                 m.goal = m.goalType ? activeGoal(m.goalType) : null;
                                                 m.verdict = null;
@@ -2160,13 +2150,17 @@ export function PatternsView({
                                                     )}
 
                                                     {/* Wellbeing metrics */}
-                                                    {(progressData.sleep || progressData.mood || progressData.energy) && (
+                                                    {(progressData.sleep || progressData.mood || progressData.energy || progressData.negativeEmotions || progressData.positiveEmotions) && (
                                                         <div className={'bg-gray-800 border-gray-700' + ' rounded-xl p-6 border'}>
                                                             <h3 className={'text-lg font-semibold mb-4 text-white'}>{t('patterns.progress.wellbeing')}</h3>
                                                             <div className="divide-y divide-gray-700">
                                                                 {progressData.sleep && row(progressData.sleep, 1, t('patterns.progress.hours'), 'h')}
                                                                 {progressData.mood && row(progressData.mood, 1, '/10')}
                                                                 {progressData.energy && row(progressData.energy, 1, '/10')}
+                                                                {/* As emoções em pormenor vivem em Análises → Estado; aqui
+                                                                    só se vê se a parte de cada tipo mudou. */}
+                                                                {progressData.negativeEmotions && row(progressData.negativeEmotions, 0, '%', '%')}
+                                                                {progressData.positiveEmotions && row(progressData.positiveEmotions, 0, '%', '%')}
                                                             </div>
                                                         </div>
                                                     )}
@@ -2233,65 +2227,6 @@ export function PatternsView({
                                                                     );
                                                                 })()}
                                                                 {progressData.selfCare && row(progressData.selfCare, 1, t('patterns.progress.activitiesPerCycle'))}
-                                                            </div>
-                                                        </div>
-                                                    )}
-
-                                                    {/* Emotional metrics — só descrição (seta cinzenta). */}
-                                                    {(progressData.negativeEmotions || progressData.positiveEmotions || progressData.topEmotions) && (
-                                                        <div className={'bg-gray-800 border-gray-700' + ' rounded-xl p-6 border'}>
-                                                            <h3 className={'text-lg font-semibold mb-4 text-white'}>{t('patterns.progress.emotional')}</h3>
-                                                            <div className="divide-y divide-gray-700">
-                                                                {[['negativeEmotions', '😔', 'patterns.progress.negEmotions'], ['positiveEmotions', '😊', 'patterns.progress.posEmotions']].map(([key, emoji, titleKey]) => {
-                                                                    const em = progressData[key];
-                                                                    if (!em) return null;
-                                                                    return (
-                                                                        <div key={key} className={'py-3'}>
-                                                                            <div className="flex items-center gap-2 mb-2">
-                                                                                <span className="text-lg">{emoji}</span>
-                                                                                <span className={'text-xs font-semibold uppercase tracking-wide text-gray-400'}>{t(titleKey)}</span>
-                                                                                <span className="ml-auto">{badge(em)}</span>
-                                                                            </div>
-                                                                            <div className="flex items-center justify-between">
-                                                                                <div>
-                                                                                    <div className="flex items-baseline gap-1">
-                                                                                        <span className={'text-3xl font-black font-mono-theme text-white'}>
-                                                                                            {em.recent == null ? noDataTxt : em.recent.toFixed(0) + '%'}
-                                                                                        </span>
-                                                                                        <span className={'text-xs font-medium text-gray-400'}>{t('patterns.progress.ofTotal')}</span>
-                                                                                    </div>
-                                                                                    {em.recentTotal > 0 && (
-                                                                                        <div className={'text-xs mt-1 text-gray-400'}>
-                                                                                            {t('patterns.progress.ofEmotions', { count: em.recentCount, total: em.recentTotal })}
-                                                                                        </div>
-                                                                                    )}
-                                                                                </div>
-                                                                                <div className={'text-xs text-gray-400'}>
-                                                                                    {em.previous == null ? noPrevTxt : t('patterns.progress.wasPercent', { val: em.previous.toFixed(0) })}
-                                                                                </div>
-                                                                            </div>
-                                                                        </div>
-                                                                    );
-                                                                })}
-                                                                {progressData.topEmotions && (
-                                                                    <div className={'py-3'}>
-                                                                        <div className="flex items-center gap-2 mb-3">
-                                                                            <span className="text-lg">🌟</span>
-                                                                            <span className={'text-xs font-semibold uppercase tracking-wide text-gray-400'}>{t('patterns.progress.top3Emotions')}</span>
-                                                                        </div>
-                                                                        <div className="space-y-2">
-                                                                            {progressData.topEmotions.map((item, idx) => (
-                                                                                <div key={idx} className="flex items-center justify-between">
-                                                                                    <div className="flex items-center gap-2">
-                                                                                        <span className={'text-xs font-bold text-gray-500'}>#{idx + 1}</span>
-                                                                                        <span className={'text-sm text-gray-200'}>{emotionLabel(item.emotion, i18n.language === 'en' ? 'en' : 'pt')}</span>
-                                                                                    </div>
-                                                                                    <span className={'text-xs px-2 py-0.5 rounded bg-gray-800/50 text-gray-400'}>{item.count}×</span>
-                                                                                </div>
-                                                                            ))}
-                                                                        </div>
-                                                                    </div>
-                                                                )}
                                                             </div>
                                                         </div>
                                                     )}
