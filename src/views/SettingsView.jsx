@@ -96,6 +96,7 @@ function LayoutSettings() {
                     {layout === o.id ? '✓ ' : ''}{o.name}
                 </button>
             ))}
+            <p className="text-xs text-gray-400">{t('settings.layoutCurrentLeaving')}</p>
         </div>
     );
 }

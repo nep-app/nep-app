@@ -201,7 +201,13 @@
     "acrosticE": "xperiences and",
     "acrosticP": "atterns",
     "motto": "Navigate Every Problem.",
-    "notLoggedDay": "Day marked as \"not logged\""
+    "notLoggedDay": "Day marked as \"not logged\"",
+    "oldHomeNotice": {
+      "title": "This Home screen is going away",
+      "body": "In one of the next versions, the app will keep only the clock Home. You log everything the same way; the news and the strategies you see here will not move there. You can switch now to get used to it, and come back to this one in Config → Home page while it still exists.",
+      "switch": "Switch to the clock",
+      "stay": "Stay for now"
+    }
   },
   "alerts": {
     "shortInterval": "Short break! {{hours}}h",
@@ -392,7 +398,8 @@
     "wordFormA": "cansada",
     "wordFormO": "cansado",
     "wordFormE": "cansade",
-    "wordFormDesc": "Only matters in Portuguese, where words like “tired” change with gender (cansada · cansado · cansade). With nothing chosen, both forms show (cansada/o). It only changes what you read: your entries stay the same."
+    "wordFormDesc": "Only matters in Portuguese, where words like “tired” change with gender (cansada · cansado · cansade). With nothing chosen, both forms show (cansada/o). It only changes what you read: your entries stay the same.",
+    "layoutCurrentLeaving": "\"The usual one\" is going away in one of the next versions; only the clock will stay."
   },
   "modals": {
     "dailyLog": {

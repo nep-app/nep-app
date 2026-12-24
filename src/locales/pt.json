@@ -201,7 +201,13 @@
     "acrosticE": "xperiências e",
     "acrosticP": "adrões",
     "motto": "Não Estás Perdida/o.",
-    "notLoggedDay": "Dia marcado como \"não registei\""
+    "notLoggedDay": "Dia marcado como \"não registei\"",
+    "oldHomeNotice": {
+      "title": "Este Início vai sair",
+      "body": "Numa das próximas versões, a app fica só com o Início do relógio. Regista-se tudo da mesma maneira; as novidades e as estratégias que vês aqui não passam para lá. Podes mudar já, para te habituares, e voltar a este em Config → Página inicial enquanto ele existir.",
+      "switch": "Mudar para o relógio",
+      "stay": "Ficar por agora"
+    }
   },
   "alerts": {
     "shortInterval": "Intervalo curto! {{hours}}h",
@@ -392,7 +398,8 @@
     "wordFormA": "cansada",
     "wordFormO": "cansado",
     "wordFormE": "cansade",
-    "wordFormDesc": "Nas emoções, nas intenções e no lema do topo. Sem escolher nada, a app mostra as duas formas (cansada/o). Só muda o que lês: os teus registos ficam iguais."
+    "wordFormDesc": "Nas emoções, nas intenções e no lema do topo. Sem escolher nada, a app mostra as duas formas (cansada/o). Só muda o que lês: os teus registos ficam iguais.",
+    "layoutCurrentLeaving": "«A de sempre» vai sair numa das próximas versões; fica só o relógio."
   },
   "modals": {
     "dailyLog": {

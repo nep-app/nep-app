@@ -15,7 +15,7 @@ import { themeClasses } from '../utils/classNames';
 import { getUserStats, updateUserStats } from '../utils/userStats';
 
 import { OnboardingWelcome } from '../components/OnboardingWelcome';
-import { useDemoPrefs } from '../demo/DemoPrefsContext';
+import { useDemoPrefs, saveAppLayout } from '../demo/DemoPrefsContext';
 import { useSubstances } from '../hooks/useSubstances';
 import { cleanEntries, routeFor } from '../utils/substances';
 import { SubstancePicker } from '../components/SubstancePicker';
@@ -26,6 +26,36 @@ import { useSelfNotesAvailable } from '../hooks/useSelfNotes';
 import { RegisteredBar, IntentionSheet, OutcomeCard, customIntentionsFrom } from '../components/Intention';
 
 const UrgeSurfingModal = lazy(() => import('../components/modals/UrgeSurfingModal').then(m => ({ default: m.UrgeSurfingModal })));
+
+// Aviso a quem ainda usa o Início antigo ("A de sempre"): vai sair numa
+// próxima versão. Avisa-se ANTES de tirar, para ninguém abrir a app e dar com
+// outro ecrã sem saber porquê. "Ficar por agora" fecha e não volta a aparecer.
+const OLD_HOME_NOTICE_KEY = 'nep_old_home_notice_seen';
+const OldHomeNotice = () => {
+  const { t } = useTranslation();
+  const [seen, setSeen] = useState(() => {
+    try { return localStorage.getItem(OLD_HOME_NOTICE_KEY) === '1'; } catch { return false; }
+  });
+  if (seen) return null;
+  const stay = () => {
+    try { localStorage.setItem(OLD_HOME_NOTICE_KEY, '1'); } catch { /* fica só nesta sessão */ }
+    setSeen(true);
+  };
+  return (
+    <div className="bg-gray-800 border border-gray-600 rounded-xl p-4" role="status">
+      <p className="font-semibold text-white">{t('home.oldHomeNotice.title')}</p>
+      <p className="text-sm text-gray-300 mt-1 leading-relaxed">{t('home.oldHomeNotice.body')}</p>
+      <div className="flex gap-2 mt-3">
+        <button onClick={() => saveAppLayout('relogio')} className="flex-1 bg-purple-600 hover:bg-purple-500 text-white py-2 rounded-lg text-sm font-medium">
+          {t('home.oldHomeNotice.switch')}
+        </button>
+        <button onClick={stay} className="flex-1 bg-gray-700 hover:bg-gray-600 text-gray-200 py-2 rounded-lg text-sm font-medium">
+          {t('home.oldHomeNotice.stay')}
+        </button>
+      </div>
+    </div>
+  );
+};
 
 export function HomeViewRefactored({
   currentReflection,
@@ -365,6 +395,9 @@ export function HomeViewRefactored({
       />
     ) : (
     <div className="space-y-6">
+      {/* Este Início vai sair: quem ainda o usa é avisado antes (v9.14.2). */}
+      <OldHomeNotice />
+
       {/* Aviso de nova funcionalidade (lembretes push) — fecha-se e não volta */}
       <FeatureAnnouncement />
 
