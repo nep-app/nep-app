@@ -26,7 +26,8 @@ import { getDataMode } from './services/researchService';
 import { countConsumptionsOnDate } from './db/localDB';
 
 import { validateSleepHours, validateMoodEnergy, validateText, sanitizeText, MAX_NOTE_LENGTH, MAX_THOUGHT_LENGTH } from './utils/validation';
-import { deriveDailyMg, typicalMgPerDose } from './utils/mgDerivation';
+import { deriveDailyMg, typicalMgPerDose, detectForgottenRefills } from './utils/mgDerivation';
+import { WeighingSuggestion } from './components/WeighingSuggestion';
 import { themeClasses, cn, cx } from './utils/classNames';
 import { logger } from './utils/logger';
 import { safeLocalStorage } from './utils/storage';
@@ -308,6 +309,7 @@ export function AuthenticatedApp() {
             // Editing states for items that don't use UIContext
             const [editingDailyLog, setEditingDailyLog] = useState(null);
             const [showWeighingModal, setShowWeighingModal] = useState(false);
+            const [askRefillFor, setAskRefillFor] = useState(null); // id da pesagem acabada de guardar, se for de perguntar
             const [editingWellbeingLog, setEditingWellbeingLog] = useState(null);
             const [editingReflection, setEditingReflection] = useState(null);
             const [editingThought, setEditingThought] = useState(null);
@@ -556,9 +558,21 @@ export function AuthenticatedApp() {
 
             const saveWeighing = async (record) => {
                 try {
-                    await addWeighing({ id: genId(), ...record });
+                    const id = genId();
+                    await addWeighing({ id, ...record });
                     setShowWeighingModal(false);
                     showToast(t('weighing.saved'), 'success');
+                    // "Esqueceste-te de pesar?": pergunta-se AGORA, com a pesagem
+                    // já guardada (nunca à frente dela), e só se o período que
+                    // ela fecha der muito menos mg por toque do que o normal.
+                    try {
+                        const all = [...(weighings || []), { id, ...record }];
+                        const opts = { unloggedDates: metrics?.unloggedDates, unsureDates: metrics?.unsureRefillDates };
+                        const typical = typicalMgPerDose(all, consumptions, opts);
+                        const hit = detectForgottenRefills(all, consumptions, typical, { unsureDates: opts.unsureDates })
+                            .some(x => x.closingId === id);
+                        if (hit) setAskRefillFor(id);
+                    } catch { /* a pergunta é um extra: nunca estraga o guardar */ }
                 } catch (error) {
                     showToast(t('weighing.saveError'), 'error');
                     logger.error(error);
@@ -1455,6 +1469,9 @@ export function AuthenticatedApp() {
                                 onSubmit={saveWeighing}
                             />
                         </Suspense>
+                        {askRefillFor && (
+                            <WeighingSuggestion closingId={askRefillFor} asModal onDone={() => setAskRefillFor(null)} />
+                        )}
 
                         <Suspense fallback={null}>
                             <WellbeingModal

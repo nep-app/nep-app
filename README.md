@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.14.0**
+**Versão actual: v9.14.1**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -179,6 +179,11 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   Saíram «Padrões Identificados», o «Resumo» do Comparar e duas das três
   tendências de mg. Histórico → Tudo: cada registo aparece uma vez só, na lista
   por dias, que passa a mostrar também a intenção, a sesta e o mg antigo do ciclo.
+- **v9.14.1:** a pergunta "esqueceste-te de pesar um enchimento?" deixou de
+  viver só no Início antigo. Aparece logo a seguir a guardar a pesagem que
+  fecha um período com muito menos mg por toque do que o normal (a pesagem já
+  está guardada; nada fica à frente dela) e, enquanto não houver resposta, fica
+  nessa pesagem em Histórico → Dosagens.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·

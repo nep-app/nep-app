@@ -33,7 +33,15 @@ const readSnoozed = () => {
  * impossível de responder: a pessoa não sabe a que dia se refere nem o que a app
  * viu, e fica a adivinhar sobre os seus próprios dados.
  */
-export const WeighingSuggestion = () => {
+/**
+ * Três sítios, o mesmo cartão:
+ *  - sem `closingId` → Início antigo: a primeira suspeita que não foi adiada;
+ *  - `closingId` + `asModal` → logo a seguir a guardar essa pesagem (é quando a
+ *    pessoa se lembra melhor se encheu o saco a meio). "Não sei" só fecha;
+ *  - `closingId` + `inline` → na própria pesagem, em Histórico → Dosagens, até
+ *    haver resposta. Sem "não sei": aí a pergunta não está à frente de nada.
+ */
+export const WeighingSuggestion = ({ closingId = null, asModal = false, inline = false, onDone }) => {
   const { t, i18n } = useTranslation();
   const isEN = i18n.language === 'en';
   const { weighings, consumptions, updateWeighing } = useData();
@@ -49,8 +57,9 @@ export const WeighingSuggestion = () => {
     const typical = typicalMgPerDose(weighings, consumptions, { unloggedDates, unsureDates: unsureRefillDates });
     const list = detectForgottenRefills(weighings, consumptions, typical, { unsureDates: unsureRefillDates });
     const now = Date.now();
+    if (closingId) return list.find(s => s.closingId === closingId) || null;
     return list.find(s => s.closingId && !(snoozed[s.closingId] > now)) || null;
-  }, [weighings, consumptions, unloggedDates, unsureRefillDates, snoozed]);
+  }, [weighings, consumptions, unloggedDates, unsureRefillDates, snoozed, closingId]);
 
   if (!suspicion) return null;
 
@@ -59,6 +68,7 @@ export const WeighingSuggestion = () => {
     setBusy(true);
     try {
       await updateWeighing(suspicion.closingId, { [field]: true });
+      if (onDone) onDone();
     } finally {
       setBusy(false);
     }
@@ -70,8 +80,8 @@ export const WeighingSuggestion = () => {
   // Quanto se esperaria ter saído se cada toque valesse o normal dela.
   const expected = Math.round(suspicion.typical * suspicion.doseCount);
 
-  return (
-    <div className="bg-amber-900/25 border border-amber-700/50 rounded-xl p-4 mb-4">
+  const card = (
+    <div className={`bg-amber-900/25 border border-amber-700/50 rounded-xl p-4 ${asModal ? '' : inline ? 'mt-2' : 'mb-4'}`}>
       <div className="text-sm text-amber-200 font-medium mb-1">⚖️ {t('weighingSuggestion.title')}</div>
 
       {/* OS NÚMEROS PRIMEIRO: qual é o período e o que a app viu lá. */}
@@ -113,18 +123,32 @@ export const WeighingSuggestion = () => {
       </div>
       {/* Não saber é uma resposta legítima — não se obriga ninguém a decidir
           sobre os próprios dados só para o cartão desaparecer. */}
-      <button
-        onClick={() => setSnoozed(prev => ({ ...prev, [suspicion.closingId]: Date.now() + SNOOZE_DAYS * 86400000 }))}
-        disabled={busy}
-        className="w-full mt-2 text-xs text-gray-500 hover:text-gray-300 underline disabled:opacity-50"
-      >
-        {isEN ? `I don't know — ask me again in ${SNOOZE_DAYS} days` : `Não sei — pergunta-me daqui a ${SNOOZE_DAYS} dias`}
-      </button>
+      {!inline && (
+        <button
+          onClick={() => {
+            if (closingId) { if (onDone) onDone(); return; }
+            setSnoozed(prev => ({ ...prev, [suspicion.closingId]: Date.now() + SNOOZE_DAYS * 86400000 }));
+          }}
+          disabled={busy}
+          className="w-full mt-2 text-xs text-gray-500 hover:text-gray-300 underline disabled:opacity-50"
+        >
+          {closingId
+            ? (isEN ? "I don't know — leave the question on this weighing, in History" : 'Não sei — deixa a pergunta nesta pesagem, no Histórico')
+            : (isEN ? `I don't know — ask me again in ${SNOOZE_DAYS} days` : `Não sei — pergunta-me daqui a ${SNOOZE_DAYS} dias`)}
+        </button>
+      )}
       <p className="text-[11px] text-gray-500 mt-2 leading-snug">
         {isEN
           ? '"I forgot" leaves this period without mg (nothing is invented). "It was really like that" keeps the measured value.'
           : '"Esqueci-me" deixa este período sem mg (não se inventa nada). "Foi mesmo assim" mantém o valor medido.'}
       </p>
+    </div>
+  );
+
+  if (!asModal) return card;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={t('weighingSuggestion.title')}>
+      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-gray-900 rounded-xl">{card}</div>
     </div>
   );
 };

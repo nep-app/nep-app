@@ -10,7 +10,7 @@
 
 1. **Sinais de hoje — novos sinais (a partir de ~início de janeiro de 2027):** quando houver ~50 dias com registos, juntar à previsão (a) a **intenção** e o **"Como?"** de ONTEM, agrupados em 3–5 sinais (nunca um por botão: com ~100 dias, 35 sinais = "padrões" por acaso) e (b) o **"como acordaste" de HOJE** (registo de bem-estar `source: 'wake'` do novo ciclo), que é do próprio dia mas vem antes da maior parte dos consumos. Dias antes de 14-11-2026 (intenção) ficam sem valor, nunca "sem intenção". Tudo fica no telemóvel (nunca no research). Testar como hoje (walk-forward, ρ e p) e dizer à Teresa o resultado, mesmo que não preveja. Contexto: v9.3.0 já compara cada dia com a última semana dela.
 2. **Diário como disfarce (ideia, por decidir):** a Teresa não quer um diário que só finge. Só lhe interessa se der mesmo para escrever e o texto for parar aos Pensamentos. Não fazer sem ela pedir; primeiro quer rever o que a app já tem.
-3. **Rever o que a app já tem (pedido a 24-12-2026):** "tem coisas a mais". Antes de acrescentar funções, propor o que juntar, esconder ou tirar. Feito: limpeza (v9.13.0), Padrões e Histórico (v9.14.0). Por decidir: o Início antigo ("A de sempre") e a pergunta "esqueceste-te de pesar?", que só aparece lá.
+3. **Rever o que a app já tem (pedido a 24-12-2026):** "tem coisas a mais". Antes de acrescentar funções, propor o que juntar, esconder ou tirar. Feito: limpeza (v9.13.0), Padrões e Histórico (v9.14.0). A pergunta "esqueceste-te de pesar?" passou para depois de guardar a pesagem e para o Histórico (v9.14.1). Por decidir: o Início antigo ("A de sempre"), onde ainda vivem as novidades e as estratégias.
 
 *(Remover esta secção após a Teresa decidir/concluir).*
 

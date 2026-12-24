@@ -10,7 +10,8 @@ import { useMetrics } from '../contexts/MetricsContext';
 import { useUI } from '../contexts/UIContext';
 import { themeClasses } from '../utils/classNames';
 import { formatDateTime, formatDateShort, formatDateWithWeekday, safeDate, safeToISODate, isDayMarkLog, getDateKeyFromItem } from '../utils/helpers';
-import { periodInfoForClosing, typicalMgPerDose, balanceAverage } from '../utils/mgDerivation';
+import { periodInfoForClosing, typicalMgPerDose, balanceAverage, detectForgottenRefills } from '../utils/mgDerivation';
+import { WeighingSuggestion } from '../components/WeighingSuggestion';
 import { GapsReport } from '../components/ui/GapsReport';
 import { DayMarksPanel } from '../components/ui/DayMarksPanel';
 import { EMOTION_EN, applyWordForm, emotionLabel } from '../constants/emotions';
@@ -191,6 +192,14 @@ export function HistoryView({
         () => typicalMgPerDose(weighings || [], consumptions || [], { unloggedDates: metrics?.unloggedDates, unsureDates: metrics?.unsureRefillDates }),
         [weighings, consumptions, metrics?.unloggedDates, metrics?.unsureRefillDates]
     );
+    // Pesagens que fecham um período suspeito de enchimento por pesar (uma
+    // conta só para a lista toda, não uma por cartão).
+    const refillSuspectIds = useMemo(() => {
+        try {
+            return new Set(detectForgottenRefills(weighings || [], consumptions || [], typicalPerDose, { unsureDates: metrics?.unsureRefillDates })
+                .map(x => x.closingId).filter(Boolean));
+        } catch { return new Set(); }
+    }, [weighings, consumptions, typicalPerDose, metrics?.unsureRefillDates]);
 
     // PERÍODOS PESADOS: o que saiu do saco entre duas pesagens. Vem da balança,
     // não depende de toques — é o que continua verdade quando faltam registos.
@@ -534,6 +543,10 @@ export function HistoryView({
                                 })()}
                             </div>
                         )}
+                        {/* Período com muito menos mg por toque do que o normal e
+                            ainda sem resposta: a pergunta fica aqui, na pesagem
+                            que o fecha, até a pessoa responder. */}
+                        {refillSuspectIds.has(w.id) && <WeighingSuggestion closingId={w.id} inline />}
                         {/* Marca de "enchimento esquecido": foi respondida uma vez à
                             pergunta da app e deixava o período sem mg PARA SEMPRE,
                             sem forma de voltar atrás. Agora dá para desmarcar. */}
