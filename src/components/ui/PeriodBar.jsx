@@ -48,7 +48,8 @@ export function PeriodBar({ periods, value, onChange, rangeLabel, onOlder, onNew
   );
 }
 
-export function ViewTabs({ tabs, value, onChange }) {
+// `fill`: os separadores repartem a largura toda (poucos e curtos).
+export function ViewTabs({ tabs, value, onChange, fill = false }) {
   return (
     <div className="flex gap-1.5 overflow-x-auto pb-1">
       {tabs.map(tab => {
@@ -59,7 +60,7 @@ export function ViewTabs({ tabs, value, onChange }) {
             type="button"
             aria-pressed={on}
             onClick={() => onChange(tab.id)}
-            className={'px-3 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ' + (on ? 'bg-purple-600 text-white' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800')}
+            className={(fill ? 'flex-1 px-1.5 ' : 'px-3 ') + 'py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ' + (on ? 'bg-purple-600 text-white' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800')}
           >
             {tab.label}
           </button>

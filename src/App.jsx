@@ -237,7 +237,7 @@ export function AuthenticatedApp() {
                 setHistoryTopic('todos'); setHistoryPeriod('hoje'); setHistoryPeriodOffset(Math.max(0, days));
                 setCurrentView('history'); window.scrollTo(0, 0);
             };
-            const [patternView, setPatternView] = useState('dashboard');
+            const [patternView, setPatternView] = useState('resumo');
             const [patternsSubView, setPatternsSubView] = useState('temporal'); // For patterns tab: temporal, structural, correlations
             const [analysisSubView, setAnalysisSubView] = useState('correlacoes'); // For analyses tab: correlacoes, emocoes, gatilhos, coach
 
@@ -264,10 +264,8 @@ export function AuthenticatedApp() {
 
             // Pagination States
             const [consumptionsToShow, setConsumptionsToShow] = useState(20);
-            const [reflectionsToShow, setReflectionsToShow] = useState(10);
             const [wellbeingToShow, setWellbeingToShow] = useState(14);
             const [cyclesHistoryToShow, setCyclesHistoryToShow] = useState(10);
-            const [thoughtsToShow, setThoughtsToShow] = useState(10);
             const [allItemsToShow, setAllItemsToShow] = useState(20); // Para tab "Tudo"
 
             // Legal Modal State
@@ -1391,14 +1389,10 @@ export function AuthenticatedApp() {
                                         setHistoryPeriodOffset={setHistoryPeriodOffset}
                                         historyTopic={historyTopic}
                                         setHistoryTopic={setHistoryTopic}
-                                        reflectionsToShow={reflectionsToShow}
-                                        setReflectionsToShow={setReflectionsToShow}
                                         wellbeingToShow={wellbeingToShow}
                                         setWellbeingToShow={setWellbeingToShow}
                                         cyclesHistoryToShow={cyclesHistoryToShow}
                                         setCyclesHistoryToShow={setCyclesHistoryToShow}
-                                        thoughtsToShow={thoughtsToShow}
-                                        setThoughtsToShow={setThoughtsToShow}
                                         allItemsToShow={allItemsToShow}
                                         setAllItemsToShow={setAllItemsToShow}
                                         openEditConsumption={openEditConsumption}

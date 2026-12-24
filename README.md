@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.13.1**
+**Versão actual: v9.14.0**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -171,6 +171,14 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   Interruptores: a bolinha estava fora do sítio (desligado parecia ligado).
 - **v9.13.1:** guia: testagem de substâncias em Portugal passa a indicar só a
   Kosmicare (Lisboa).
+- **v9.14.0:** Padrões com quatro separadores, cada um a responder a uma
+  pergunta: Resumo · Quando · Quanto · Mudou? (antes: Dashboard, Comparar,
+  Temporal, Estrutural). Metas numa linha cada, com barra neutra; uma só tabela
+  «antes · agora · mudou?», que diz «não se sabe» quando pode ser acaso (as
+  emoções, a variação da hora de deitar e o autocuidado passam a ter teste).
+  Saíram «Padrões Identificados», o «Resumo» do Comparar e duas das três
+  tendências de mg. Histórico → Tudo: cada registo aparece uma vez só, na lista
+  por dias, que passa a mostrar também a intenção, a sesta e o mg antigo do ciclo.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·
@@ -185,9 +193,15 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   "não registei" / atípicos (ficam fora das análises).
 
 ### Padrões
-- **Dashboard:** total, média por dia (só dias com registos), intervalo médio,
-  "esta semana", tendência, **Sinais de hoje**, mapa de calor, evolução da
-  frequência, metas.
+- **Resumo:** total, média por dia (só dias com registos), intervalo médio,
+  "esta semana", metas (uma linha cada; toca para ver os dias), mapa de 90 dias
+  e **Sinais de hoje**.
+- **Quando:** a que horas (3 em 3h ou parte do dia), dias da semana, intervalos
+  entre consumos e dia do mês (este só em "Tudo", a partir de 56 dias).
+- **Quanto:** consumos e mg dia a dia, mg por dia medido (mínimo, média, máximo,
+  dias por quantidade, está a mudar?) e semana a semana.
+- **Mudou?:** este período e o anterior numa tabela só, a tendência de 30 dias e
+  o autocuidado. Toca numa linha para ver quantos dias entraram e o p.
 - **Sinais de hoje:** junta sono, humor, energia, autocuidado, craving,
   emoções, consumos de ontem e a média da última semana. Desde a v9.3.0 a
   pergunta é "este dia fica acima ou abaixo da tua última semana?" (e não
@@ -201,8 +215,6 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   título; quando não preveem, o cartão fica numa linha ("os teus dias
   anteriores não preveem os consumos de hoje") e o resto em "Ver mais".
 - **Bem-estar:** a data e a hora do registo são a primeira coisa do ecrã.
-- **Comparar** (este período vs o anterior), **Temporal** e **Estrutural**
-  (horas do dia, intervalos, dose).
 
 ### Análises (períodos Hoje · Semana · Mês · Tudo)
 - **Correlações:** uma pergunta de cada vez (ex.: "sono → consumo do dia
@@ -225,7 +237,7 @@ consumos por dia). Um dia cumpre se ficar entre X − Y e X + Y; os mg contam s�
 dias com mg medido. **Abaixo do intervalo não é falhar**: aparece a cinzento,
 nunca com cor de aviso nem frase que empurre para consumir mais. Acima do
 intervalo tem o tratamento das outras metas (amarelo/laranja, nunca vermelho).
-No "Comparar" não há veredicto de direção para estas metas — só "dentro / fora
+No "Mudou?" não há veredicto de direção para estas metas — só "dentro / fora
 do intervalo", a cinzento.
 
 ### Histórico

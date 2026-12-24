@@ -14,7 +14,7 @@
 
 ### Vistas principais (`src/views/`)
 * `HomeViewRefactored.jsx` — Ecrã Início (registos rápidos, alertas de metas, modal de repensar consumo).
-* `PatternsView.jsx` — Ecrã Padrões (~2800 linhas, god component — mexer com cuidado).
+* `PatternsView.jsx` — Ecrã Padrões (~2500 linhas, god component — mexer com cuidado). Separadores Resumo · Quando · Quanto · Mudou?: as funções `painel`/`quando`/`quanto`/`mudou` devolvem blocos e o fim do ficheiro diz que separador mostra o quê.
 * `AnalysesView.jsx` — Ecrã Análises (monta apenas a sub-tab ativa em `src/views/analyses/`: `Correlacoes`, `Coach`, `Estado`, `Impacto`).
 * `HistoryView.jsx` — Ecrã Histórico (paginado + memoizado). Inclui gestão de pesagens.
 * `SettingsView.jsx` — Definições (Notificações, Dados, Segurança/Disfarce, Conta, Legal).

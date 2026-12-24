@@ -27,14 +27,10 @@ export function HistoryView({
     setHistoryPeriodOffset,
     historyTopic,
     setHistoryTopic,
-    reflectionsToShow,
-    setReflectionsToShow,
     wellbeingToShow,
     setWellbeingToShow,
     cyclesHistoryToShow,
     setCyclesHistoryToShow,
-    thoughtsToShow,
-    setThoughtsToShow,
     allItemsToShow,
     setAllItemsToShow,
     openEditConsumption,
@@ -395,6 +391,14 @@ export function HistoryView({
             filteredThoughts: tempFilteredThoughts,
         };
     }, [historyTopic, tempFilteredReflections, tempFilteredWellbeing, tempFilteredDailyLogs, tempFilteredConsumptions, tempFilteredCycles, tempFilteredThoughts]);
+
+    // Intenção / como / correu como querias (opcionais, cifrados como o resto).
+    const usageDetails = (c) => ((c.intentions?.length || 0) + (c.how?.length || 0) > 0 || (c.evaluation && c.evaluation.outcome !== 'dismissed')) && (
+                    <div className="text-xs mt-1 text-gray-400">
+                        {[...(c.intentions || []).map(k => intentionLabel(t, k)), ...(c.how || []).map(k => howLabel(t, k)), ...(c.route ? [t(`substances.route.${c.route}`, ROUTE_PT[c.route] || c.route)] : [])].join(' · ')}
+                        {c.evaluation && c.evaluation.outcome !== 'dismissed' && <> {(c.intentions?.length || c.how?.length) ? ' · ' : ''}{t('intention.historyOutcome', 'correu como querias:')} {outcomeLabel(t, c.evaluation.outcome)}</>}
+                    </div>
+                );
 
     const allItemsSorted = useMemo(() => {
         return [
@@ -763,6 +767,7 @@ export function HistoryView({
                                                                                     </div>
                                                                                     {c.substances?.length > 0 && <div className="text-sm mt-1 text-gray-200">{formatSubstances(c.substances)}</div>}
 {c.notes && <div className="text-sm mt-1 text-gray-300">💭 {c.notes}</div>}
+                                                                            {usageDetails(c)}
                                                                                 </div>
                                                                                 <div className="flex gap-2 ml-2">
                                                                                     <button onClick={() => openEditConsumption(c)} className="text-gray-500 hover:text-gray-200"><Icons.Edit className="w-4 h-4" /></button>
@@ -778,16 +783,7 @@ export function HistoryView({
                                                                             <div className="flex justify-between items-center">
                                                                                 <div className="flex-1">
                                                                                     <div className="font-medium mb-1 text-white">
-                                                                                        💊 {(() => {
-                                                                                            const d = safeDate(log.date || log.timestamp);
-                                                                                            if (!d) return t('history.invalidDate');
-                                                                                            // O dia já está no título do grupo: aqui só a hora.
-                                                                                            if (log.timestamp) {
-                                                                                                const ts = safeDate(log.timestamp);
-                                                                                                if (ts) return ts.toLocaleTimeString(i18n.language, {hour: '2-digit', minute: '2-digit'});
-                                                                                            }
-                                                                                            return isEN ? 'Day total' : 'Total do dia';
-                                                                                        })()}
+                                                                                        💊 {isEN ? 'Day total' : 'Total do dia'}
                                                                                     </div>
                                                                                     <div className="flex items-center gap-3">
                                                                                         {log.mg && (
@@ -848,7 +844,13 @@ export function HistoryView({
                                                                                     <span className="font-medium">{cycle.triggers.map(trTrigger).join(', ')}</span>
                                                                                 </div>
                                                                             )}
-                                                                            {cycle.lastBefore00 && (
+                                                                            {cycle.mg && (
+                                                                                    <div className="text-sm mb-1 text-gray-300">
+                                                                                        <span className="text-gray-400">{t('history.dailyUse')} </span>
+                                                                                        <span className="font-medium">{cycle.mg} mg</span>
+                                                                                    </div>
+                                                                                )}
+                                                                                {cycle.lastBefore00 && (
                                                                                 <div className="text-sm mb-1 text-green-300">
                                                                                     <span>✓ Último consumo antes da meia-noite</span>
                                                                                 </div>
@@ -894,7 +896,8 @@ export function HistoryView({
                                                                                 {w.isAtypical && <span className="bg-yellow-900/50 text-yellow-300 px-2 py-0.5 rounded-full">📌 {t('wellbeing.atypicalTag')}{w.atypicalReason ? ` · ${w.atypicalReason}` : ''}</span>}
                                                                                 {(w.waterGlasses > 0) && <span className="bg-blue-900/50 text-blue-300 px-2 py-0.5 rounded-full">💧 {w.waterGlasses >= 50 ? `${w.waterGlasses}ml` : `${w.waterGlasses * 250}ml`}</span>}
                                                                                 {w.exerciseType && <span className="bg-green-900/50 text-green-300 px-2 py-0.5 rounded-full">🏃 {w.exerciseType}{w.exerciseDuration ? ` · ${w.exerciseDuration}min` : ''}</span>}
-                                                                                {w.food && <span className="bg-orange-900/50 text-orange-300 px-2 py-0.5 rounded-full">🍽️ {t('history.foodTag')}</span>}
+                                                                                {(w.napDuration > 0) && <span className="bg-gray-800/40 border-gray-700 text-white px-2 py-0.5 rounded-full">{t('wellbeing.napLabel')} {w.napDuration}min</span>}
+                                                                                    {w.food && <span className="bg-orange-900/50 text-orange-300 px-2 py-0.5 rounded-full">🍽️ {t('history.foodTag')}</span>}
                                                                                 {w.social && <span className="bg-gray-800/40 border-gray-700 text-white px-2 py-0.5 rounded-full">👥 {t('history.socialTag')}</span>}
                                                                             </div>
                                                                             {w.emotions && w.emotions.length > 0 && (
@@ -1406,75 +1409,9 @@ export function HistoryView({
                                                 </div>
                                             )}
 
-                                            {/* Blocos individuais para tabs específicas e tab "todos" */}
-                                            {historyTopic !== 'diario' && filteredReflections.length > 0 && (
-                                                <div className="bg-gray-800 border-gray-700 rounded-xl p-6 border">
-                                                    <h3 className="font-semibold text-white mb-4 flex items-center gap-2"><Icons.Brain className="w-4 h-4 text-white" /> {t('history.sectionReflections')} ({filteredReflections.length})</h3>
-                                                    <div className="space-y-4">
-                                                        {filteredReflections.slice(0, reflectionsToShow).map(r => {
-
-                                                                return (
-                                                                <div key={r.id} className="tint-reflexao border-l-4 pl-4 py-2 rounded-r-lg">
-                                                                    <div className="flex justify-between items-start mb-1">
-                                                                        <div className="text-xs text-gray-400">
-                                                                            {(() => {
-                                                                                const d = safeDate(r.timestamp || r.date);
-                                                                                if (!d) return t('history.invalidDate');
-                                                                                const dateStr = d.toLocaleDateString(i18n.language);
-                                                                                const timeStr = r.timestamp ? ` ${d.toLocaleTimeString(i18n.language, {hour: '2-digit', minute: '2-digit'})}` : '';
-                                                                                return dateStr + timeStr;
-                                                                            })()}
-                                                                        </div>
-                                                                        <button onClick={() => deleteItem('reflections', r.id)} className="text-gray-500 hover:text-red-400"><Icons.Trash2 className="w-3 h-3" /></button>
-                                                                    </div>
-                                                                    <div className="text-sm font-medium mb-1 text-white">{r.question}</div>
-                                                                    <div className="text-sm text-gray-300">{r.answer}</div>
-
-                                                                </div>
-                                                            )})}
-                                                        </div>
-                                                        {filteredReflections.length > reflectionsToShow && (
-                                                            <button onClick={() => setReflectionsToShow(prev => prev + 10)} className="text-purple-400 hover:text-purple-300 text-sm font-medium mt-3 w-full py-2">
-                                                                {t('history.showMore', { count: filteredReflections.length - reflectionsToShow })}
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                )}
-
-                                                {historyTopic !== 'diario' && filteredThoughts.length > 0 && (
-                                                    <div className="bg-gray-800 border-gray-700 rounded-xl p-6 border">
-                                                        <h3 className="font-semibold text-white mb-4 flex items-center gap-2"><Icons.BookOpen className="w-4 h-4 text-pink-400" /> {t('history.sectionThoughts')} ({filteredThoughts.length})</h3>
-                                                        <div className="space-y-4">
-                                                            {filteredThoughts.slice(0, thoughtsToShow).map(thought => {
-
-                                                                return (
-                                                                <div key={thought.id} className="border-pink-500 bg-pink-900/30 border-l-4 pl-4 py-2 rounded-r-lg">
-                                                                    <div className="flex justify-between items-start mb-1">
-                                                                        <div className="text-xs text-gray-400">
-                                                                            {(() => {
-                                                                                const d = safeDate(thought.timestamp || thought.date);
-                                                                                if (!d) return t('history.invalidDate');
-                                                                                const dateStr = d.toLocaleDateString(i18n.language);
-                                                                                const timeStr = thought.timestamp ? ` ${d.toLocaleTimeString(i18n.language, {hour: '2-digit', minute: '2-digit'})}` : '';
-                                                                                return dateStr + timeStr;
-                                                                            })()}
-                                                                        </div>
-                                                                        <button onClick={() => deleteItem('thoughts', thought.id)} className="text-gray-500 hover:text-red-400"><Icons.Trash2 className="w-3 h-3" /></button>
-                                                                    </div>
-                                                                    <div className="text-sm text-gray-300">{thought.content}</div>
-
-                                                                </div>
-                                                            )})}
-                                                        </div>
-                                                        {filteredThoughts.length > thoughtsToShow && (
-                                                            <button onClick={() => setThoughtsToShow(prev => prev + 10)} className="text-pink-400 hover:text-pink-300 text-sm font-medium mt-3 w-full py-2">
-                                                                {t('history.showMore', { count: filteredThoughts.length - thoughtsToShow })}
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                )}
-
-                                                {filteredWellbeing.length > 0 && (
+                                            {/* Blocos de um só tipo (Estado, Consumos, Ciclos). Em "Tudo" não
+                                                aparecem: a lista por dias, em cima, já tem os mesmos registos. */}
+                                                {historyTopic !== 'todos' && filteredWellbeing.length > 0 && (
                                                     <div className="bg-gray-800 border-gray-700 rounded-xl p-6 border">
                                                         <h3 className="font-semibold text-white mb-4 flex items-center gap-2"><Icons.Heart className="w-4 h-4 text-blue-400" /> {t('history.sectionState')} ({filteredWellbeing.length})</h3>
                                                         <div className="space-y-3">
@@ -1558,7 +1495,7 @@ export function HistoryView({
                                                     </div>
                                                 )}
 
-                                                {(filteredConsumptions.length > 0 || filteredDailyLogs.length > 0) && (
+                                                {historyTopic !== 'todos' && (filteredConsumptions.length > 0 || filteredDailyLogs.length > 0) && (
                                                     <div className="bg-gray-800 border-gray-700 rounded-xl p-6 border">
                                                         <h3 className="font-semibold text-white mb-4 flex items-center gap-2"><Icons.Clock className="w-4 h-4 text-white" /> {t('history.headerLogs', { count: filteredConsumptions.length + filteredDailyLogs.length })}</h3>
                                                         <div className="space-y-3">
@@ -1575,13 +1512,7 @@ export function HistoryView({
                                                                                         </div>
                                                                                         {c.substances?.length > 0 && <div className="text-sm mt-1 text-gray-200">{formatSubstances(c.substances)}</div>}
 {c.notes && <div className="text-sm mt-1 text-gray-300">💭 {c.notes}</div>}
-                                                                                        {/* Intenção / como / correu como querias (opcionais, cifrados como o resto). */}
-                                                                                        {((c.intentions?.length || 0) + (c.how?.length || 0) > 0 || (c.evaluation && c.evaluation.outcome !== 'dismissed')) && (
-                                                                                            <div className="text-xs mt-1 text-gray-400">
-                                                                                                {[...(c.intentions || []).map(k => intentionLabel(t, k)), ...(c.how || []).map(k => howLabel(t, k)), ...(c.route ? [t(`substances.route.${c.route}`, ROUTE_PT[c.route] || c.route)] : [])].join(' · ')}
-                                                                                                {c.evaluation && c.evaluation.outcome !== 'dismissed' && <> {(c.intentions?.length || c.how?.length) ? ' · ' : ''}{t('intention.historyOutcome', 'correu como querias:')} {outcomeLabel(t, c.evaluation.outcome)}</>}
-                                                                                            </div>
-                                                                                        )}
+                                                                            {usageDetails(c)}
                                                                                     </div>
                                                                                     <div className="flex gap-2 ml-2">
                                                                                         <button onClick={() => openEditConsumption(c)} className="text-gray-500 hover:text-gray-200"><Icons.Edit className="w-4 h-4" /></button>
@@ -1642,7 +1573,7 @@ export function HistoryView({
                                                     </div>
                                                 )}
 
-                                                {filteredCycles.length > 0 && (
+                                                {historyTopic !== 'todos' && filteredCycles.length > 0 && (
                                                     <div className="bg-gray-800 border-gray-700 rounded-xl p-6 border">
                                                         <h3 className="font-semibold text-white mb-4 flex items-center gap-2">{t('history.sectionCycles')} ({filteredCycles.length})</h3>
                                                         <div className="space-y-3">
