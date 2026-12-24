@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.15.0**
+**Versão actual: v9.15.1**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -204,6 +204,12 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   PIN. «Antes de consumir» (Impacto) diz numa frase quando não há dias sem
   consumo para comparar. Mudar o PIN continua sem existir: hoje só refazia os
   dados do aparelho e deixava a nuvem ilegível (ver PLANO-CHAVE.md).
+- **v9.15.1:** versão inglesa sem bocados em português: erros de login e de
+  PIN fácil, nomes das cores, «mg/dia» no gráfico, «Mostrar mais» e «Último
+  consumo antes da meia-noite» no Histórico, gatilhos antigos nos ciclos,
+  títulos dos documentos legais, «ml de água». Em inglês as horas de sono
+  do Início usam ponto decimal. Por traduzir: o ecrã e o relatório de
+  exportação, e os três documentos legais.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·

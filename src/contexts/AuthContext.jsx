@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { logger } from '../utils/logger';
+import i18n from '../i18n';
 import { reencryptNotes, clearNotes } from '../utils/selfNotes';
 import { clearCrossMountMemo } from '../hooks/useCrossMountMemo';
 import { db, getMetadata, setMetadata, clearUserDataOnly, clearAllData } from '../db/localDB';
@@ -326,7 +327,7 @@ export const AuthProvider = ({ children }) => {
       }
       const WEAK_PINS = ['0000','1111','2222','3333','4444','5555','6666','7777','8888','9999','1234','4321','1230','0123'];
       if (WEAK_PINS.includes(pin)) {
-        throw new Error('PIN demasiado fácil de adivinhar. Escolhe outro.');
+        throw new Error(i18n.t('pin.tooEasy'));
       }
 
       logger.log('[AuthContext] 🔧 Criando conta...');

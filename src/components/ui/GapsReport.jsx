@@ -315,7 +315,7 @@ export const GapsReport = React.memo(({ onFillGap }) => {
                         <button
                           onClick={() => confirmGap(gap.type, day.date)}
                           className="text-xs px-1.5 py-1 rounded bg-green-900/50 text-green-300 hover:bg-green-900 transition-colors"
-                          title="Marcar como correto (não precisa preencher)"
+                          title={t('gaps.markOkInstruction')}
                         >
                           <Icons.Check className="w-3 h-3" />
                         </button>

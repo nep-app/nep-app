@@ -175,7 +175,7 @@ export const WellbeingModal = ({
                   {editingId ? t('wellbeing.otherLogsThisDay') : selectedDate === getTodayKey() ? t('wellbeing.todayAlreadyLogged') : t('wellbeing.thisDayAlreadyLogged')}
                 </div>
                 {todayWater > 0 && (
-                  <div className="text-xs text-blue-300">💧 {todayWater}ml de água</div>
+                  <div className="text-xs text-blue-300">💧 {todayWater}ml {t('wellbeing.ofWater')}</div>
                 )}
                 {todayExercises.map((e, i) => (
                   <div key={i} className="text-xs text-green-300">🏃 {e}</div>

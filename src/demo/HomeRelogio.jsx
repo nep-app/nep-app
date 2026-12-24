@@ -151,7 +151,7 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
   const status = useMemo(() => {
     const goal = (type) => goals.find(g => g.type === type && !g.completed);
     const H = 3600000;
-    const fmtH = (h) => `${Math.round(h * 10) / 10}h`.replace('.', ',');
+    const fmtH = (h) => { const s = `${Math.round(h * 10) / 10}h`; return (i18n.language || '').startsWith('en') ? s : s.replace('.', ','); };
     const out = { sleep: [], cons: [], interval: [] };
 
     // Sono: último ciclo registado

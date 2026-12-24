@@ -233,7 +233,7 @@ export const FirebaseLoginScreen = ({ auth, darkMode = true }) => {
         <div className="mt-6">
           <div className="flex items-center gap-3 mb-4">
             <div className="flex-1 h-px bg-gray-700" />
-            <span className="text-xs text-gray-500">ou</span>
+            <span className="text-xs text-gray-500">{currentLang === 'en' ? 'or' : 'ou'}</span>
             <div className="flex-1 h-px bg-gray-700" />
           </div>
           <button

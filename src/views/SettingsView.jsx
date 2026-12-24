@@ -193,7 +193,7 @@ function ThemeSettings({ demo = false }) {
                             ? 'bg-purple-600 border-purple-500 text-white font-semibold'
                             : 'bg-gray-700 border-gray-600 text-gray-300 hover:bg-gray-600')}
                 >
-                    {theme === o.id ? '✓ ' : ''}{o.name}
+                    {theme === o.id ? '✓ ' : ''}{t('themes.' + o.id, o.name)}
                 </button>
             ))}
         </div>

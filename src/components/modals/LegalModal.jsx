@@ -1,6 +1,7 @@
 import React from 'react';
 import * as Icons from '../Icons';
 import { useModalKeyboard } from '../../hooks/useModalKeyboard';
+import i18n from '../../i18n';
 
 // Import markdown files as raw strings at build time
 import LICENSE_MD from '../../../LICENSE.md?raw';
@@ -13,17 +14,18 @@ export const LegalModal = ({
   documentType // 'license', 'terms', 'governance'
 }) => {
   useModalKeyboard(isOpen, onClose, null);
+  const en = (i18n.language || '').startsWith('en');
   const documentConfig = {
     license: {
-      title: '📜 Licença',
+      title: en ? '📜 Licence' : '📜 Licença',
       content: LICENSE_MD
     },
     terms: {
-      title: '📋 Termos de Uso',
+      title: en ? '📋 Terms of Use' : '📋 Termos de Uso',
       content: TERMS_MD
     },
     governance: {
-      title: '⚖️ Governança Ética',
+      title: en ? '⚖️ Ethical Governance' : '⚖️ Governança Ética',
       content: GOVERNANCE_MD
     }
   };

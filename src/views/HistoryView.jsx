@@ -855,7 +855,7 @@ export function HistoryView({
                                                                                 )}
                                                                                 {cycle.lastBefore00 && (
                                                                                 <div className="text-sm mb-1 text-green-300">
-                                                                                    <span>✓ Último consumo antes da meia-noite</span>
+                                                                                    <span>{isEN ? '✓ Last use before midnight' : '✓ Último consumo antes da meia-noite'}</span>
                                                                                 </div>
                                                                             )}
                                                                             {cycle.notes && <div className="text-sm mt-2 italic text-gray-300">💭 {cycle.notes}</div>}
@@ -1609,7 +1609,7 @@ export function HistoryView({
                                                                     {cycle.triggers && cycle.triggers.length > 0 && (
                                                                         <div className="text-sm mb-1 text-gray-300">
                                                                             <span className="text-gray-400">{t('history.triggers')} </span>
-                                                                            <span className="font-medium">{cycle.triggers.join(', ')}</span>
+                                                                            <span className="font-medium">{cycle.triggers.map(trTrigger).join(', ')}</span>
                                                                         </div>
                                                                     )}
                                                                     {cycle.mg && (
@@ -1620,7 +1620,7 @@ export function HistoryView({
                                                                     )}
                                                                     {cycle.lastBefore00 && (
                                                                         <div className="text-sm mb-1 text-green-300">
-                                                                            <span>✓ Último consumo antes da meia-noite</span>
+                                                                            <span>{isEN ? '✓ Last use before midnight' : '✓ Último consumo antes da meia-noite'}</span>
                                                                         </div>
                                                                     )}
 
@@ -1633,7 +1633,7 @@ export function HistoryView({
                                                                 onClick={() => setCyclesHistoryToShow(prev => prev + 10)}
                                                                 className="mt-3 w-full py-2 text-sm text-gray-400 hover:text-white bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors"
                                                             >
-                                                                Mostrar mais ({filteredCycles.length - cyclesHistoryToShow} restantes)
+                                                                {isEN ? `Show more (${filteredCycles.length - cyclesHistoryToShow} left)` : `Mostrar mais (${filteredCycles.length - cyclesHistoryToShow} restantes)`}
                                                             </button>
                                                         )}
                                                     </div>

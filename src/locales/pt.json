@@ -86,13 +86,20 @@
     "step2of2": "Passo 2 de 2: Insere o PIN novamente",
     "pinMismatch": "PINs não coincidem. Tenta novamente.",
     "createError": "Erro ao criar conta. Tenta novamente.",
-    "resetError": "Erro ao resetar. Tenta recarregar a página manualmente (Ctrl+Shift+R)."
+    "resetError": "Erro ao resetar. Tenta recarregar a página manualmente (Ctrl+Shift+R).",
+    "errNotFound": "Email não encontrado. Cria conta primeiro.",
+    "errWrongPassword": "Password errada.",
+    "errExists": "Esse email já tem conta. Entra com ele.",
+    "errWeak": "Password fraca (mínimo 6 caracteres).",
+    "errInvalidEmail": "Email inválido.",
+    "errCredential": "Email ou password incorretos."
   },
   "pin": {
     "clear": "Limpar",
     "securityTitle": "🔒 Segurança & Privacidade",
     "securityText": "O PIN é a chave dos teus dados: é com ele que ficam cifrados.",
-    "forgetWarning": "⚠️ Se te esqueceres do PIN, ninguém recupera os teus dados, nem nós. Não há «esqueci-me do PIN». Escolhe um que não esqueças."
+    "forgetWarning": "⚠️ Se te esqueceres do PIN, ninguém recupera os teus dados, nem nós. Não há «esqueci-me do PIN». Escolhe um que não esqueças.",
+    "tooEasy": "PIN demasiado fácil de adivinhar. Escolhe outro."
   },
   "weighing": {
     "title": "Registar pesagem",
@@ -387,7 +394,7 @@
       {
         "emoji": "📉",
         "title": "Tolerância & Pausas",
-        "content": "O corpo adapta-se às substâncias com o tempo — precisas de mais para sentir o mesmo efeito. Pausas regulares (mesmo de alguns dias) ajudam a reduzir a tolerância e os riscos associados a doses altas. Após uma pausa, o corpo é mais sensível: começa com doses menores do que habitual."
+        "content": "O corpo adapta-se às substâncias com o tempo — precisas de mais para sentir o mesmo efeito. Pausas regulares (mesmo de alguns dias) ajudam a reduzir a tolerância e os riscos associados a doses altas. Após uma pausa, o corpo é mais sensível: começa com doses menores do que o habitual."
       }
     ],
     "themeTitle": "Cores",
@@ -1206,7 +1213,8 @@
       "selfCareNow": "💚 Autocuidado agora",
       "allFour": "As quatro no mesmo dia: {{k}} de {{n}} dias com registo.",
       "otherWindow": "A Reflexão Geral (nas Análises) compara outra janela: os últimos 7 dias com as 3 semanas antes. Por isso pode dizer outra coisa."
-    }
+    },
+    "mgPerDayAxis": "mg/dia"
   },
   "urge": {
     "freeTitle": "Uma pausa",
@@ -1292,7 +1300,8 @@
     "napToday": "{{count}} sesta(s) · {{min}} min no total",
     "napHint": "Põe só os minutos desta sesta. Se dormires outra mais tarde, regista-a à parte: as do mesmo dia somam-se, e nas Análises contam junto com o sono da noite.",
     "otherLogsThisDay": "Nos outros registos deste dia (não neste):",
-    "thisDayAlreadyLogged": "Neste dia já registaste:"
+    "thisDayAlreadyLogged": "Neste dia já registaste:",
+    "ofWater": "de água"
   },
   "analyses": {
     "dayNames": [
@@ -2544,5 +2553,15 @@
     "noLonger": "Já não faz sentido",
     "onceHint": "Era para aparecer só uma vez: depois do Ok, fica desligada (continua em «As minhas notas»).",
     "myNotes": "As minhas notas"
+  },
+  "themes": {
+    "riso": "Riso",
+    "bauhaus": "Multicor · Bauhaus (claro)",
+    "pastel": "Multicor · Pastel",
+    "ameixa": "Ameixa e lilás",
+    "petroleo": "Petróleo e laranja",
+    "void": "Void terminal",
+    "amarelo": "Amarelo rizoma (claro)",
+    "osso": "Preto e osso"
   }
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import i18n from '../i18n';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 
 export const useAuth = (auth) => {
@@ -20,17 +21,17 @@ export const useAuth = (auth) => {
       }
     } catch (error) {
       if (error.code === 'auth/user-not-found') {
-        setAuthError('Email não encontrado. Cria conta primeiro.');
+        setAuthError(i18n.t('auth.errNotFound'));
       } else if (error.code === 'auth/wrong-password') {
-        setAuthError('Password errada.');
+        setAuthError(i18n.t('auth.errWrongPassword'));
       } else if (error.code === 'auth/email-already-in-use') {
-        setAuthError('Email já existe. Faz login.');
+        setAuthError(i18n.t('auth.errExists'));
       } else if (error.code === 'auth/weak-password') {
-        setAuthError('Password fraca (mínimo 6 caracteres).');
+        setAuthError(i18n.t('auth.errWeak'));
       } else if (error.code === 'auth/invalid-email') {
-        setAuthError('Email inválido.');
+        setAuthError(i18n.t('auth.errInvalidEmail'));
       } else if (error.code === 'auth/invalid-credential') {
-        setAuthError('Email ou password incorretos.');
+        setAuthError(i18n.t('auth.errCredential'));
       } else {
         setAuthError('Erro: ' + error.message);
       }
