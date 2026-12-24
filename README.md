@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.15.1**
+**Versão actual: v9.15.2**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -210,6 +210,9 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   títulos dos documentos legais, «ml de água». Em inglês as horas de sono
   do Início usam ponto decimal. Por traduzir: o ecrã e o relatório de
   exportação, e os três documentos legais.
+- **v9.15.2:** guia de redução de danos sem os dois números que não tinham
+  fonte («um copo a cada hora», «pelo menos 2 horas entre doses»). A ideia
+  fica: beber água com regularidade e dar tempo entre doses.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·
