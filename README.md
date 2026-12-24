@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.13.0**
+**Versão actual: v9.13.1**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -169,6 +169,8 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   aparece com registos antigos. O guia descreve os botões que existem hoje.
   Definições: interruptor para o aviso do bem-estar, agora mesmo só uma vez por dia.
   Interruptores: a bolinha estava fora do sítio (desligado parecia ligado).
+- **v9.13.1:** guia: testagem de substâncias em Portugal passa a indicar só a
+  Kosmicare (Lisboa).
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·
