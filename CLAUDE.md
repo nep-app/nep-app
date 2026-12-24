@@ -90,7 +90,8 @@
 * **Arquitetura:** `src/utils/pushNotifications.js` (cliente) + `public/firebase-messaging-sw.js` (Service Worker) + `scripts/send-reminders.mjs` (Carteiro via GitHub Actions cron).
 * **Regras do Payload:** Usar **sempre `notification` payload** em vez de data-only (evita que o Android/MIUI mate o SW com a app fechada). O SW **não** deve ter `onBackgroundMessage` para evitar notificações duplicadas.
 * **Peças do carteiro:** vivem em `scripts/package.json` + `scripts/package-lock.json`, com versões fechadas (`npm ci`). Nunca voltar a `npm install firebase-admin` no workflow: esse passo antecede o uso da chave de admin e ia buscar sempre a versão mais recente.
-* **Janela do Cron:** O cron gratuito do GitHub corre com atrasos (~1h). A janela de verificação do script é de 120 min.
+* **Janela do Cron:** O cron gratuito do GitHub corre "quando der": medido em 100 voltas (19-11 a 23-12-2026), mediana de 7,6 h entre voltas, máximo 25,5 h. O lembrete sai na primeira volta depois da hora; passada a meia-noite ainda se apanha o de ontem até 120 min depois (`scripts/reminder-day.mjs`). `scripts/despertador.gs` (Google Apps Script, conta da Teresa) acorda o carteiro de 15 em 15 min, se ela o ligar.
+* **⚠️ O repositório é PÚBLICO, e os registos das Actions também:** o carteiro só escreve totais. Nunca uid, aparelho, tipo de lembrete, hora marcada nem mensagens de erro em bruto.
 * **⚠️ Cron só do ramo default:** A tarefa agendada dos lembretes só corre a partir do ramo predefinido do repo (por isso o default é `claude/branch-naming-docs-CwjcE`). Mudar o default sem querer = lembretes deixam de sair.
 
 ---

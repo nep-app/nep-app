@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.11.5**
+**Versão actual: v9.11.6**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -150,6 +150,10 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
 - **v9.11.5:** segurança: peças de terceiros atualizadas (0 avisos no `npm
   audit`); o carteiro dos lembretes passa a ter versões fechadas
   (`scripts/package-lock.json`, `npm ci`). Nada muda no ecrã.
+- **v9.11.6:** carteiro dos lembretes: o registo público de cada volta só tem
+  totais (antes tinha uid, aparelho e tipo de lembrete); um lembrete perto da
+  meia-noite já não se perde (até 2 h depois). `scripts/despertador.gs`:
+  despertador gratuito opcional, por ligar.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·

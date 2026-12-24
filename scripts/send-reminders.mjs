@@ -10,6 +10,7 @@
  * tem o PIN), por isso o lembrete dispara à hora marcada — texto sempre discreto.
  */
 import admin from 'firebase-admin';
+import { reminderDay } from './reminder-day.mjs';
 
 const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
 if (!raw) {
@@ -70,6 +71,9 @@ async function run() {
   ];
   console.log(`Preferências: ${newSnap.size} novas + ${legacySnap.docs.filter(d => d.id === 'prefs').length} por migrar.`);
   let sentCount = 0;
+  // 🔐 O repositório é PÚBLICO e o registo de cada volta também se lê de fora:
+  // aqui só totais. Nunca uid, aparelho, tipo de lembrete nem e.message.
+  const failCount = {};
 
   for (const docSnap of docs) {
     const data = docSnap.data() || {};
@@ -95,9 +99,9 @@ async function run() {
     for (const r of reminders) {
       if (!r || r.enabled === false) continue;
       const rMin = (parseInt(r.hour, 10) || 0) * 60 + (parseInt(r.minute, 10) || 0);
-      const due = FORCE || (nowMin >= rMin);
-      if (!due) continue;
-      if (!FORCE && sent[r.id] === date) continue; // já enviado hoje (ignorado em teste)
+      const day = FORCE ? date : reminderDay(date, nowMin, rMin);
+      if (!day) continue;
+      if (!FORCE && sent[r.id] === day) continue; // já enviado nesse dia (ignorado em teste)
 
       const msg = MESSAGES[r.id] || MESSAGES.custom;
 
@@ -127,9 +131,8 @@ async function run() {
           });
           anyOk = true;
           sentCount++;
-          console.log(`Enviado '${r.id}' para ${docSnap.ref.path} [${target.key}]`);
         } catch (e) {
-          console.error(`Falha ao enviar '${r.id}' (${docSnap.ref.path} [${target.key}]):`, e.message);
+          failCount[e.code || 'outro'] = (failCount[e.code || 'outro'] || 0) + 1;
           // Morada morta → apagar SÓ essa entrada (não as outras), para não tentar sempre.
           if (e.code === 'messaging/registration-token-not-registered') {
             // Nota: para apagar um campo ANINHADO com set(merge), usa-se a forma de
@@ -141,7 +144,7 @@ async function run() {
           }
         }
       }
-      if (anyOk && !FORCE) { sent[r.id] = date; changed = true; } // em teste não marca como enviado
+      if (anyOk && !FORCE) { sent[r.id] = day; changed = true; } // em teste não marca como enviado
     }
 
     if (changed) {
@@ -149,7 +152,7 @@ async function run() {
     }
   }
 
-  console.log(`Concluído. ${sentCount} notificação(ões) enviada(s).`);
+  console.log(`Concluído. ${sentCount} notificação(ões) enviada(s). Falhas: ${JSON.stringify(failCount)}`);
 }
 
-run().catch(e => { console.error(e); process.exit(1); });
+run().catch(e => { console.error('O carteiro parou:', e?.code || e?.name || 'erro'); process.exit(1); });
