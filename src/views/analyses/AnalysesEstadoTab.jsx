@@ -56,7 +56,8 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
     const verdict = (p, m = PERM_M) => pShown(p) < 0.05
         ? t('estadoTab.notChance', { p: fmtP(p, m), defaultValue: 'dificilmente é só acaso ({{p}})' })
         : t('estadoTab.chance', { p: fmtP(p, m), defaultValue: 'não se distingue do acaso ({{p}})' });
-    const fmt1 = (v) => v.toFixed(1);
+    // Vírgula decimal em português, como no resto da app.
+    const fmt1 = (v) => (i18n.language === 'en' ? v.toFixed(1) : v.toFixed(1).replace('.', ','));
 
     // Duas listas de valores por DIA (com X / sem X) → uma linha de texto.
     // Com menos de MIN_PER_WINDOW dias de um dos lados não há número nenhum:
@@ -544,7 +545,6 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
                                     {emotionStats.topEmotions.slice(0, 10).map((item, idx) => (
                                         <div key={idx} className="flex items-center justify-between py-2">
                                             <div className="flex items-center gap-2 flex-1">
-                                                <span className={'text-xs font-bold font-mono-theme w-5 text-center ' + ('text-gray-500')}>#{idx + 1}</span>
                                                 <span className={'text-sm truncate ' + (
                                                     item.category === 'positive' ? ('text-green-400') :
                                                     item.category === 'negative' ? ('text-gray-300') :
@@ -627,7 +627,11 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
             {/* Gatilhos: deixaram de se registar a 15-11-2026. O bloco só aparece
                 para quem tem registos antigos no período escolhido. */}
             {triggerStats && (
-                <div className="space-y-4">
+                <details className="bg-gray-800/40 border border-gray-700 rounded-xl">
+                <summary className="cursor-pointer select-none p-4 text-sm font-semibold text-gray-200">
+                    {t('analyses.triggersOld')} <span className="font-normal text-gray-400">· {t('analyses.awarenessText')}</span>
+                </summary>
+                <div className="space-y-4 p-4 pt-0">
                     {/* Overview */}
                     <div className={'bg-gray-800 border-gray-700' + ' rounded-xl p-6 border'}>
                         <h3 className={'text-lg font-semibold mb-4 ' + ('text-white')}>
@@ -662,7 +666,7 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
                                     {t('analyses.avgPerCycle')}
                                 </div>
                                 <div className="text-2xl font-bold font-mono-theme text-white">
-                                    {(triggerStats.allTriggers.length / analysisCycles.length).toFixed(1)}
+                                    {fmt1(triggerStats.allTriggers.length / analysisCycles.length)}
                                 </div>
                                 <div className={'text-xs mt-1 ' + ('text-gray-500')}>
                                     {t('analyses.perCycle')}
@@ -684,7 +688,6 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
                                     {triggerStats.topTriggers.slice(0, 10).map((item, idx) => (
                                         <div key={idx} className="flex items-center justify-between py-2">
                                             <div className="flex items-center gap-2 flex-1">
-                                                <span className={'text-xs font-bold font-mono-theme w-5 text-center ' + ('text-gray-500')}>#{idx + 1}</span>
                                                 <span className={'text-sm truncate ' + ('text-white')}>{translateTrigger(item.trigger)}</span>
                                             </div>
                                             <span className={'text-xs font-mono-theme ' + ('text-gray-400')}>
@@ -748,19 +751,8 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
                         {renderCompare(triggerCompare, translateTrigger)}
                     </div>
 
-                    {/* Consciencialização */}
-                    <div className={'bg-gray-800 border-gray-700' + ' rounded-xl p-6 border'}>
-                        <h3 className={'text-lg font-semibold mb-3 ' + ('text-white')}>
-                            {t('analyses.awarenessSection')}
-                        </h3>
-                        <p className={'text-sm mb-3 font-mono-theme ' + ('text-white')}>
-                            <strong>{triggerStats.cyclesWithTriggers}</strong> / {analysisCycles.length} ({((triggerStats.cyclesWithTriggers / analysisCycles.length) * 100).toFixed(0)}%)
-                        </p>
-                        <p className={'text-sm ' + ('text-gray-400')}>
-                            {t('analyses.awarenessText')}
-                        </p>
-                    </div>
                 </div>
+                </details>
             )}
             {!exerciseStats ? (
                 <div className={'bg-gray-800 border-gray-700 rounded-xl p-8 border text-center'}>

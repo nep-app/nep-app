@@ -95,7 +95,7 @@ export const WeighingSuggestion = ({ closingId = null, asModal = false, inline =
         <div className="text-xs text-gray-400 mt-1 leading-relaxed">
           {isEN
             ? <>the scale says <span className="text-amber-200 font-medium">{suspicion.consumed} mg</span> left the bag, with <span className="text-amber-200 font-medium">{suspicion.doseCount} uses</span> logged — that is ≈{suspicion.mgPerDose} mg per use. At your usual ~{suspicion.typical} mg, those {suspicion.doseCount} uses would be around {expected} mg.</>
-            : <>a balança diz que saíram <span className="text-amber-200 font-medium">{suspicion.consumed} mg</span> do saco, com <span className="text-amber-200 font-medium">{suspicion.doseCount} toques</span> registados — dá ≈{suspicion.mgPerDose} mg por toque. Ao teu normal (~{suspicion.typical} mg), esses {suspicion.doseCount} toques dariam à volta de {expected} mg.</>}
+            : <>a balança diz que saíram <span className="text-amber-200 font-medium">{suspicion.consumed} mg</span> do saco, com <span className="text-amber-200 font-medium">{suspicion.doseCount} consumos</span> registados — dá ≈{suspicion.mgPerDose} mg por consumo. Ao teu normal (~{suspicion.typical} mg), esses {suspicion.doseCount} consumos dariam à volta de {expected} mg.</>}
         </div>
       </div>
 

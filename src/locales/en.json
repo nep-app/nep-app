@@ -20,7 +20,7 @@
     },
     "cloud": {
       "title": "Encrypted cloud",
-      "desc": "Automatic cloud backup, encrypted on your phone before it is uploaded. The server only stores the encrypted block — we cannot read any of it.",
+      "desc": "Automatic cloud backup, encrypted on your phone before it is uploaded. The server only stores the encrypted block. Honest limit: a 4-digit PIN does not stop someone who can read the server.",
       "badge": "☁️ With backup",
       "limit": "What a 4-digit PIN does not protect: anyone able to read the server (Google, or a legal request to Google) can try all 10,000 combinations on their own computer, with no limit on attempts. It is not like your bank, where something counts the tries and locks you out after three. If that matters to you, choose \"This device only\"."
     },
@@ -56,18 +56,18 @@
   "auth": {
     "loading": "Loading...",
     "verifyingPIN": "Verifying PIN...",
-    "resetTitle": "⚠️ Reset Local Data?",
+    "resetTitle": "⚠️ Clear the data on this device?",
     "resetDescription": "This action will:",
-    "resetBullet1": "Delete ALL local data on this device",
-    "resetBullet2": "Keep Firebase data intact (nothing is lost)",
-    "resetBullet3": "Re-sync everything from Firebase on next login",
+    "resetBullet1": "Delete ALL the data stored on this device",
+    "resetBullet2": "The cloud copy stays as it is (nothing is lost, if you use the cloud)",
+    "resetBullet3": "On your next login, the app fetches everything from the cloud again",
     "resetHint": "💡 Use this if the PIN is correct but you can't log in",
-    "resetConfirm": "Yes, Reset Local Data",
+    "resetConfirm": "Yes, clear this device",
     "loginTitle": "Welcome back",
     "loginSubtitle": "Enter your 4-digit PIN",
     "pinWrong": "Incorrect PIN. Please try again.",
-    "resetLink": "PIN correct but not working? Reset local data",
-    "firebaseNote": "(Firebase data is not affected)",
+    "resetLink": "PIN correct but not working? Clear the data on this device",
+    "firebaseNote": "(The cloud copy is not affected)",
     "noAccount": "No account? Create new",
     "switchAccount": "Switch account (logout)",
     "createTitle": "Create Account",
@@ -91,13 +91,14 @@
   "pin": {
     "clear": "Clear",
     "securityTitle": "🔒 Security & Privacy",
-    "securityText": "Your PIN encrypts all data with AES-256-GCM. Without the PIN, the data is unreadable. We don't share information with third parties."
+    "securityText": "The PIN is the key to your data: it is what encrypts it.",
+    "forgetWarning": "⚠️ If you forget the PIN, nobody can recover your data, not even us. There is no \"forgot my PIN\". Pick one you will not forget."
   },
   "weighing": {
     "title": "Record weighing",
     "subtitle": "Weigh the bag and the app works out the mg for you. It uses weight differences — no need to empty the bag.",
     "whenLabel": "Weighing date & time",
-    "openFromDailyLog": "Record a bag weighing (automatic mg)",
+    "openFromDailyLog": "Weigh the bag (the app does the maths)",
     "leftoverBtn": "Some was left in the bag",
     "newBagBtn": "New bag",
     "backNormal": "← Normal",
@@ -207,26 +208,28 @@
       "body": "In one of the next versions, the app will keep only the clock Home. You log everything the same way; the news and the strategies you see here will not move there. You can switch now to get used to it, and come back to this one in Config → Home page while it still exists.",
       "switch": "Switch to the clock",
       "stay": "Stay for now"
-    }
+    },
+    "goalPerDay": "goal: up to {{n}} a day",
+    "goalKeepPerDay": "goal: {{n}} ± {{tol}} a day"
   },
   "alerts": {
-    "shortInterval": "Short break! {{hours}}h",
+    "shortInterval": "{{hours}}h since the last use",
     "goodInterval": "Good interval! {{hours}}h",
-    "watchDose": "Watch the dose ({{date}}): {{mg}}mg",
+    "watchDose": "Use on {{date}}: {{mg}} mg",
     "goodDose": "Dose ({{date}}): {{mg}}mg",
     "goodSleep": "Great! {{hours}}h sleep",
-    "lowSleep": "Sleep alert: {{hours}}h",
+    "lowSleep": "Sleep: {{hours}}h",
     "highRisk": "Today: {{hours}}h sleep and mood {{mood}}/10",
     "highRiskDesc": "Two low entries on the same day. It is what you logged, not a prediction of your day.",
     "moderateRiskSleep": "You slept {{hours}}h last night",
     "moderateRiskMood": "You logged mood {{mood}}/10",
     "moderateRiskDesc": "That is what you logged. The app does not predict how your day will go.",
     "goodBedtime": "Good! Bedtime: {{time}}",
-    "lateBedtime": "Late bedtime! {{time}}",
+    "lateBedtime": "You went to bed at {{time}}",
     "goodLastUse": "Good! Last use before midnight",
-    "lateLastUse": "Heads up: last log after midnight",
+    "lateLastUse": "Last use after midnight",
     "goodFrequency": "Way to go! Only {{count}} use(s) today",
-    "highFrequency": "Heads up! {{count}} uses today",
+    "highFrequency": "{{count}} uses so far today",
     "limitLastFail": "Last use at {{time}} — target: before {{target}}",
     "limitLastSuccess": "before {{target}} ✓",
     "firstNotBeforeFail": "1st use at {{time}} — target: {{hours}}h after waking",
@@ -255,7 +258,7 @@
     "firstUseEdit": "Edit date",
     "logout": "Log Out",
     "sync": "Device Synchronization",
-    "syncDescription": "Sync data between PC, phone, and other devices via cloud (Firebase).",
+    "syncDescription": "Keeps your data together across phone, computer and other devices, through the cloud.",
     "lastSync": "Last sync:",
     "syncing": "Syncing...",
     "syncNow": "Sync Now",
@@ -329,12 +332,17 @@
       {
         "emoji": "📅",
         "title": "Atypical days",
-        "content": "If a day was out of the ordinary (e.g. party, travel, extreme stress), you can mark it as \"atypical\" in the wellbeing log. Those days are excluded from analyses and goals so they don't skew your real patterns."
+        "content": "If a day was out of the ordinary (e.g. a party, a trip, being ill), you can mark it as \"atypical\" in the wellbeing log or at the end of History, under \"Days with missing or unusual records\". There you also mark days you did not log or did not weigh. Those days are left out of the analyses and goals."
       },
       {
         "emoji": "🎯",
         "title": "Goals",
         "content": "On Home, under «Goals», pick the ones you want: reduce or keep around a value, space out more, hours of sleep or bedtime. The app counts how many days each one was met and shows it in Patterns. Without goals, the app only describes."
+      },
+      {
+        "emoji": "⚖️",
+        "title": "Amount (mg)",
+        "content": "On Home, \"Log mg\" has two ways. Weigh the bag: you weigh when you refill (or just weigh), and the app works out what left the bag between two weighings. Or you write the total you already worked out. On days with no measurement the app does not invent values: they stay blank."
       },
       {
         "emoji": "📊",
@@ -349,7 +357,7 @@
       {
         "emoji": "🔒",
         "title": "Privacy & security",
-        "content": "All data is encrypted with your PIN. Not even the NEP team has access. Data is stored on your device and synced to your Firebase account (encrypted). If you lose your PIN, data cannot be recovered."
+        "content": "Everything you write is encrypted on your phone with your PIN before it is uploaded; the server only stores the encrypted block. Honest limit: a 4-digit PIN does not stop someone who can read the server. If you forget the PIN, nobody can recover the data, not even us. The PIN cannot be changed yet. In Config → Account you can delete the account and the data."
       },
       {
         "emoji": "❤️",
@@ -399,11 +407,28 @@
     "wordFormO": "cansado",
     "wordFormE": "cansade",
     "wordFormDesc": "Only matters in Portuguese, where words like “tired” change with gender (cansada · cansado · cansade). With nothing chosen, both forms show (cansada/o). It only changes what you read: your entries stay the same.",
-    "layoutCurrentLeaving": "\"The usual one\" is going away in one of the next versions; only the clock will stay."
+    "layoutCurrentLeaving": "\"The usual one\" is going away in one of the next versions; only the clock will stay.",
+    "deleteAccount": {
+      "link": "Delete my account and my data",
+      "title": "Delete the account and the data",
+      "what": "Deletes, for good: all your records in the cloud, the reminders, the account (email and password) and everything on this device. It cannot be undone.",
+      "notDeleted": "What this does NOT delete:",
+      "notOther": "Other devices where you have the app: close it there first and clear the site data on that device.",
+      "notBackup": "Copies you exported (backup files, PDF).",
+      "notResearch": "If you shared for research: the weekly summaries already sent. They are numbers only, no text, and are not linked to your account, so we cannot tell which ones are yours.",
+      "tip": "If you want to keep a copy, make the backup first in \"My data\".",
+      "password": "Your password (the account one, not the PIN)",
+      "confirm": "Delete everything for good",
+      "cancel": "Cancel",
+      "working": "Deleting…",
+      "errPassword": "The password is not right. Nothing was deleted.",
+      "errNetwork": "No internet connection. Nothing was deleted; try again when you are online.",
+      "errPartial": "Could not delete everything (it failed midway). The account still exists: try again with a good connection."
+    }
   },
   "modals": {
     "dailyLog": {
-      "title": "Log mg (my own calculation)",
+      "title": "Log mg",
       "dateLabel": "Which day?",
       "mgLabel": "Total used (mg) — your own calculation from the scale",
       "notesLabel": "Notes (optional)",
@@ -412,11 +437,12 @@
       "cycleLabel": "Which cycle is this total for? (wake → wake)",
       "cycleCurrent": "Current cycle — since {{from}}",
       "cycleRange": "{{from}} → {{to}}",
-      "scaleForCycle": "From the app (scale + taps), this cycle came to ≈{{mg}} mg.",
+      "scaleForCycle": "From the app (scale + uses), this cycle came to ≈{{mg}} mg.",
       "cycleTooLong": "(over 36 h — a wake-up is missing; does not count)",
-      "whatIsCycle": "This is the total for a whole cycle (wake to wake), calculated by you. It is not the amount of a single use — the app works that out from your taps and the scale.",
-      "whatIsDay": "This is the total for a whole day, calculated by you. It is not the amount of a single use — the app works that out from your taps and the scale.",
-      "cycleOtherDay": "Another, older day…"
+      "whatIsCycle": "This is the total for a whole cycle (wake to wake), calculated by you. It is not the amount of a single use — the app works that out from your uses and the scale.",
+      "whatIsDay": "This is the total for a whole day, calculated by you. It is not the amount of a single use — the app works that out from your uses and the scale.",
+      "cycleOtherDay": "Another, older day…",
+      "orManual": "or write the total you already worked out"
     },
     "wellbeing": {
       "title": "Well-being",
@@ -666,28 +692,19 @@
     "What version of yourself do you want to be in a year? What would you do today for that person?"
   ],
   "reflectiveQuestions": [
-    "Each day is a new opportunity to take care of yourself.",
     "Your pace is yours. There is no right calendar.",
     "Harm reduction is about caring for yourself, whatever direction you choose.",
-    "You are stronger than you think, even on difficult days.",
     "Taking care of yourself is not selfishness, it's survival.",
     "Small acts of care count.",
     "Your worth does not depend on what you use.",
     "Today is a good day to be kind to yourself.",
     "Days aren't linear, and that's okay.",
-    "You deserve compassion, especially from yourself.",
-    "Every conscious breath is an act of courage.",
-    "You don't have to do this alone. Support exists.",
-    "Your body is always on your side, even when it doesn't seem like it.",
     "Allowing yourself to rest is also productive.",
     "Ups and downs are information, not failures.",
-    "You're doing the best you can with what you have now.",
     "Looking without judging is already care.",
     "Your feelings are valid, all of them.",
-    "Seeking help is a sign of strength, not weakness.",
     "Only you know what's best for you today.",
     "Your story is yours to tell.",
-    "You are worthy of love and care, unconditionally.",
     "You can pause, look and choose, whenever you want.",
     "Self-care doesn't have to be perfect to be valid.",
     "You're learning about yourself, and that counts.",
@@ -775,7 +792,7 @@
   },
   "patterns": {
     "title": "Patterns",
-    "noData": "No data for this period",
+    "noData": "No uses logged in this period yet. Log one on Home, or pick another period above.",
     "periods": {
       "hoje": "📅 Today",
       "semana": "📊 Week",
@@ -852,8 +869,8 @@
         "lastLate": "use at {{time}}, after the time"
       },
       "targetSince": "Current goal ({{target}}) since {{date}}; earlier days count with the value at the time.",
-      "qtyDaily": "📅 Day by day (this is what the goal counts): midnight to midnight. Each day's number comes from your \"Log mg\"; if there is none, from the bag weighings, split across your taps (then it is an estimate). It shows peaks.",
-      "qtyCycle": "🔁 Cycle by cycle (this is what the goal counts): from when you wake up until you wake up again. Each cycle's number comes from your \"Log mg\" for that cycle; if there is none, from the bag scale, split across your taps (then it is an estimate). It shows peaks.",
+      "qtyDaily": "📅 Day by day (this is what the goal counts): midnight to midnight. Each day's number comes from your \"Log mg\"; if there is none, from the bag weighings, split across your uses (then it is an estimate). It shows peaks.",
+      "qtyCycle": "🔁 Cycle by cycle (this is what the goal counts): from when you wake up until you wake up again. Each cycle's number comes from your \"Log mg\" for that cycle; if there is none, from the bag scale, split across your uses (then it is an estimate). It shows peaks.",
       "qtyAvgCycles": "📊 On average: ≈{{mg}} mg per day (24 h), over the same {{n}} cycles",
       "qtyAvgDays": "📊 On average: ≈{{mg}} mg per day (over the same {{n}} days)",
       "qtyAvgAllExplain": "The mg of the cycles the goal counts — from \"Log mg\" or from the scale — divided by how long those cycles last. A 2-day cycle (a night without sleep) counts as 2 days. It hides peaks.",
@@ -872,7 +889,8 @@
         "first_not_before": "First use",
         "keep_frequency": "Keep frequency",
         "keep_quantity": "Keep amount"
-      }
+      },
+      "edit": "change goals"
     },
     "progress": {
       "comparisons": {
@@ -1129,7 +1147,8 @@
       "leanAway": "Away from your goal, but it may be chance.",
       "legend": "“Can't tell” = the difference may be just chance. Tap a row to see how many days went into it.",
       "selfCareNow": "💚 Self-care now",
-      "allFour": "All four on the same day: {{k}} of {{n}} days with records."
+      "allFour": "All four on the same day: {{k}} of {{n}} days with records.",
+      "otherWindow": "The Overall Reflection (in Analyses) compares a different window: the last 7 days with the 3 weeks before. So it may say something different."
     }
   },
   "firebase": {
@@ -1140,8 +1159,8 @@
     "creating": "Creating account...",
     "signIn": "Sign In",
     "infoTitle": "💜 Your personal account",
-    "infoText1": "Create an email and password to access your data on any device. You can use a made-up email if you want (e.g. myapp@email.com).",
-    "infoText2": "After login, you'll create a 4-digit PIN for extra security.",
+    "infoText1": "Create an email and a password to reach your data on any device. You can use a made-up email (e.g. myapp@email.com), but note: with an email that does not exist, \"Forgot password\" will not work.",
+    "infoText2": "After you log in, you create a 4-digit PIN. It is what encrypts the data.",
     "errUserNotFound": "Email not found. Create an account first.",
     "errWrongPassword": "Incorrect password.",
     "errEmailInUse": "This email is already registered. Log in instead.",
@@ -1302,7 +1321,7 @@
     "negative": "Negative",
     "totalLogged": "Total logged",
     "topEmotionsPatterns": "📊 Most Frequent Emotions & Weekly Patterns",
-    "topEmotions": "⭐ Top 10 Emotions",
+    "topEmotions": "Most logged",
     "byWeekday": "📅 By Day of Week",
     "bestWorstDay": "💡 Best day: {{best}}s ({{bestPct}}%). Most challenging: {{worst}}s ({{worstPct}}%).",
     "emotionsVsConsumption": "🔍 Emotions vs Use",
@@ -1319,7 +1338,7 @@
     "avgPerCycle": "Average",
     "perCycle": "per cycle",
     "topTriggersPatterns": "📊 Most Frequent Triggers & Weekly Patterns",
-    "topTriggers": "🎯 Top 10 Triggers",
+    "topTriggers": "Most logged",
     "mostTriggersDay": "💡 Weekday with the most triggers logged: {{day}} ({{count}}).",
     "triggersVsConsumption": "🔍 Triggers vs Use",
     "awarenessSection": "🧠 Awareness",
@@ -1450,7 +1469,9 @@
     "wbcEnergyLabel": "Energy",
     "wbcConsLabel": "💊 Consumptions",
     "wbcUse_one": "{{count}} use",
-    "wbcUse_other": "{{count}} uses"
+    "wbcUse_other": "{{count}} uses",
+    "triggersOld": "⚡ Triggers",
+    "impactNoCompare": "Cannot compare: there are almost no days without use in this period. This only says something to people who have days with and days without."
   },
   "triggers": {
     "Stress": "Stress",
@@ -1470,14 +1491,14 @@
     "Celebração": "Celebration"
   },
   "gaps": {
-    "title": "Fill gaps",
+    "title": "To complete",
     "titlePeriod": "7 days",
     "allFilled": "✓ All filled",
-    "gapCount": "{{count}} gap",
-    "gapsCount": "{{count}} gaps",
-    "fillInstruction": "Fill missing data",
+    "gapCount": "{{count}}",
+    "gapsCount": "{{count}}",
+    "fillInstruction": "Fill in what is missing",
     "markOkInstruction": "Mark as correct (e.g. didn't sleep, no cycle)",
-    "allComplete": "🎉 Great! All records complete for the last 7 days.",
+    "allComplete": "Nothing is missing in the last 7 days.",
     "consumption": "Use",
     "dailyLog": "Daily mg",
     "cycle": "Cycle",

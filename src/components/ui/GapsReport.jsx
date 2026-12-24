@@ -188,8 +188,8 @@ export const GapsReport = React.memo(({ onFillGap }) => {
       if (!hasCycle) gaps.push({ type: 'cycle', label: 'ciclo' });
       if (!hasWellbeingCore) gaps.push({ type: 'wellbeing', label: 'estado' });
       if (!hasEmotions) gaps.push({ type: 'emotions', label: 'emoções' });
-      if (!hasReflection) gaps.push({ type: 'reflection', label: 'reflexão' });
-      if (!hasThought) gaps.push({ type: 'thought', label: 'pensamento' });
+      // Reflexão e pensamentos NÃO entram: escrever é opcional, e contá-los todos
+      // os dias como "em falta" fazia disto uma lista de dívidas (v9.15.0).
 
       days.push({
         date: dateKey,
@@ -278,7 +278,6 @@ export const GapsReport = React.memo(({ onFillGap }) => {
                     <div className="text-sm font-semibold text-white">
                       {day.dayName}, {day.dayNumber} {day.monthName}
                     </div>
-                    <div className="text-xs text-gray-400">{day.date}</div>
                   </div>
                   <div className="text-xs font-medium text-yellow-400">
                     {activeGaps.length === 1 ? t('gaps.gapCount', { count: 1 }) : t('gaps.gapsCount', { count: activeGaps.length })}

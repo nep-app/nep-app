@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.14.2**
+**Versão actual: v9.15.0**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -187,6 +187,23 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
 - **v9.14.2:** aviso a quem ainda usa o Início antigo («A de sempre»): vai
   sair numa das próximas versões e fica só o relógio. Dá para mudar já ou
   ficar por agora; em Config → Página inicial diz-se o mesmo.
+- **v9.15.0:** revisão da app toda. **Novo:** apagar a conta e os dados
+  (Config → Conta; pede a password, apaga nuvem, conta e aparelho; os resumos
+  de investigação já enviados não se conseguem apagar e o ecrã diz porquê);
+  aviso ao criar o PIN de que esquecê-lo é perder os dados; aviso de que um
+  email inventado deixa de fora o «Esqueci a password». **Sai:** reflexão e
+  pensamento deixam de contar como «por preencher»; ranking #1–#10 das emoções;
+  nove frases do dia com tom de claque; alarmes («Atenção!», ⚠️) nos avisos das
+  metas. **Muda de sítio:** guia e redução de danos passam a secção própria no
+  topo das Definições; Comunidade vai para o fim; ferramentas do Histórico
+  (completar, marcar dias) passam para depois da lista; «mudar metas» também
+  nos Padrões; gatilhos (registos antigos) ficam recolhidos. **Textos:**
+  «toques» passa a «consumos»; vírgula decimal nas Análises; «Esta semana»
+  diz que a meta é por dia; ecrã da quantidade com a pesagem primeiro; textos
+  de segurança iguais em todo o lado; fim do português do Brasil no ecrã do
+  PIN. «Antes de consumir» (Impacto) diz numa frase quando não há dias sem
+  consumo para comparar. Mudar o PIN continua sem existir: hoje só refazia os
+  dados do aparelho e deixava a nuvem ilegível (ver PLANO-CHAVE.md).
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·

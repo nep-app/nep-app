@@ -294,7 +294,7 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
               <span className="mt-1.5 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-teal-500/25 border border-teal-300/60 text-[9px] font-semibold text-teal-50">{t('demoHome.tapHint')} <span aria-hidden="true">›</span></span>
             </>
           ) : (
-            <><span className="text-xs text-gray-400 px-10">{t('demoHome.noneYet')}</span><span className="mt-1.5 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-teal-500/25 border border-teal-300/60 text-[9px] font-semibold text-teal-50">{t('demoHome.tapHint')} <span aria-hidden="true">›</span></span></>
+            <><span className="text-xs text-gray-400 max-w-[8.5rem] text-center leading-snug">{t('demoHome.noneYet')}</span><span className="mt-1.5 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-teal-500/25 border border-teal-300/60 text-[9px] font-semibold text-teal-50">{t('demoHome.tapHint')} <span aria-hidden="true">›</span></span></>
           )}
         </span>
       </button>
@@ -653,7 +653,7 @@ function WeekDots({ goals }) {
     <section className="w-full px-1">
       <div className="flex justify-between items-center mb-1.5 border-b border-gray-700/60 pb-1">
         <span className="text-[11px] uppercase tracking-wide text-gray-500">{t('home.thisWeek')}</span>
-        <span className="text-[11px] text-gray-500">{total}x{Number.isFinite(target) ? ` · ${t('home.goalTarget')}: ≤${target}x` : Number.isFinite(keepTarget) ? ` · ${t('home.goalTarget')}: ${keepTarget} ± ${keepTol}x` : ''}</span>
+        <span className="text-[11px] text-gray-500">{total}x{Number.isFinite(target) ? ` · ${t('home.goalPerDay', { n: target })}` : Number.isFinite(keepTarget) ? ` · ${t('home.goalKeepPerDay', { n: keepTarget, tol: keepTol })}` : ''}</span>
       </div>
       <div className="flex justify-between">
         {days.map(d => (

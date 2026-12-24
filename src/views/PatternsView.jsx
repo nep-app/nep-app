@@ -22,7 +22,8 @@ export function PatternsView({
     patternsPeriodOffset,
     setPatternsPeriodOffset,
     patternView,
-    setPatternView
+    setPatternView,
+    onEditGoals
 }) {
     const { consumptions, wellbeingLogs, cycles, dailyLogs, goals, fullDataLoaded } = useData();
     // Meta de reduzir a frequência (consumos/dia), se a pessoa a tiver ativa.
@@ -1337,7 +1338,13 @@ export function PatternsView({
                                                     const ICON = { reduce_frequency: '🔢', reduce_quantity: '⚖️', limit_last: '🌙', increase_interval: '⏳', sleep_hours: '😴', bedtime_before: '🛏️', first_not_before: '☀️', keep_frequency: '🎚️', keep_quantity: '⚖️' };
                                                     return (
                                                         <div className={CARD}>
-                                                            <h3 className="font-semibold text-white mb-1">{t('patterns.goals.title')} <span className="text-xs font-normal text-gray-400">{t('patterns.goals.subtitle', 'dias cumpridos · toca para ver')}</span></h3>
+                                                            <div className="flex items-start justify-between gap-2">
+                                                                <h3 className="font-semibold text-white mb-1">{t('patterns.goals.title')} <span className="text-xs font-normal text-gray-400">{t('patterns.goals.subtitle', 'dias cumpridos · toca para ver')}</span></h3>
+                                                                {/* As metas viam-se aqui mas só se mudavam no Início. */}
+                                                                {onEditGoals && (
+                                                                    <button onClick={onEditGoals} className="flex-shrink-0 text-xs text-purple-300 hover:text-white underline">{t('patterns.goals.edit')}</button>
+                                                                )}
+                                                            </div>
                                                             <div className="divide-y divide-gray-700">
                                                                 {goalsAnalysis.goalBreakdown.map(goal => {
                                                                     const keep = isKeepGoal(goal.type);
@@ -2033,6 +2040,7 @@ export function PatternsView({
                                                             {t(M + 'legend', '«Não se sabe» = a diferença pode ser só acaso. Toca numa linha para veres quantos dias entraram na conta.')}
                                                             {todayInRecent && ` ${t('patterns.progress.todayNote', 'Hoje ainda vai a meio: fica fora das médias de consumos, mg e autocuidado (conta no sono, humor, energia e emoções).')}`}
                                                         </p>
+                                                        <p className="text-[11px] leading-snug text-gray-500 mt-1.5">{t(M + 'otherWindow')}</p>
                                                     </div>
                                                 ),
                                                 selfCare: () => {

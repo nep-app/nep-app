@@ -1378,6 +1378,7 @@ export function AuthenticatedApp() {
                                         setPatternsPeriodOffset={setPatternsPeriodOffset}
                                         patternView={patternView}
                                         setPatternView={setPatternView}
+                                        onEditGoals={() => setShowGoalModal(true)}
                                     />
                                 </Suspense>
                             )}

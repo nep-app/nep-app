@@ -39,9 +39,6 @@ export const DailyLogModal = ({
           </button>
         </div>
         <div className="space-y-4">
-          {/* Dizer logo o que isto é: um TOTAL feito pela pessoa, não a
-             quantidade de um consumo (os toques + a balança tratam disso). */}
-          <p className="text-xs text-gray-400 -mt-2">{t(cycleOptions && cycleOptions.length ? 'modals.dailyLog.whatIsCycle' : 'modals.dailyLog.whatIsDay')}</p>
           {onOpenWeighing && (
             <button
               onClick={onOpenWeighing}
@@ -50,6 +47,12 @@ export const DailyLogModal = ({
               ⚖️ {t('weighing.openFromDailyLog')}
             </button>
           )}
+          {onOpenWeighing && (
+            <p className="text-xs text-gray-500 text-center">{t('modals.dailyLog.orManual')}</p>
+          )}
+          {/* Dizer logo o que isto é: um TOTAL feito pela pessoa, não a
+             quantidade de um consumo (os toques + a balança tratam disso). */}
+          <p className="text-xs text-gray-400">{t(cycleOptions && cycleOptions.length ? 'modals.dailyLog.whatIsCycle' : 'modals.dailyLog.whatIsDay')}</p>
           <div>
             {/* O total que calculaste (tara e contas feitas por ti) — o mesmo que
                a balança faz pela app. Com ciclos, é o total DE UM CICLO

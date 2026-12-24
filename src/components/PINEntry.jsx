@@ -157,6 +157,8 @@ export const PINEntry = ({ onComplete, title, subtitle, error }) => {
             <div className="text-xs text-purple-300">
               <p className="font-medium mb-1">{t('pin.securityTitle')}</p>
               <p className="opacity-90">{t('pin.securityText')}</p>
+              {/* Sem o PIN não há recuperação: diz-se ANTES de a pessoa o escolher. */}
+              <p className="mt-2 text-amber-200 font-medium">{t('pin.forgetWarning')}</p>
             </div>
           </div>
         </div>

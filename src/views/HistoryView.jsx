@@ -298,7 +298,7 @@ export function HistoryView({
             case 'negative':
                 return isEN ? '⚖️ weights look swapped (negative result)' : '⚖️ pesos parecem trocados (deu negativo)';
             case 'missingTouches':
-                return isEN ? '➕ uses missing in this period' : '➕ faltam toques registados neste período';
+                return isEN ? '➕ uses missing in this period' : '➕ faltam consumos registados neste período';
             case 'emptyMgLog':
                 return isEN ? '📊 "Log mg" saved without a number' : '📊 "Registar mg" guardado sem número';
             case 'unlogged':
@@ -312,9 +312,9 @@ export function HistoryView({
                 // não tem nenhum (não é "não pesavas" — pesava-se, à mão).
                 return isEN ? '📊 no mg logged this day (before bag weighings)' : '📊 sem "Registar mg" neste dia (antes das pesagens do saco)';
             case 'afterLastWeighing':
-                return isEN ? '⚖️ no weighing after these uses yet' : '⚖️ ainda não há pesagem depois destes toques';
+                return isEN ? '⚖️ no weighing after these uses yet' : '⚖️ ainda não há pesagem depois destes consumos';
             case 'outsideAnyPeriod':
-                return isEN ? '⚖️ uses outside any closed weighing' : '⚖️ toques fora de pesagens fechadas';
+                return isEN ? '⚖️ uses outside any closed weighing' : '⚖️ consumos fora de pesagens fechadas';
             default:
                 return isEN ? '⚖️ no weighing covering the whole day' : '⚖️ sem pesagem que cubra o dia todo';
         }
@@ -524,8 +524,8 @@ export function HistoryView({
                                 {isEN ? 'Since the previous weighing: ' : 'Desde a pesagem anterior: '}
                                 <span className="font-bold">{gasto.consumed}</span> mg
                                 {gasto.doseCount > 0 && (
-                                    <> {isEN ? 'in' : 'em'} {gasto.doseCount} {isEN ? 'uses' : 'toques'}
-                                    {gasto.mgPerDose != null && <> (~{gasto.mgPerDose} mg/{isEN ? 'use' : 'toque'})</>}</>
+                                    <> {isEN ? 'in' : 'em'} {gasto.doseCount} {isEN ? 'uses' : 'consumos'}
+                                    {gasto.mgPerDose != null && <> (~{gasto.mgPerDose} mg/{isEN ? 'use' : 'consumo'})</>}</>
                                 )}
                                 {/* Quanto custou o que se MEDIU, ao preço por grama da
                                    substância principal nesse dia (Substâncias). Sem
@@ -563,10 +563,10 @@ export function HistoryView({
                                     {info && (
                                         <div className="text-gray-300">
                                             {isEN ? 'Period' : 'Período'} {fmtD(info.start)} → {fmtD(info.end)}
-                                            {' · '}{info.doseCount} {isEN ? 'uses' : 'toques'}
+                                            {' · '}{info.doseCount} {isEN ? 'uses' : 'consumos'}
                                             {info.mgPerDose != null && (
                                                 <>
-                                                    {' · '}{isEN ? 'would give' : 'daria'} <span className="font-bold">~{info.mgPerDose}</span> mg/{isEN ? 'use' : 'toque'}
+                                                    {' · '}{isEN ? 'would give' : 'daria'} <span className="font-bold">~{info.mgPerDose}</span> mg/{isEN ? 'use' : 'consumo'}
                                                     {typicalPerDose != null && (
                                                         <> ({isEN ? 'your usual' : 'o teu normal'} ~{Math.round(typicalPerDose)})</>
                                                     )}
@@ -686,16 +686,6 @@ export function HistoryView({
                                             </div>
                                         </div>
                                     )}
-
-                                    {/* Gaps Report - Preencher dados em falta */}
-                                    {handleFillGap && <GapsReport onFillGap={handleFillGap} />}
-
-                                    {/* Dias que simplesmente não foram registados: dado em
-                                        falta, não um dia a zero. Fica ao lado dos gaps porque
-                                        é a resposta para quando não há nada a preencher. */}
-                                    {/* MARCAR UM DIA: uma pergunta só ("o que aconteceu?") com as
-                                        três situações, cada uma a dizer o que tira e o que deixa. */}
-                                    <DayMarksPanel />
 
                                     {/* Período e tipo de registo: uma linha de texto + pílulas (ver PeriodBar). */}
                             <PeriodBar
@@ -848,7 +838,7 @@ export function HistoryView({
                                                                             {cycle.sleep != null && (
                                                                                 <div className="text-sm mb-1 text-gray-300">
                                                                                     <span className="text-gray-400">{t('history.sleepHours')} </span>
-                                                                                    <span className="font-medium">{cycle.sleep}h</span>
+                                                                                    <span className="font-medium">{isEN ? cycle.sleep : String(cycle.sleep).replace('.', ',')}h</span>
                                                                                 </div>
                                                                             )}
                                                                             {cycle.triggers && cycle.triggers.length > 0 && (
@@ -1042,7 +1032,7 @@ export function HistoryView({
                                                             {balanceWeek ? (
                                                                 <>
                                                                     <p className="text-sm text-gray-200">≈ <span className="font-semibold text-green-300">{balanceWeek.mgPerDay} mg</span> {isEN ? 'per day' : 'por dia'} <span className="text-xs text-gray-500">· {isEN ? `the scale covers ~${balanceWeek.coveredDays} of ${balanceWeek.spanDays} days` : `a balança cobre ~${balanceWeek.coveredDays} dos ${balanceWeek.spanDays} dias`}</span></p>
-                                                                    <p className="text-xs text-gray-500 mt-1">{isEN ? 'Everything that left the bag, divided by the time between weighings. It does not depend on your taps, but it hides peaks: one very high day gets diluted.' : 'Tudo o que saiu do saco a dividir pelo tempo entre pesagens. Não depende dos toques, mas esconde os picos: um dia muito alto fica diluído.'}</p>
+                                                                    <p className="text-xs text-gray-500 mt-1">{isEN ? 'Everything that left the bag, divided by the time between weighings. It does not depend on your taps, but it hides peaks: one very high day gets diluted.' : 'Tudo o que saiu do saco a dividir pelo tempo entre pesagens. Não depende dos consumos, mas esconde os picos: um dia muito alto fica diluído.'}</p>
                                                                 </>
                                                             ) : (
                                                                 <p className="text-xs text-gray-500">{isEN ? 'Not enough weighings in the last 7 days to know (at least 2 days covered).' : 'Ainda não se sabe: as pesagens dos últimos 7 dias cobrem menos de 2 dias.'}</p>
@@ -1054,7 +1044,7 @@ export function HistoryView({
                                                     {metrics?.mgByCycleMode && (
                                                         <div className="mb-5 pb-4 border-b border-gray-700">
                                                             <h4 className="text-sm font-semibold text-white mb-1">{isEN ? 'Total per cycle (wake → wake)' : 'Total por ciclo (acordar → acordar)'}</h4>
-                                                            <p className="text-xs text-gray-500 mb-3">{isEN ? 'From when you woke up until you woke up again — this is what your mg goal counts. The app splits what left the bag across your taps, as if they were all the same size, so it is an estimate. It shows peaks. Cycles without a reliable value (a tap without a weighing, a day marked not logged or atypical, a missing wake-up) are not shown.' : 'De quando acordaste até voltares a acordar — é isto que a meta de mg conta. A app divide o que saiu do saco pelos toques, como se fossem todos do mesmo tamanho: por isso é uma estimativa. Mostra os picos. Ciclos sem valor fiável (um toque sem pesagem, um dia marcado "não registei" ou atípico, um acordar por registar) não aparecem.'}</p>
+                                                            <p className="text-xs text-gray-500 mb-3">{isEN ? 'From when you woke up until you woke up again — this is what your mg goal counts. The app splits what left the bag across your taps, as if they were all the same size, so it is an estimate. It shows peaks. Cycles without a reliable value (a tap without a weighing, a day marked not logged or atypical, a missing wake-up) are not shown.' : 'De quando acordaste até voltares a acordar — é isto que a meta de mg conta. A app divide o que saiu do saco pelos consumos, como se fossem todos do mesmo tamanho: por isso é uma estimativa. Mostra os picos. Ciclos sem valor fiável (um consumo sem pesagem, um dia marcado "não registei" ou atípico, um acordar por registar) não aparecem.'}</p>
                                                             {(metrics.mgCycles || []).length === 0 ? (
                                                                 <p className="text-xs text-gray-400">{isEN ? 'No cycle with a reliable value yet.' : 'Ainda não há nenhum ciclo com valor fiável.'}</p>
                                                             ) : (
@@ -1114,7 +1104,7 @@ export function HistoryView({
                                                             {(!metrics?.mgByCycleMode || showCalendarDays) && (
                                                             <p className="text-xs text-gray-500 mb-3">{metrics?.mgByCycleMode
                                                                 ? (isEN ? 'The same calculation, cut at midnight instead of when you wake up. Days without a reliable value are not shown.' : 'A mesma conta, cortada à meia-noite em vez de quando acordas. Dias sem valor fiável não aparecem.')
-                                                                : (isEN ? 'How much on each day — this is what your mg goal counts. On weighed days, the app splits what left the bag across that period\'s taps, as if they were all the same size, so it is an estimate. It shows peaks. Days without a reliable value are not shown.' : 'Quanto foi em cada dia — é isto que a meta de mg conta. Nos dias pesados, a app divide o que saiu do saco pelos toques desse período, como se fossem todos do mesmo tamanho: por isso é uma estimativa. Mostra os picos. Dias sem valor fiável não aparecem.')}</p>
+                                                                : (isEN ? 'How much on each day — this is what your mg goal counts. On weighed days, the app splits what left the bag across that period\'s taps, as if they were all the same size, so it is an estimate. It shows peaks. Days without a reliable value are not shown.' : 'Quanto foi em cada dia — é isto que a meta de mg conta. Nos dias pesados, a app divide o que saiu do saco pelos consumos desse período, como se fossem todos do mesmo tamanho: por isso é uma estimativa. Mostra os picos. Dias sem valor fiável não aparecem.')}</p>
                                                             )}
                                                             <div className="space-y-1">
                                                                 {(metrics?.mgByCycleMode && !showCalendarDays ? [] : showAllDoseDays ? derivedDaysList : derivedDaysList.slice(0, 7)).map(d => (
@@ -1178,7 +1168,7 @@ export function HistoryView({
                                                                                         <div className="text-[11px] text-gray-500 mt-1 leading-snug">
                                                                                             {isEN
                                                                                                 ? `${d.detail.consumed} mg left the bag with only ${d.detail.doseCount} uses logged (≈${d.detail.mgPerDose} mg/use vs your usual ~${d.detail.typical}). If you remember the missing uses, add them and the value comes back — if not, the ${d.detail.consumed} mg are still counted under "Per weighed period" above.`
-                                                                                                : `Saíram ${d.detail.consumed} mg do saco com apenas ${d.detail.doseCount} toques registados (≈${d.detail.mgPerDose} mg/toque, o teu normal ~${d.detail.typical}). Se te lembrares dos toques que faltam, regista-os e o valor volta — se não, os ${d.detail.consumed} mg continuam contados em "Por período pesado", aqui em cima.`}
+                                                                                                : `Saíram ${d.detail.consumed} mg do saco com apenas ${d.detail.doseCount} consumos registados (≈${d.detail.mgPerDose} mg/consumo, o teu normal ~${d.detail.typical}). Se te lembrares dos consumos que faltam, regista-os e o valor volta — se não, os ${d.detail.consumed} mg continuam contados em "Por período pesado", aqui em cima.`}
                                                                                         </div>
                                                                                     )}
                                                                                     {/* Período que atravessa dias "não registei": dizer o que
@@ -1254,7 +1244,7 @@ export function HistoryView({
                                                                 <p className="text-xs text-gray-500 mt-1 mb-2">
                                                                     {isEN
                                                                         ? 'What actually left the bag between two weighings. This comes from the scale, so it holds even when uses are missing.'
-                                                                        : 'O que saiu mesmo do saco entre duas pesagens. Vem da balança, por isso vale mesmo quando faltam toques.'}
+                                                                        : 'O que saiu mesmo do saco entre duas pesagens. Vem da balança, por isso vale mesmo quando faltam consumos.'}
                                                                 </p>
                                                                 <div className="space-y-1">
                                                                     {weighedPeriods.slice(0, showAllPeriods ? undefined : 8).map(p => {
@@ -1271,8 +1261,8 @@ export function HistoryView({
                                                                                         24h só com pelo menos ~1 dia — um período de poucas horas
                                                                                         esticado a 24h dava um número que não aconteceu. */}
                                                                                     {(() => { const h = (p.end - p.start) / 3600000; return h < 48 ? `~${Math.max(1, Math.round(h))} h` : `~${Math.round(h / 24)} ${isEN ? 'days' : 'dias'}`; })()}
-                                                                                    {' · '}{p.doseCount} {isEN ? 'uses' : 'toques'}
-                                                                                    {p.mgPerDose != null && !(p.unloggedDays?.length > 0 || p.unsureDays?.length > 0) && <> · ≈{p.mgPerDose} mg/{isEN ? 'use' : 'toque'}</>}
+                                                                                    {' · '}{p.doseCount} {isEN ? 'uses' : 'consumos'}
+                                                                                    {p.mgPerDose != null && !(p.unloggedDays?.length > 0 || p.unsureDays?.length > 0) && <> · ≈{p.mgPerDose} mg/{isEN ? 'use' : 'consumo'}</>}
                                                                                     {(p.end - p.start) >= 20 * 3600000 && !(p.unloggedDays?.length > 0 || p.unsureDays?.length > 0) && <>{' · ≈'}{Math.round(p.consumed / ((p.end - p.start) / 86400000))} mg {isEN ? 'per 24h' : 'por 24h'}</>}
                                                                                 </div>
                                                                                 {/* O total continua fiável (veio da balança); o mg/toque
@@ -1281,7 +1271,7 @@ export function HistoryView({
                                                                                     <div className="text-[11px] text-amber-400/70 mt-0.5 leading-snug">
                                                                                         {isEN
                                                                                             ? `Includes ${p.unloggedDays.length} day(s) you marked as not logged. On those days there may have been a refill that was never logged, so at least ${p.consumed} mg left the bag — maybe more. And there is no way to know how much each use was.`
-                                                                                            : `Apanha ${p.unloggedDays.length} dia(s) que marcaste como "não registei". Nesses dias pode ter havido um enchimento que não ficou registado: por isso saíram pelo menos ${p.consumed} mg — talvez mais. E não dá para saber quanto foi cada toque.`}
+                                                                                            : `Apanha ${p.unloggedDays.length} dia(s) que marcaste como "não registei". Nesses dias pode ter havido um enchimento que não ficou registado: por isso saíram pelo menos ${p.consumed} mg — talvez mais. E não dá para saber quanto foi cada consumo.`}
                                                                                     </div>
                                                                                 )}
                                                                                 {!(p.unloggedDays?.length > 0) && p.unsureDays?.length > 0 && (
@@ -1613,7 +1603,7 @@ export function HistoryView({
                                                                     {cycle.sleep != null && (
                                                                         <div className="text-sm mb-1 text-gray-300">
                                                                             <span className="text-gray-400">{t('history.sleepHours')} </span>
-                                                                            <span className="font-medium">{cycle.sleep}h</span>
+                                                                            <span className="font-medium">{isEN ? cycle.sleep : String(cycle.sleep).replace('.', ',')}h</span>
                                                                         </div>
                                                                     )}
                                                                     {cycle.triggers && cycle.triggers.length > 0 && (
@@ -1651,6 +1641,19 @@ export function HistoryView({
 
                                         </div>
                                     )}
+                                    {/* Ferramentas (completar, marcar dias) DEPOIS do histórico:
+                                        quem abre este ecrã vem ver registos (v9.15.0). */}
+                                    <div className="mt-6 space-y-4">
+                                    {/* Gaps Report - Preencher dados em falta */}
+                                    {handleFillGap && <GapsReport onFillGap={handleFillGap} />}
+
+                                    {/* Dias que simplesmente não foram registados: dado em
+                                        falta, não um dia a zero. Fica ao lado dos gaps porque
+                                        é a resposta para quando não há nada a preencher. */}
+                                    {/* MARCAR UM DIA: uma pergunta só ("o que aconteceu?") com as
+                                        três situações, cada uma a dizer o que tira e o que deixa. */}
+                                    <DayMarksPanel />
+                                    </div>
                                 </div>
     );
 }

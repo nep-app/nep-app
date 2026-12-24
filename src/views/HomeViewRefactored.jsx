@@ -223,7 +223,7 @@ export function HomeViewRefactored({
       if (lastTime > 0) {
         const hoursSince = (now.getTime() - lastTime) / 3600000;
         if (meetsGoal('increase_interval', hoursSince, intervalGoal.target) === false) {
-          reasons.push({ text: t('alerts.shortInterval', { hours: parseFloat(hoursSince.toFixed(1)) }), emoji: '⚠️', color: 'orange', type: 'negative', urge: true, goalId: intervalGoal.id, goalType: intervalGoal.type });
+          reasons.push({ text: t('alerts.shortInterval', { hours: parseFloat(hoursSince.toFixed(1)) }), emoji: '⏱️', color: 'orange', type: 'negative', urge: true, goalId: intervalGoal.id, goalType: intervalGoal.type });
         }
       }
     }
@@ -235,7 +235,7 @@ export function HomeViewRefactored({
       const todayCount = cons.filter(c => (c.date || safeToISODate(c.timestamp)) === todayKey).length;
       // Consumir agora passaria a meta? (o próximo consumo já não cabe)
       if (meetsGoal('reduce_frequency', todayCount + 1, freqGoal.target) === false) {
-        reasons.push({ text: t('alerts.highFrequency', { count: todayCount }), emoji: '⚠️', color: 'orange', type: 'negative', urge: true, goalId: freqGoal.id, goalType: freqGoal.type });
+        reasons.push({ text: t('alerts.highFrequency', { count: todayCount }), emoji: '🔢', color: 'orange', type: 'negative', urge: true, goalId: freqGoal.id, goalType: freqGoal.type });
       }
     }
 

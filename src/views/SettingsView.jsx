@@ -13,6 +13,8 @@ import { APP_THEMES, DEMO_THEMES, applyDemoTheme, readAppTheme, saveAppTheme, re
 import { useDemoPrefs, saveAppLayout } from '../demo/DemoPrefsContext';
 import { setWordForm, applyWordForm } from '../constants/emotions';
 import { useWordForm } from '../hooks/useWordForm';
+import { deleteAccountAndData } from '../utils/deleteAccount';
+import { getFirebaseAuth, getFirebaseDb } from '../utils/firebase';
 
 // Género das palavras: "cansada" · "cansado" · "cansade" (a app mostra as duas
 // formas, "cansada/o", como até agora). Só muda o que se lê; os dados gravam
@@ -69,6 +71,70 @@ function Section({ icon, title, subtitle, defaultOpen = false, flat = false, chi
                     {children}
                 </div>
             )}
+        </div>
+    );
+}
+
+// ── Apagar a conta e os dados ───────────────────────────────────────────────
+// Um link discreto no fim da Conta; o ecrã diz o que apaga e o que NÃO consegue
+// apagar, e pede a password da conta (não o PIN) antes de tocar em nada.
+function DeleteAccount() {
+    const { t } = useTranslation();
+    const [open, setOpen] = useState(false);
+    const [password, setPassword] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState(null);
+    let demo = false;
+    try { demo = localStorage.getItem('nep_demo') === '1'; } catch { /* sem armazenamento */ }
+    if (demo) return null;
+    const K = 'settings.deleteAccount.';
+    const run = async () => {
+        if (!password || busy) return;
+        setBusy(true); setError(null);
+        const res = await deleteAccountAndData({ auth: getFirebaseAuth(), db: getFirebaseDb(), password });
+        if (res.ok) { window.location.reload(); return; }
+        setBusy(false);
+        setError(res.reason === 'password' ? 'errPassword' : res.reason === 'network' ? 'errNetwork' : 'errPartial');
+    };
+    if (!open) {
+        return (
+            <button onClick={() => setOpen(true)} className="w-full text-xs text-gray-500 hover:text-gray-300 underline pt-1">
+                {t(K + 'link')}
+            </button>
+        );
+    }
+    return (
+        <div className="border border-red-800/60 bg-red-950/30 rounded-lg p-4 space-y-3 text-sm">
+            <p className="font-semibold text-white">{t(K + 'title')}</p>
+            <p className="text-gray-200 leading-relaxed">{t(K + 'what')}</p>
+            <div>
+                <p className="text-gray-300 font-medium">{t(K + 'notDeleted')}</p>
+                <ul className="list-disc pl-5 mt-1 space-y-1 text-xs text-gray-400 leading-relaxed">
+                    <li>{t(K + 'notOther')}</li>
+                    <li>{t(K + 'notBackup')}</li>
+                    <li>{t(K + 'notResearch')}</li>
+                </ul>
+            </div>
+            <p className="text-xs text-gray-400">{t(K + 'tip')}</p>
+            <label className="block">
+                <span className="text-xs text-gray-300">{t(K + 'password')}</span>
+                <input
+                    type="password" autoComplete="current-password" value={password}
+                    onChange={(e) => { setPassword(e.target.value); setError(null); }}
+                    className="mt-1 w-full bg-gray-900 border border-gray-600 rounded-lg px-3 py-2 text-white"
+                />
+            </label>
+            {error && <p role="alert" className="text-amber-300 text-xs">{t(K + error)}</p>}
+            <div className="flex gap-2">
+                <button onClick={() => { setOpen(false); setPassword(''); setError(null); }} disabled={busy}
+                    className="flex-1 bg-gray-700 hover:bg-gray-600 text-gray-200 py-2 rounded-lg font-medium disabled:opacity-50">
+                    {t(K + 'cancel')}
+                </button>
+                <button onClick={run} disabled={busy || !password}
+                    className="flex-1 bg-red-700 hover:bg-red-600 text-white py-2 rounded-lg font-medium disabled:opacity-50">
+                    {busy ? t(K + 'working') : t(K + 'confirm')}
+                </button>
+            </div>
         </div>
     );
 }
@@ -134,7 +200,7 @@ function ThemeSettings({ demo = false }) {
     );
 }
 
-// ── Guia de utilização (só a lista; entra dentro de "Sobre e ajuda") ────────
+// ── Guia de utilização (só a lista; secção própria no topo das Definições) ──
 function GuideAccordion() {
     const { t, i18n } = useTranslation();
     const [openIdx, setOpenIdx] = useState(null);
@@ -344,6 +410,15 @@ export const SettingsView = ({
                 </div>
             </div>
 
+            {/* ── Guia e redução de danos: é o conteúdo mais útil, por isso fica à
+                 vista (estava dentro de "Sobre, ajuda e legal"). ── */}
+            <Section
+                icon={<span className="text-lg" aria-hidden="true">📖</span>}
+                title={pt ? 'Guia e redução de danos' : 'Guide & harm reduction'}
+            >
+                <GuideAccordion />
+            </Section>
+
             {/* ── Início, cores e notificações (tudo junto) ── */}
             <Section
                 icon={<Icons.Bell className="w-5 h-5 text-gray-400" />}
@@ -440,33 +515,6 @@ export const SettingsView = ({
                     <div className="mt-3"><IntentionOptionsSettings consumptions={dataConsumptions} /></div>
                 </details>
             </Section>
-
-            {/* ── Comunidade / Fórum (atalho externo) ── */}
-            <div className="bg-gray-800 border-gray-700 rounded-xl p-4 border">
-                <h3 className="font-semibold text-white mb-1 flex items-center gap-2">
-                    💬 {pt ? 'Comunidade' : 'Community'}
-                </h3>
-                <p className="text-xs text-gray-400 mb-3">
-                    {pt
-                        ? 'Um fórum anónimo de apoio entre pessoas — observar, não julgar.'
-                        : 'An anonymous peer-support forum — notice, don\'t judge.'}
-                </p>
-                <a
-                    href={COMMUNITY_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full bg-transparent border-2 border-purple-500 text-purple-300 py-3 rounded-lg hover:bg-purple-500/10 transition-all font-medium flex items-center justify-center gap-2"
-                >
-                    <span>💬</span>
-                    {pt ? 'Abrir a Comunidade' : 'Open the Community'}
-                    <span aria-hidden="true">↗</span>
-                </a>
-                <p className="text-xs text-gray-500 mt-2 leading-relaxed">
-                    {pt
-                        ? 'Abre num sítio à parte, no navegador. É público — o que escreveres lá pode ser lido por outras pessoas. O teu diário privado continua fechado à chave e não vai contigo.'
-                        : 'Opens separately in your browser. It is public — what you write there can be read by others. Your private journal stays locked and does not go with you.'}
-                </p>
-            </div>
 
             {/* As secções que abrem/fecham ficam numa só caixa, separadas por linhas. */}
             <div className="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden divide-y divide-gray-700">
@@ -717,13 +765,14 @@ export const SettingsView = ({
                         <Icons.LogOut className="w-4 h-4" />
                         {t('settings.logout')}
                     </button>
+                    <DeleteAccount />
                 </div>
             </Section>
 
             {/* ── Sobre, ajuda e legal (tudo no mesmo dropdown) ── */}
             <Section flat
                 icon={<Icons.Info className="w-5 h-5 text-gray-400" />}
-                title={pt ? 'Sobre, ajuda e legal' : 'About, help & legal'}
+                title={pt ? 'Sobre, contacto e legal' : 'About, contact & legal'}
             >
                 <div className="space-y-4 text-sm text-gray-300">
                     {/* Sobre */}
@@ -735,15 +784,6 @@ export const SettingsView = ({
                             <p>{t('settings.version', { version: APP_VERSION })}</p>
                             <p className="mt-1">{t('settings.copyright')}</p>
                         </div>
-                    </div>
-
-                    {/* Como usar */}
-                    <div className="pt-2 border-t border-gray-700">
-                        <p className="font-medium text-gray-200 mb-2 flex items-center gap-2">
-                            <Icons.Info className="w-4 h-4 text-gray-400" />
-                            {t('settings.guideHeader')}
-                        </p>
-                        <GuideAccordion />
                     </div>
 
                     {/* Contacto */}
@@ -798,6 +838,33 @@ export const SettingsView = ({
             </Section>
 
             </div>
+            {/* ── Comunidade / Fórum (atalho externo; depois das definições, não no meio delas) ── */}
+            <div className="bg-gray-800 border-gray-700 rounded-xl p-4 border">
+                <h3 className="font-semibold text-white mb-1 flex items-center gap-2">
+                    💬 {pt ? 'Comunidade' : 'Community'}
+                </h3>
+                <p className="text-xs text-gray-400 mb-3">
+                    {pt
+                        ? 'Um fórum anónimo de apoio entre pessoas — observar, não julgar.'
+                        : 'An anonymous peer-support forum — notice, don\'t judge.'}
+                </p>
+                <a
+                    href={COMMUNITY_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-transparent border-2 border-purple-500 text-purple-300 py-3 rounded-lg hover:bg-purple-500/10 transition-all font-medium flex items-center justify-center gap-2"
+                >
+                    <span>💬</span>
+                    {pt ? 'Abrir a Comunidade' : 'Open the Community'}
+                    <span aria-hidden="true">↗</span>
+                </a>
+                <p className="text-xs text-gray-500 mt-2 leading-relaxed">
+                    {pt
+                        ? 'Abre num sítio à parte, no navegador. É público — o que escreveres lá pode ser lido por outras pessoas. O teu diário privado continua fechado à chave e não vai contigo.'
+                        : 'Opens separately in your browser. It is public — what you write there can be read by others. Your private journal stays locked and does not go with you.'}
+                </p>
+            </div>
+
             {/* ── Privacidade e segurança (no fundo, sem repetir) ── */}
             <div className="bg-gray-800/40 border-gray-700 rounded-xl p-4 border border-gray-700">
                 <div className="flex items-start gap-2">

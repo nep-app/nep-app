@@ -33,5 +33,6 @@
 * `src/utils/encryption.js` & `dexieEncryption.js` — Criptografia AES-256-GCM + PBKDF2 (100k iterações) por item.
 * `src/utils/helpers.js` — Gestão de datas locais (`getTodayKey`, `safeToISODate`).
 * `src/utils/mgDerivation.js` — Algoritmo de distribuição de mg medidas entre ciclos de pesagem.
+* `src/utils/deleteAccount.js` — Apagar a conta e os dados (password → nuvem → conta → aparelho). Os resumos de investigação não se apagam. Botão em Definições → Conta.
 * `src/utils/urgeLog.js` — Registo local de eventos do "Surfar o Impulso".
 * `src/utils/substances.js` + `src/hooks/useSubstances.js` + `src/components/SubstancePicker.jsx` — Lista de substâncias de cada pessoa (coleção cifrada `substances`, sincronizada) e escolha do que foi em cada consumo (`consumption.substances: [{ name, amount }]`). Só a principal conta nas contas; a principal guarda datas (`principalSince` + `principalHistory`), por isso mudá-la não reescreve o passado (`countedConsumptions` usa a principal do dia de cada registo). Nunca entra no modo de investigação.

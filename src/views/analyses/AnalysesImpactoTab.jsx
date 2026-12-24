@@ -28,7 +28,7 @@ export const AnalysesImpactoTab = React.memo(function AnalysesImpactoTab({
     analysisMgDays = [],
     selectedCycle,
 }) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     const [expandedSections, setExpandedSections] = useState({
         intraDayAnalysis: true,
@@ -89,6 +89,7 @@ export const AnalysesImpactoTab = React.memo(function AnalysesImpactoTab({
         const experimentalFeatures = {
             compositeTriggers: [],
             antecedents: [],
+            antecedentsNoCompare: false,
             satisfaction: []
         };
 
@@ -189,7 +190,11 @@ export const AnalysesImpactoTab = React.memo(function AnalysesImpactoTab({
                     if (parseInt(yesterday.sleep) <= 5 && parseInt(dayBefore.sleep) <= 5) ante.sleep[g].k++;
                 }
             });
-            experimentalFeatures.antecedents = Object.values(ante).filter(a => a.use.n >= MIN_PER_WINDOW);
+            // Isto COMPARA com dias sem consumo. Quem consome todos os dias não tem
+            // com que comparar: em vez de linhas a dizer "poucos dias (0)", uma frase.
+            const anteUse = Object.values(ante).filter(a => a.use.n >= MIN_PER_WINDOW);
+            experimentalFeatures.antecedents = anteUse.filter(a => a.none.n >= MIN_PER_WINDOW);
+            experimentalFeatures.antecedentsNoCompare = anteUse.length > 0 && experimentalFeatures.antecedents.length === 0;
 
             // 3. SATISFAÇÃO/EFICÁCIA (melhoria pós-consumo)
             const satisfactionData = [];
@@ -551,7 +556,7 @@ export const AnalysesImpactoTab = React.memo(function AnalysesImpactoTab({
                                                                         ) : (
                                                                             <>
                                                                                 <div className={'text-2xl font-bold font-mono-theme ' + (lat.p < 0.05 ? 'text-white' : 'text-gray-400')}>
-                                                                                    {lat.delta > 0 ? '+' : ''}{lat.delta}
+                                                                                    {lat.delta > 0 ? '+' : lat.delta < 0 ? '−' : ''}{String(Math.abs(lat.delta).toFixed(1)).replace('.', i18n.language === 'en' ? '.' : ',')}
                                                                                 </div>
                                                                                 <div className="text-[11px] mt-0.5 text-gray-400 leading-tight">
                                                                                     {lat.p < 0.05 ? t('analyses.impactNotChance') : t('analyses.impactMaybeChance')}
@@ -628,7 +633,7 @@ export const AnalysesImpactoTab = React.memo(function AnalysesImpactoTab({
             })()}
 
             {/* ⚗️ FEATURES EXPERIMENTAIS */}
-            {(experimentalFeatures.compositeTriggers.length > 0 || experimentalFeatures.antecedents.length > 0 || experimentalFeatures.satisfaction.length > 0) && (
+            {(experimentalFeatures.compositeTriggers.length > 0 || experimentalFeatures.antecedents.length > 0 || experimentalFeatures.antecedentsNoCompare || experimentalFeatures.satisfaction.length > 0) && (
                 <div className={'bg-gray-800 border-gray-700' + ' rounded-xl p-4 md:p-6 border'}>
                     <div className="flex items-center justify-between mb-2 cursor-pointer" onClick={() => toggleSection('experimental')}>
                         <div>
@@ -643,6 +648,9 @@ export const AnalysesImpactoTab = React.memo(function AnalysesImpactoTab({
                     </div>
                     {expandedSections.experimental && (
                         <div className="space-y-4 mt-4">
+                            {experimentalFeatures.antecedentsNoCompare && (
+                                <p className="text-sm text-gray-300">{t('analyses.impactNoCompare')}</p>
+                            )}
                                                         {/* Antecedentes */}
                             {experimentalFeatures.antecedents.length > 0 && (
                                 <div>

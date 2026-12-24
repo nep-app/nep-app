@@ -20,7 +20,7 @@
     },
     "cloud": {
       "title": "Cloud encriptada",
-      "desc": "Cópia de segurança automática na nuvem, cifrada no teu telemóvel antes de subir. O servidor só guarda o bloco cifrado — não conseguimos ler nada.",
+      "desc": "Cópia de segurança automática na nuvem, cifrada no teu telemóvel antes de subir. O servidor só guarda o bloco cifrado. Limite honesto: um PIN de 4 dígitos não trava quem consiga ler o servidor.",
       "badge": "☁️ Com cópia de segurança",
       "limit": "O que um PIN de 4 dígitos não protege: quem consiga ler o servidor (por exemplo a Google, ou um pedido legal à Google) pode experimentar as 10.000 combinações no computador dele, sem limite de tentativas. Não é como no banco, onde alguém conta as tentativas e bloqueia à terceira. Se isso for uma preocupação para ti, escolhe \"Só no meu telemóvel\"."
     },
@@ -54,20 +54,20 @@
     "day_other": "dias"
   },
   "auth": {
-    "loading": "Carregando...",
-    "verifyingPIN": "Verificando PIN...",
-    "resetTitle": "⚠️ Resetar Dados Locais?",
+    "loading": "A carregar…",
+    "verifyingPIN": "A verificar o PIN…",
+    "resetTitle": "⚠️ Limpar os dados deste aparelho?",
     "resetDescription": "Esta ação vai:",
-    "resetBullet1": "Apagar TODOS os dados locais deste dispositivo",
-    "resetBullet2": "Manter dados do Firebase intactos (nada é perdido)",
-    "resetBullet3": "Re-sincronizar tudo do Firebase no próximo login",
+    "resetBullet1": "Apagar TODOS os dados guardados neste aparelho",
+    "resetBullet2": "A cópia na nuvem fica como está (nada se perde, se usas a nuvem)",
+    "resetBullet3": "Na próxima entrada, a app vai buscar tudo à nuvem outra vez",
     "resetHint": "💡 Usa isto se o PIN está correto mas não consegues entrar",
-    "resetConfirm": "Sim, Resetar Dados Locais",
+    "resetConfirm": "Sim, limpar este aparelho",
     "loginTitle": "Olá outra vez",
     "loginSubtitle": "Insere o teu PIN de 4 dígitos",
     "pinWrong": "PIN incorreto. Tenta novamente.",
-    "resetLink": "PIN correto mas não funciona? Resetar dados locais",
-    "firebaseNote": "(Dados do Firebase não são afetados)",
+    "resetLink": "PIN certo mas não entra? Limpar os dados deste aparelho",
+    "firebaseNote": "(A cópia na nuvem não é afetada)",
     "noAccount": "Não tenho conta? Criar nova",
     "switchAccount": "Trocar de conta (logout)",
     "createTitle": "Criar Conta",
@@ -91,13 +91,14 @@
   "pin": {
     "clear": "Limpar",
     "securityTitle": "🔒 Segurança & Privacidade",
-    "securityText": "O teu PIN encripta todos os dados com AES-256-GCM. Sem o PIN, os dados são ilegíveis. Não partilhamos informação com terceiros."
+    "securityText": "O PIN é a chave dos teus dados: é com ele que ficam cifrados.",
+    "forgetWarning": "⚠️ Se te esqueceres do PIN, ninguém recupera os teus dados, nem nós. Não há «esqueci-me do PIN». Escolhe um que não esqueças."
   },
   "weighing": {
     "title": "Registar pesagem",
     "subtitle": "Pesa o saco e a app faz as contas dos mg por ti. Trabalha por diferenças de peso — não precisas de esvaziar o saco.",
     "whenLabel": "Data e hora da pesagem",
-    "openFromDailyLog": "Registar uma pesagem do saco (mg automático)",
+    "openFromDailyLog": "Pesar o saco (a app faz as contas)",
     "leftoverBtn": "Sobrou no saco",
     "newBagBtn": "Saco novo",
     "backNormal": "← Normal",
@@ -207,26 +208,28 @@
       "body": "Numa das próximas versões, a app fica só com o Início do relógio. Regista-se tudo da mesma maneira; as novidades e as estratégias que vês aqui não passam para lá. Podes mudar já, para te habituares, e voltar a este em Config → Página inicial enquanto ele existir.",
       "switch": "Mudar para o relógio",
       "stay": "Ficar por agora"
-    }
+    },
+    "goalPerDay": "meta: até {{n}} por dia",
+    "goalKeepPerDay": "meta: {{n}} ± {{tol}} por dia"
   },
   "alerts": {
-    "shortInterval": "Intervalo curto! {{hours}}h",
+    "shortInterval": "{{hours}}h desde o último consumo",
     "goodInterval": "Bom intervalo! {{hours}}h",
-    "watchDose": "Atenção ao consumo de {{date}}! {{mg}}mg",
+    "watchDose": "Consumo de {{date}}: {{mg}} mg",
     "goodDose": "Consumo de {{date}}: {{mg}}mg",
     "goodSleep": "Parabéns! {{hours}}h de sono",
-    "lowSleep": "Atenção ao sono: {{hours}}h",
+    "lowSleep": "Sono: {{hours}}h",
     "highRisk": "Hoje: {{hours}}h de sono e humor {{mood}}/10",
     "highRiskDesc": "Dois registos baixos no mesmo dia. É o que está registado, não uma previsão do teu dia.",
     "moderateRiskSleep": "Dormiste {{hours}}h esta noite",
     "moderateRiskMood": "Registaste humor {{mood}}/10",
     "moderateRiskDesc": "É o que está registado. A app não prevê como vai ser o teu dia.",
     "goodBedtime": "Boa! Deitaste às {{time}}",
-    "lateBedtime": "Atenção! Deitaste às {{time}}",
+    "lateBedtime": "Deitaste-te às {{time}}",
     "goodLastUse": "Boa! Último consumo antes da 00h",
-    "lateLastUse": "Cuidado! Último após 00h",
+    "lateLastUse": "Último consumo depois da 00h",
     "goodFrequency": "Boa! Só {{count}} consumo(s) hoje",
-    "highFrequency": "Atenção! Já {{count}} consumos hoje",
+    "highFrequency": "Já vão {{count}} consumos hoje",
     "limitLastFail": "Último consumo {{time}} — meta: até {{target}}",
     "limitLastSuccess": "antes das {{target}} ✓",
     "firstNotBeforeFail": "1º consumo {{time}} — meta: {{hours}}h após acordar",
@@ -255,7 +258,7 @@
     "firstUseEdit": "Editar data",
     "logout": "Terminar Sessão",
     "sync": "Sincronização entre Dispositivos",
-    "syncDescription": "Sincroniza dados entre PC, telemóvel e outros dispositivos via cloud (Firebase).",
+    "syncDescription": "Junta os teus dados entre telemóvel, computador e outros aparelhos, pela nuvem.",
     "lastSync": "Última sincronização:",
     "syncing": "A sincronizar...",
     "syncNow": "Sincronizar Agora",
@@ -329,12 +332,17 @@
       {
         "emoji": "📅",
         "title": "Dias atípicos",
-        "content": "Se um dia foi fora do normal (ex: festa, viagem, situação de stress extremo), podes marcá-lo como \"atípico\" no registo de bem-estar. Esses dias são excluídos das análises e metas para não distorcerem os teus padrões reais."
+        "content": "Se um dia foi fora do normal (ex.: festa, viagem, doença), podes marcá-lo como «atípico» no registo de bem-estar ou no fim do Histórico, em «Dias com registos em falta ou fora do normal». Aí marcas também os dias em que não registaste ou não pesaste. Esses dias ficam fora das análises e das metas."
       },
       {
         "emoji": "🎯",
         "title": "Metas",
         "content": "No Início, em «Metas», escolhes as que quiseres: reduzir ou manter por volta de um valor, espaçar mais, horas de sono ou de deitar. A app conta em quantos dias cada uma foi cumprida e mostra-o nos Padrões. Sem metas, a app só descreve."
+      },
+      {
+        "emoji": "⚖️",
+        "title": "Quantidade (mg)",
+        "content": "No Início, «Registar mg» tem duas maneiras. Pesar o saco: pesas quando enches (ou só pesas), e a app faz as contas do que saiu entre duas pesagens. Ou escreves tu o total que já calculaste. Nos dias sem medição a app não inventa valores: ficam em branco."
       },
       {
         "emoji": "📊",
@@ -349,7 +357,7 @@
       {
         "emoji": "🔒",
         "title": "Privacidade e segurança",
-        "content": "Todos os dados são encriptados com o teu PIN. Nem a equipa do NEP tem acesso. Os dados ficam guardados no teu dispositivo e sincronizados na tua conta Firebase (encriptados). Se perderes o PIN não é possível recuperar os dados."
+        "content": "Tudo o que escreves é cifrado no teu telemóvel com o teu PIN antes de subir; o servidor só guarda o bloco cifrado. Limite honesto: um PIN de 4 dígitos não trava quem consiga ler o servidor. Se te esqueceres do PIN, ninguém recupera os dados, nem nós. Ainda não dá para mudar o PIN. Em Config → Conta podes apagar a conta e os dados."
       },
       {
         "emoji": "❤️",
@@ -399,11 +407,28 @@
     "wordFormO": "cansado",
     "wordFormE": "cansade",
     "wordFormDesc": "Nas emoções, nas intenções e no lema do topo. Sem escolher nada, a app mostra as duas formas (cansada/o). Só muda o que lês: os teus registos ficam iguais.",
-    "layoutCurrentLeaving": "«A de sempre» vai sair numa das próximas versões; fica só o relógio."
+    "layoutCurrentLeaving": "«A de sempre» vai sair numa das próximas versões; fica só o relógio.",
+    "deleteAccount": {
+      "link": "Apagar a minha conta e os meus dados",
+      "title": "Apagar a conta e os dados",
+      "what": "Apaga, para sempre: todos os teus registos na nuvem, os lembretes, a conta (email e password) e tudo o que está neste aparelho. Não dá para voltar atrás.",
+      "notDeleted": "O que isto NÃO apaga:",
+      "notOther": "Outros aparelhos onde tenhas a app: fecha-a lá primeiro e apaga os dados do site nesse aparelho.",
+      "notBackup": "Cópias que tenhas exportado (ficheiros de backup, PDF).",
+      "notResearch": "Se partilhaste para investigação: os resumos semanais já enviados. São só números, sem textos, e não estão ligados à tua conta, por isso não temos como saber quais são os teus.",
+      "tip": "Se quiseres guardar uma cópia, faz primeiro o backup em «Os meus dados».",
+      "password": "A tua password (a da conta, não o PIN)",
+      "confirm": "Apagar tudo para sempre",
+      "cancel": "Cancelar",
+      "working": "A apagar…",
+      "errPassword": "A password não está certa. Nada foi apagado.",
+      "errNetwork": "Sem ligação à internet. Nada foi apagado; tenta outra vez com rede.",
+      "errPartial": "Não deu para apagar tudo (falhou a meio). A conta continua a existir: tenta outra vez com boa ligação."
+    }
   },
   "modals": {
     "dailyLog": {
-      "title": "Registar mg (feito por mim)",
+      "title": "Registar mg",
       "dateLabel": "De que dia?",
       "mgLabel": "Total gasto (mg) — a conta que fizeste com a balança",
       "notesLabel": "Notas (opcional)",
@@ -412,11 +437,12 @@
       "cycleLabel": "De que ciclo é este total? (acordar → acordar)",
       "cycleCurrent": "Ciclo atual — desde {{from}}",
       "cycleRange": "{{from}} → {{to}}",
-      "scaleForCycle": "Pela app (balança + toques), este ciclo deu ≈{{mg}} mg.",
+      "scaleForCycle": "Pela app (balança + consumos), este ciclo deu ≈{{mg}} mg.",
       "cycleTooLong": "(mais de 36 h — falta registar um acordar; não conta)",
-      "whatIsCycle": "É o total de um ciclo inteiro (de acordar a acordar), com as contas feitas por ti. Não é a quantidade de um consumo — isso a app calcula com os toques e a balança.",
-      "whatIsDay": "É o total de um dia inteiro, com as contas feitas por ti. Não é a quantidade de um consumo — isso a app calcula com os toques e a balança.",
-      "cycleOtherDay": "Outro dia, mais antigo…"
+      "whatIsCycle": "É o total de um ciclo inteiro (de acordar a acordar), com as contas feitas por ti. Não é a quantidade de um consumo — isso a app calcula com os consumos e a balança.",
+      "whatIsDay": "É o total de um dia inteiro, com as contas feitas por ti. Não é a quantidade de um consumo — isso a app calcula com os consumos e a balança.",
+      "cycleOtherDay": "Outro dia, mais antigo…",
+      "orManual": "ou escreve o total que já calculaste"
     },
     "wellbeing": {
       "title": "Bem-Estar",
@@ -568,7 +594,7 @@
     "importEmpty": "Não encontrei registos válidos nesse ficheiro.",
     "importInvalid": "Ficheiro inválido — não parece um backup NEP em JSON.",
     "importError": "Não foi possível importar o backup.",
-    "loadingView": "Carregando...",
+    "loadingView": "A carregar…",
     "deleteConfirm": "Tens a certeza que queres apagar {{item}}? Esta ação não pode ser desfeita.",
     "deleteConsumption": "este consumo",
     "deleteReflection": "esta reflexão",
@@ -666,28 +692,19 @@
     "Que versão de ti mesmo/a queres ser daqui a um ano? O que farias hoje por essa pessoa?"
   ],
   "reflectiveQuestions": [
-    "Cada dia é uma nova oportunidade para cuidares de ti.",
     "O teu ritmo é teu. Não há calendário certo.",
     "Redução de danos é cuidar de ti, seja qual for a direção que escolhes.",
-    "És mais forte do que pensas, mesmo nos dias difíceis.",
     "Cuidar de ti não é egoísmo, é sobrevivência.",
     "Pequenos cuidados contam.",
     "O teu valor não depende do que consomes.",
     "Hoje é um bom dia para seres gentil contigo mesmo/a.",
     "Os dias não são lineares, e está tudo bem.",
-    "Mereces compaixão, especialmente da tua própria parte.",
-    "Cada respiração consciente é um ato de coragem.",
-    "Não tens de fazer isto sozinho/a. O apoio existe.",
-    "O teu corpo está sempre do teu lado, mesmo quando parece que não.",
     "Permitir-te descansar também é produtivo.",
     "Os altos e baixos são informação, não falhas.",
-    "Estás a fazer o melhor que podes com o que tens agora.",
     "Olhar sem julgar já é cuidar.",
     "Os teus sentimentos são válidos, todos eles.",
-    "Procurar ajuda é sinal de força, não de fraqueza.",
     "Só tu sabes o que é melhor para ti hoje.",
     "A tua história é tua para contar.",
-    "És digno/a de amor e cuidado, incondicionalmente.",
     "Podes parar, olhar e escolher, sempre que quiseres.",
     "O autocuidado não tem de ser perfeito para ser válido.",
     "Estás a aprender sobre ti, e isso conta.",
@@ -809,8 +826,8 @@
     "creating": "Criando conta...",
     "signIn": "Entrar",
     "infoTitle": "💜 A tua conta pessoal",
-    "infoText1": "Cria um email e password para acederes aos teus dados em qualquer dispositivo. Podes usar um email \"inventado\" se quiseres (ex: minhaapp@email.com).",
-    "infoText2": "Após login, vais criar um PIN de 4 dígitos para segurança extra.",
+    "infoText1": "Cria um email e uma password para chegares aos teus dados em qualquer aparelho. Podes usar um email inventado (ex.: minhaapp@email.com), mas atenção: com um email que não existe, o «Esqueci a password» não funciona.",
+    "infoText2": "Depois de entrares, crias um PIN de 4 dígitos. É ele que cifra os dados.",
     "errUserNotFound": "Email não encontrado. Cria conta primeiro.",
     "errWrongPassword": "Password incorreta.",
     "errEmailInUse": "Este email já está registado. Faz login.",
@@ -832,7 +849,7 @@
   },
   "patterns": {
     "title": "Padrões",
-    "noData": "Sem dados para este período",
+    "noData": "Ainda não há consumos registados neste período. Regista no Início, ou escolhe outro período em cima.",
     "periods": {
       "hoje": "📅 Hoje",
       "semana": "📊 Semana",
@@ -909,8 +926,8 @@
         "lastLate": "consumo às {{time}}, depois da hora"
       },
       "targetSince": "Meta actual ({{target}}) desde {{date}}; antes, os dias contam com o valor de então.",
-      "qtyDaily": "📅 Dia a dia (é isto que a meta conta): da meia-noite à meia-noite. O número de cada dia vem do teu \"Registar mg\"; se não houver, das pesagens do saco, divididas pelos toques (aí é uma estimativa). Vê os picos.",
-      "qtyCycle": "🔁 Ciclo a ciclo (é isto que a meta conta): de quando acordas até voltares a acordar. O número de cada ciclo vem do teu \"Registar mg\" desse ciclo; se não houver, da balança do saco, dividida pelos toques (aí é uma estimativa). Vê os picos.",
+      "qtyDaily": "📅 Dia a dia (é isto que a meta conta): da meia-noite à meia-noite. O número de cada dia vem do teu \"Registar mg\"; se não houver, das pesagens do saco, divididas pelos consumos (aí é uma estimativa). Vê os picos.",
+      "qtyCycle": "🔁 Ciclo a ciclo (é isto que a meta conta): de quando acordas até voltares a acordar. O número de cada ciclo vem do teu \"Registar mg\" desse ciclo; se não houver, da balança do saco, dividida pelos consumos (aí é uma estimativa). Vê os picos.",
       "qtyAvgCycles": "📊 Em média: ≈{{mg}} mg por dia (24 h), nos mesmos {{n}} ciclos",
       "qtyAvgDays": "📊 Em média: ≈{{mg}} mg por dia (nos mesmos {{n}} dias)",
       "qtyAvgAllExplain": "Soma dos mg dos ciclos que a meta conta — do \"Registar mg\" ou da balança — a dividir pelo tempo que esses ciclos duram. Um ciclo de 2 dias (noite sem dormir) conta como 2 dias. Esconde os picos.",
@@ -929,7 +946,8 @@
         "first_not_before": "Primeiro consumo",
         "keep_frequency": "Manter frequência",
         "keep_quantity": "Manter quantidade"
-      }
+      },
+      "edit": "mudar metas"
     },
     "progress": {
       "comparisons": {
@@ -1186,7 +1204,8 @@
       "leanAway": "No sentido contrário ao da tua meta, mas pode ser acaso.",
       "legend": "«Não se sabe» = a diferença pode ser só acaso. Toca numa linha para veres quantos dias entraram na conta.",
       "selfCareNow": "💚 Autocuidado agora",
-      "allFour": "As quatro no mesmo dia: {{k}} de {{n}} dias com registo."
+      "allFour": "As quatro no mesmo dia: {{k}} de {{n}} dias com registo.",
+      "otherWindow": "A Reflexão Geral (nas Análises) compara outra janela: os últimos 7 dias com as 3 semanas antes. Por isso pode dizer outra coisa."
     }
   },
   "urge": {
@@ -1302,7 +1321,7 @@
     "negative": "Negativas",
     "totalLogged": "Total",
     "topEmotionsPatterns": "📊 Emoções Mais Frequentes & Padrões Semanais",
-    "topEmotions": "⭐ Top 10 Emoções",
+    "topEmotions": "As mais registadas",
     "byWeekday": "📅 Por Dia da Semana",
     "bestWorstDay": "💡 Melhor dia: {{best}}s ({{bestPct}}%). Mais desafiante: {{worst}}s ({{worstPct}}%).",
     "emotionsVsConsumption": "🔍 Emoções vs Consumo",
@@ -1319,7 +1338,7 @@
     "avgPerCycle": "Média",
     "perCycle": "por ciclo",
     "topTriggersPatterns": "📊 Gatilhos Mais Frequentes & Padrões Semanais",
-    "topTriggers": "🎯 Top 10 Gatilhos",
+    "topTriggers": "Os mais registados",
     "mostTriggersDay": "💡 Dia da semana com mais gatilhos registados: {{day}} ({{count}}).",
     "triggersVsConsumption": "🔍 Gatilhos vs Consumo",
     "awarenessSection": "🧠 Consciencialização",
@@ -1450,7 +1469,9 @@
     "wbcEnergyLabel": "Energia",
     "wbcConsLabel": "💊 Consumos",
     "wbcUse_one": "{{count}} consumo",
-    "wbcUse_other": "{{count}} consumos"
+    "wbcUse_other": "{{count}} consumos",
+    "triggersOld": "⚡ Gatilhos",
+    "impactNoCompare": "Não dá para comparar: quase não há dias sem consumo neste período. Isto só diz alguma coisa a quem tem dias com e dias sem."
   },
   "triggers": {
     "Stress": "Stress",
@@ -1470,14 +1491,14 @@
     "Celebração": "Celebração"
   },
   "gaps": {
-    "title": "Completar registos",
+    "title": "Por completar",
     "titlePeriod": "7 dias",
     "allFilled": "✓ Tudo preenchido",
-    "gapCount": "{{count}} por preencher",
-    "gapsCount": "{{count}} por preencher",
-    "fillInstruction": "Preencher dados em falta",
+    "gapCount": "{{count}}",
+    "gapsCount": "{{count}}",
+    "fillInstruction": "Preencher o que falta",
     "markOkInstruction": "Marcar como correto (ex: não dormiste, não há ciclo)",
-    "allComplete": "🎉 Parabéns! Tens todos os registos completos nos últimos 7 dias.",
+    "allComplete": "Nos últimos 7 dias não falta nada.",
     "consumption": "Consumo",
     "dailyLog": "mg diários",
     "cycle": "Ciclo",

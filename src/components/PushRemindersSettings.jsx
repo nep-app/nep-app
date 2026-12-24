@@ -144,8 +144,8 @@ export function PushRemindersSettings({ showToast }) {
 
       <p className="text-xs text-gray-500">
         {lang === 'pt'
-          ? 'Nota: os toques podem chegar alguns minutos depois da hora certa. O lembrete aparece à hora marcada mesmo que já tenhas registado.'
-          : 'Note: alerts may arrive a few minutes late. The reminder fires at the set time even if you already logged it.'}
+          ? 'Nota: os lembretes podem chegar com atraso, às vezes bastante. Chegam mesmo que já tenhas registado.'
+          : 'Note: reminders can arrive late, sometimes by a lot. They arrive even if you have already logged.'}
       </p>
     </div>
   );
