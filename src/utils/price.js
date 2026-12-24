@@ -8,7 +8,7 @@
 // Formato: substance.prices = [{ from: 'YYYY-MM-DD' | null, perGram: number, cur: '€' }]
 // (from null = desde sempre). Um dia usa o preço mais recente com from <= dia.
 // As contas só usam mg MEDIDOS (entre duas pesagens) — nunca mg estimados.
-import { sameName } from './substances';
+import { sameName, principalPeriods, principalNameOn } from './substances';
 
 export const MAX_CUR = 4;
 
@@ -27,6 +27,21 @@ export const pricePerMgOn = (substances, name, day) => {
   const s = (substances || []).find(x => x && !x.deleted && sameName(x.name, name));
   const p = s ? priceOn(s, day) : null;
   return p ? { perMg: p.perGram / 1000, cur: p.cur || '€' } : null;
+};
+
+// Gasto de um conjunto de dias MEDIDOS ([[dia, mg]]), ao preço da substância
+// principal em cada dia. Dias sem preço ficam de fora. Por moeda (podem ter
+// mudado de país): [{ cur, total, n }]. Vazio = não há nada para dizer.
+export const costOfDays = (substances, days) => {
+  const periods = principalPeriods(substances);
+  const by = {};
+  for (const [day, mg] of days || []) {
+    const pr = pricePerMgOn(substances, principalNameOn(periods, day), day);
+    if (!pr || !(mg > 0)) continue;
+    const b = (by[pr.cur] = by[pr.cur] || { cur: pr.cur, total: 0, n: 0 });
+    b.total += mg * pr.perMg; b.n += 1;
+  }
+  return Object.values(by);
 };
 
 // exact = preço que a pessoa escreveu (mostra os cêntimos tal como estão).

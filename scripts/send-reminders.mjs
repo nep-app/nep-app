@@ -82,14 +82,20 @@ async function run() {
     // UMA morada por aparelho: o mapa `tokens` tem { <deviceId>: { token, ... } }.
     // Recuo para o formato antigo (campo único `token`) enquanto houver docs por migrar.
     // Cada destino leva a sua CHAVE, para podermos apagar só o que der erro.
-    const targets = []; // { key, token }  (key '_legacy' = campo antigo `token`)
+    // A mesma morada pode lá estar mais do que uma vez (versões até à 9.11.6):
+    // envia-se uma só vez, e se der erro apagam-se todas as cópias.
+    const targets = []; // { keys, token }  (key '_legacy' = campo antigo `token`)
+    const addTarget = (key, token) => {
+      const same = targets.find(x => x.token === token);
+      if (same) same.keys.push(key); else targets.push({ keys: [key], token });
+    };
     if (data.tokens && typeof data.tokens === 'object') {
       for (const [devId, entry] of Object.entries(data.tokens)) {
         const tk = entry && entry.token;
-        if (tk) targets.push({ key: devId, token: tk });
+        if (tk) addTarget(devId, tk);
       }
     }
-    if (data.token) targets.push({ key: '_legacy', token: data.token });
+    if (data.token) addTarget('_legacy', data.token);
     if (targets.length === 0 || reminders.length === 0) continue;
 
     const { date, minutes: nowMin } = nowInTz(data.tz);
@@ -137,9 +143,11 @@ async function run() {
           if (e.code === 'messaging/registration-token-not-registered') {
             // Nota: para apagar um campo ANINHADO com set(merge), usa-se a forma de
             // objeto aninhado ({ tokens: { <key>: delete } }), não a chave com ponto.
-            const field = target.key === '_legacy'
-              ? { token: admin.firestore.FieldValue.delete() }
-              : { tokens: { [target.key]: admin.firestore.FieldValue.delete() } };
+            const field = {};
+            for (const key of target.keys) {
+              if (key === '_legacy') field.token = admin.firestore.FieldValue.delete();
+              else (field.tokens = field.tokens || {})[key] = admin.firestore.FieldValue.delete();
+            }
             await docSnap.ref.set(field, { merge: true }).catch(() => {});
           }
         }

@@ -59,8 +59,11 @@ function currentUid() {
 // telemóvel e o PC não se apaguem um ao outro (cada um tem a sua entrada no mapa
 // `tokens`). Não identifica a pessoa — é só um número aleatório local ao aparelho.
 function getDeviceId() {
-  let id = safeLocalStorage.get('nep_device_id', null);
-  if (typeof id !== 'string' || !id) {
+  // ⚠️ O valor por defeito tem de ser TEXTO: com `null`, o safeLocalStorage achava
+  // que o tipo não batia certo e a app criava um aparelho novo a cada abertura
+  // (de 21-07 a 24-12-2026), sempre com a mesma morada.
+  let id = safeLocalStorage.get('nep_device_id', '');
+  if (!id) {
     id = (typeof crypto !== 'undefined' && crypto.randomUUID)
       ? crypto.randomUUID()
       : 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -79,10 +82,16 @@ async function writeDeviceToken(token) {
   const ref = prefsRef(db, uid);
   const deviceId = getDeviceId();
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Lisbon';
+  // Cópias antigas DESTE aparelho (a mesma morada com outro número): apagar.
+  const copies = {};
+  try {
+    const tokens = (await getDoc(ref)).data()?.tokens || {};
+    for (const [k, v] of Object.entries(tokens)) if (k !== deviceId && v?.token === token) copies[k] = deleteField();
+  } catch { /* sem resposta: fica para a próxima */ }
   await setDoc(
     ref,
     {
-      tokens: { [deviceId]: { token, tz, updatedAt: new Date().toISOString() } },
+      tokens: { ...copies, [deviceId]: { token, tz, updatedAt: new Date().toISOString() } },
       // `tz` também no topo (o carteiro usa-o para saber a hora local dos lembretes).
       tz,
       // Apagar o formato antigo de morada única, se existir (evita envio duplicado).
@@ -91,6 +100,14 @@ async function writeDeviceToken(token) {
     },
     { merge: true }
   );
+}
+
+// A nuvem tem as preferências desta conta mas já não tem a morada deste aparelho?
+// Só vale com resposta do servidor: sem rede não se conclui nada.
+async function cloudEntryMissing() {
+  const snap = await getDoc(prefsRef(getFirebaseDb(), currentUid()));
+  if (snap.metadata?.fromCache || !snap.exists()) return false;
+  return !snap.data().tokens?.[getDeviceId()]?.token;
 }
 
 async function registerMessagingSW() {
@@ -215,6 +232,15 @@ export async function refreshPushTokenIfEnabled() {
 
     const swReg = await registerMessagingSW();
     const messaging = getMessaging(getFirebaseApp());
+    // Ligado aqui mas sem entrada na nuvem = o carteiro apagou a morada porque já
+    // não funcionava. O getToken devolve durante 7 dias a que tem guardada, e a
+    // app voltava a pôr lá a mesma morada morta. Largar a subscrição obriga-o a
+    // pedir uma nova.
+    if (await cloudEntryMissing()) {
+      const sub = await swReg.pushManager.getSubscription();
+      if (sub) await sub.unsubscribe();
+      logger.log('[Push] Morada deste aparelho já não existia na nuvem: a pedir uma nova.');
+    }
     const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: swReg });
     if (!token) return;
 

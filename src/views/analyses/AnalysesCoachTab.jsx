@@ -66,10 +66,11 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
     excludedDays,
     patternsPeriod,
     patternsPeriodOffset,
+    onOpenDay,
 }) {
     // Para comparar com o período ANTERIOR, o texto precisa dos registos fora
     // do período (sono, humor) e do mg por dia de todos os dias.
-    const { cycles: allCycles = [], wellbeingLogs: allWellbeing = [] } = useData();
+    const { cycles: allCycles = [], wellbeingLogs: allWellbeing = [], substances = [] } = useData();
     const { dailySummary } = useMetrics();
 
     const _sigCoach = `${analysisConsumptions.length}|${analysisWellbeing.length}|${analysisCycles.length}|${analysisDailyLogs.length}|${analysisReflections.length}|${analysisThoughts.length}|${(goals || []).length}|${patternsPeriod}|${patternsPeriodOffset}|${(unloggedDates && unloggedDates.size) || 0}|${(excludedDays && excludedDays.size) || 0}`;
@@ -106,7 +107,9 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
     // existe com ela aberta).
     const mgSoma = Object.values(mgByDate || {}).reduce((a, v) => a + v, 0);
     const metasSig = (goals || []).map(g => `${g.type}:${g.target}:${g.tolerance ?? ''}`).join(',');
-    const _sigSintese = `${_sigCoach}|${getTodayKey()}|${(consumptions || []).length}|${allCycles.length}|${allWellbeing.length}|${Object.keys(mgByDate || {}).length}|${mgSoma}|${Object.keys(dailySummary || {}).length}|${metasSig}`;
+    // Mudar o preço ou a substância principal refaz as contas do gasto.
+    const precosSig = (substances || []).filter(s => s && (s.prices?.length || s.isDefault)).map(s => `${s.name}:${s.isDefault ? 1 : 0}:${s.principalSince || ''}:${JSON.stringify(s.prices || [])}`).join(',');
+    const _sigSintese = `${precosSig}|${_sigCoach}|${getTodayKey()}|${(consumptions || []).length}|${allCycles.length}|${allWellbeing.length}|${Object.keys(mgByDate || {}).length}|${mgSoma}|${Object.keys(dailySummary || {}).length}|${metasSig}`;
     // Com muitos meses de registos as contas levam um momento no telemóvel:
     // a aba desenha-se primeiro ("A fazer as contas…") e o texto chega logo a
     // seguir, em vez de a aba ficar parada. O resultado fica guardado (fora do
@@ -123,7 +126,7 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
             const value = (analysisConsumptions.length === 0 && analysisWellbeing.length === 0) ? null : computeSynthesis({
                 analysisConsumptions, analysisWellbeing, analysisCycles, analysisDailyLogs,
                 mgByDate, consumptions, allWellbeing, allCycles, dailySummary,
-                unloggedDates, excludedDays, goals, period: patternsPeriod, offset: patternsPeriodOffset,
+                unloggedDates, excludedDays, goals, period: patternsPeriod, offset: patternsPeriodOffset, substances,
             });
             _sinteseCache.sig = _sigSintese;
             _sinteseCache.value = value;
@@ -230,6 +233,12 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
                                     <li key={i} className="flex gap-2"><span className="text-gray-500">·</span><span>{f}</span></li>
                                 ))}
                             </ul>
+                            {sintese.numeros?.isolado && onOpenDay && (
+                                <button onClick={() => onOpenDay(sintese.numeros.isolado.dia)}
+                                    className="mt-2 px-3 py-1.5 rounded-lg text-sm bg-gray-700 text-gray-100 hover:bg-gray-600">
+                                    {t('sintese.p1IsolatedOpen')}
+                                </button>
+                            )}
                         </div>
                     )}
 

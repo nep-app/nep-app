@@ -1,4 +1,11 @@
 {
+  "lockRetired": {
+    "title": "“Never lock” is gone",
+    "body": "It kept your PIN readable on this device. From now on the app asks for your PIN again. Make sure you remember it: without the PIN, your records can’t be recovered.",
+    "show": "Show my PIN",
+    "hide": "Hide",
+    "ok": "I know my PIN"
+  },
   "dataMode": {
     "heading": "Your data, your choice",
     "subtitle": "Choose how you want to store your data. You can change this later in settings.",
@@ -275,19 +282,16 @@
     "privacy": "🔒 Privacy & Security",
     "privacyText": "Everything you write is encrypted on your phone before upload, and the server only stores the encrypted block. We do not sell or share your data. If you opted into research, only counts and averages leave — never any text. What a 4-digit PIN does not protect is written down, with dates, in the project's SEGURANCA.md file.",
     "language": "Idioma / Language",
-    "lockNever": "🔓 Never",
     "lockOnHide": "📱 On minimize",
     "lock5min": "⏱️ 5 minutes",
     "lock15min": "⏱️ 15 minutes",
     "lock60min": "⏱️ 1 hour",
-    "lockNeverDesc": "The app never asks for your PIN again, even after you close the browser.",
     "lockOnHideDesc": "Locks when you leave the app or switch tabs",
     "lock5minDesc": "Locks after 5 min of inactivity",
     "lock15minDesc": "Locks after 15 min of inactivity (default)",
     "lock60minDesc": "Locks after 1 hour of inactivity",
     "autoLock": "Auto-lock",
     "autoLockSubtitle": "When the app asks for your PIN again",
-    "autoLockWarning": "⚠️ No auto-lock. Anyone with your device can open the app — and your PIN is stored on the device itself. Whoever extracts it can also read your data in the cloud, not just what's on screen.",
     "alarmsTitle": "Reminders",
     "alarmWellbeing": "Daily well-being",
     "alarmWellbeingDesc": "Reminder at 9am and 6pm",
@@ -2505,6 +2509,8 @@
     "p1GoalFreq": "With your goal of up to {{target}} uses a day, {{dentro}} of those days were within it and {{acima}} above.",
     "p1MgOne": "Quantity: {{mg}} mg, on the only day with a measurement.",
     "p1Mg": "Quantity: {{mg}} mg a day on average, counting only the {{n}} days with a measurement.",
+    "p1Cost": "It cost about {{cost}}, at the price you entered: {{perDay}} a day, counting only the {{n}} days with a measurement and a price.",
+    "p1CostOne": "It cost about {{cost}}, at the price you entered (only 1 day with a measurement).",
     "p1SleepOne": "Sleep: {{h}} h (1 night logged, naps included).",
     "p1Sleep": "Sleep: {{h}} h a night on average ({{n}} nights logged, naps included).",
     "p1MoodOne": "Mood: {{v}}/10 (1 entry).",
@@ -2611,6 +2617,7 @@
     "fewEnergyBefore": "energy before using: {{min}} logs on each side are needed (there are {{nA}} and {{nB}})",
     "p1NoRecord_one": "(and 1 day with no record at all, which doesn't count)",
     "p1NoRecord_other": "(and {{count}} days with no record at all, which don't count)",
+    "p1IsolatedOpen": "See this record",
     "p1Isolated": "There is a record on its own ({{types}}, on {{date}}) that is left out of these numbers: the next one is only on {{next}}. If the date is wrong, you can fix it in History.",
     "recType": {
       "consumo": "use",

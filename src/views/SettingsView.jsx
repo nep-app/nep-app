@@ -286,7 +286,6 @@ export const SettingsView = ({
     };
 
     const LOCK_OPTIONS = [
-        { value: 'never',   label: t('settings.lockNever'),   desc: t('settings.lockNeverDesc') },
         { value: 'on_hide', label: t('settings.lockOnHide'),  desc: t('settings.lockOnHideDesc') },
         { value: '5',       label: t('settings.lock5min'),    desc: t('settings.lock5minDesc') },
         { value: '15',      label: t('settings.lock15min'),   desc: t('settings.lock15minDesc') },
@@ -617,11 +616,6 @@ export const SettingsView = ({
                         </button>
                     ))}
                 </div>
-                {lockMode === 'never' && (
-                    <div className="mt-3 p-3 bg-yellow-900/20 border border-yellow-700/40 rounded-lg text-xs text-yellow-400">
-                        {t('settings.autoLockWarning')}
-                    </div>
-                )}
 
                 {/* Modo disfarce */}
                 <div className="border-t border-gray-700 my-4" />

@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.11.6**
+**Versão actual: v9.12.0**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -154,6 +154,15 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   totais (antes tinha uid, aparelho e tipo de lembrete); um lembrete perto da
   meia-noite já não se perde (até 2 h depois). `scripts/despertador.gs`:
   despertador gratuito opcional, por ligar.
+- **v9.12.0:** acabou o modo «nunca bloquear», que guardava o PIN legível no
+  aparelho. Quem o usava entra uma última vez, pode ver o PIN no aviso, e ao
+  fechá-lo o PIN guardado apaga-se (passa a bloquear ao fim de 1 hora).
+  Lembretes: cada abertura da app contava como um aparelho novo (desde julho);
+  o número do aparelho passa a ser sempre o mesmo e as cópias apagam-se. Um
+  aparelho cujo registo deixou de funcionar pede um novo ao abrir a app. Reflexão Geral: gasto aproximado do
+  período, só com preço escrito e só com os dias medidos. Início: um consumo marcado
+  logo ao abrir a app aparece de imediato no relógio. Reflexão Geral: botão
+  «Ver este registo» que abre o Histórico no dia do registo sozinho.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·
@@ -261,7 +270,7 @@ bem-estar em dois toques, temas, Histórico agrupado por dia, menos caixas.
 - **Local-First** — dados em IndexedDB, sincronizados com Firebase como backup encriptado
 - **Zero-knowledge** — o Firebase guarda apenas `{ data: blob, iv: vector }`; ilegível sem o PIN
 - **Anti-brute-force** — bloqueio progressivo após tentativas falhadas
-- **Bloqueio configurável** — por defeito o PIN não persiste entre sessões; no modo opcional "nunca bloquear" fica guardado localmente no próprio dispositivo (nunca num servidor) para conveniência
+- **Bloqueio configurável** — o PIN não persiste depois de fechar a app (o modo "nunca bloquear" acabou na v9.12.0)
 - **Sem tracking comercial** — sem analytics, sem telemetria, sem venda de dados. (Os agregados anónimos de investigação são opcionais, só com consentimento explícito, e nunca incluem texto — ver `researchService.js`.)
 
 ---

@@ -1,4 +1,11 @@
 {
+  "lockRetired": {
+    "title": "O modo «nunca bloquear» acabou",
+    "body": "Guardava o teu PIN neste aparelho de forma legível. A partir de agora a app volta a pedir o PIN. Confirma que te lembras dele: sem o PIN, os registos não se recuperam.",
+    "show": "Ver o meu PIN",
+    "hide": "Esconder",
+    "ok": "Já sei o PIN"
+  },
   "dataMode": {
     "heading": "Os teus dados, a tua escolha",
     "subtitle": "Escolhe como queres guardar os teus dados. Podes mudar esta opção mais tarde nas definições.",
@@ -275,19 +282,16 @@
     "privacy": "🔒 Privacidade & Segurança",
     "privacyText": "Tudo o que escreves é cifrado no teu telemóvel antes de subir, e o servidor só guarda o bloco cifrado. Não vendemos nem partilhamos os teus dados. Se escolheste partilhar para investigação, saem só contagens e médias — nunca textos. O que a cifra com PIN de 4 dígitos não protege está escrito, com datas, no ficheiro SEGURANCA.md do projeto.",
     "language": "Idioma / Language",
-    "lockNever": "🔓 Nunca",
     "lockOnHide": "📱 Ao minimizar",
     "lock5min": "⏱️ 5 minutos",
     "lock15min": "⏱️ 15 minutos",
     "lock60min": "⏱️ 1 hora",
-    "lockNeverDesc": "A app não volta a pedir PIN, mesmo depois de fechar o browser.",
     "lockOnHideDesc": "Bloqueia quando sais da app ou mudas de tab",
     "lock5minDesc": "Bloqueia após 5 min sem atividade",
     "lock15minDesc": "Bloqueia após 15 min sem atividade (padrão)",
     "lock60minDesc": "Bloqueia após 1 hora sem atividade",
     "autoLock": "Bloqueio automático",
     "autoLockSubtitle": "Quando a app pede o PIN novamente",
-    "autoLockWarning": "⚠️ Sem bloqueio automático. Qualquer pessoa com o dispositivo abre a app — e o PIN fica guardado no próprio aparelho. Quem o extrair consegue ler também os teus dados na nuvem, não só o que está no ecrã.",
     "alarmsTitle": "Alarmes",
     "alarmWellbeing": "Bem-estar diário",
     "alarmWellbeingDesc": "Lembrete às 9h e às 18h",
@@ -2505,6 +2509,8 @@
     "p1GoalFreq": "Com a tua meta de até {{target}} consumos por dia, {{dentro}} desses dias ficaram dentro e {{acima}} acima.",
     "p1MgOne": "Quantidade: {{mg}} mg, no único dia com medição.",
     "p1Mg": "Quantidade: {{mg}} mg por dia em média, contando só os {{n}} dias com medição.",
+    "p1Cost": "Custou cerca de {{cost}}, ao preço que escreveste: {{perDay}} por dia, contando só os {{n}} dias com medição e preço.",
+    "p1CostOne": "Custou cerca de {{cost}}, ao preço que escreveste (só 1 dia com medição).",
     "p1SleepOne": "Sono: {{h}} h (1 noite registada, com as sestas).",
     "p1Sleep": "Sono: {{h}} h por noite em média ({{n}} noites registadas, com as sestas).",
     "p1MoodOne": "Humor: {{v}}/10 (1 registo).",
@@ -2611,6 +2617,7 @@
     "fewEnergyBefore": "energia antes de consumir: são precisos {{min}} registos de cada lado (há {{nA}} e {{nB}})",
     "p1NoRecord_one": "(e 1 dia sem nenhum registo, que não conta)",
     "p1NoRecord_other": "(e {{count}} dias sem nenhum registo, que não contam)",
+    "p1IsolatedOpen": "Ver este registo",
     "p1Isolated": "Há um registo sozinho ({{types}}, a {{date}}), que não entra nestas contas: o seguinte só aparece a {{next}}. Se a data estiver errada, podes corrigi-la no Histórico.",
     "recType": {
       "consumo": "consumo",

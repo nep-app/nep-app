@@ -46,12 +46,15 @@ está ligada — a opção recomendada.
 ---
 
 ### S-02 · O PIN fica legível no armazenamento do browser
-**Gravidade: alta · Aberta desde sempre · Detectada em 27-09-2026**
+**Gravidade: média · Mitigada em parte em 24-12-2026 · Detectada em 27-09-2026**
 
-No modo "nunca bloquear", o PIN é guardado em `localStorage` com `btoa()`, que é
-codificação e não cifra — sobrevive ao fecho do browser e lê-se em texto. Nos
-restantes modos (excepto "bloquear ao esconder") fica igualmente legível em
-`sessionStorage`, que pelo menos morre ao fechar o separador.
+**Feito em 24-12-2026 (v9.12.0):** acabou o modo "nunca bloquear", que guardava o
+PIN em `localStorage` com `btoa()` (codificação, não cifra) para sempre. Quem o
+usava entra uma última vez, pode ver o PIN, e ao fechar o aviso ele apaga-se.
+Enquanto não fechar o aviso, continua lá.
+
+**Continua em aberto:** nos restantes modos (excepto "bloquear ao esconder") o
+PIN fica legível em `sessionStorage`, que morre ao fechar o separador.
 
 Quem tenha o aparelho desbloqueado na mão, ou qualquer XSS na app, lê o PIN.
 

@@ -27,6 +27,7 @@ import { getDateRangeForPeriod, filterByDateRange } from '../services/analyticsS
 import { getEmotionCategory, emotionLabel } from '../constants/emotions';
 import { HOW_KEYS, HOW_GROUPS, OUTCOME_KEYS, hasIntentionData, howLabel } from '../components/Intention';
 import { ROUTE_KEYS, ROUTE_PT } from './substances';
+import { costOfDays, fmtMoney } from './price';
 
 const P_LIMIAR = 0.05;
 // Cada aba decide "passou" com o número que MOSTRA. As Correlações e o Impacto
@@ -61,7 +62,7 @@ const temSono = (x) => !!x && x.sleep != null && x.sleep !== '' && !isNaN(parseF
 export function computeSynthesis({
     analysisConsumptions = [], analysisWellbeing = [], analysisCycles = [], analysisDailyLogs = [],
     mgByDate = {}, consumptions = [], allWellbeing = [], allCycles = [], dailySummary = {},
-    unloggedDates, excludedDays, goals = [], period, offset = 0,
+    unloggedDates, excludedDays, goals = [], period, offset = 0, substances = [],
 }) {
     const hoje = getTodayKey();
     const ontem = somaDias(hoje, -1);
@@ -136,6 +137,8 @@ export function computeSynthesis({
     if (mgDias.length) {
         const mgMedia = media(mgDias.map(([, v]) => v));
         numeros.mg = { media: mgMedia, n: mgDias.length };
+        // Só com preço escrito nas Substâncias; só descreve (regra do elogio).
+        numeros.gasto = costOfDays(substances, mgDias);
         const metaQtd = goals.find(g => g.type === 'reduce_quantity' && g.target > 0);
         const manterQtd = goals.find(g => g.type === 'keep_quantity' && parseFloat(g.target) > 0);
         if (metaQtd) numeros.mg.meta = { alvo: metaQtd.target, dentro: mgMedia <= metaQtd.target };
@@ -613,6 +616,9 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
             else if (N.mg.manter && N.mg.manter.zona) m += ' ' + t(N.mg.manter.zona === 'in' ? 'coach.keepQtyIn' : N.mg.manter.zona === 'above' ? 'coach.keepQtyAbove' : 'coach.keepQtyBelow', { range: N.mg.manter.range });
             f.push(m);
         }
+        (N.gasto || []).forEach(g => f.push(g.n === 1
+            ? t('sintese.p1CostOne', { cost: fmtMoney(g.total, g.cur, lang) })
+            : t('sintese.p1Cost', { cost: fmtMoney(g.total, g.cur, lang), perDay: fmtMoney(g.total / g.n, g.cur, lang), n: g.n })));
         if (N.sono) f.push(N.sono.n === 1
             ? t('sintese.p1SleepOne', { h: n1(N.sono.media), defaultValue: 'Sono: {{h}} h (1 noite registada, com as sestas).' })
             : t('sintese.p1Sleep', { h: n1(N.sono.media), n: N.sono.n, defaultValue: 'Sono: {{h}} h por noite em média ({{n}} noites registadas, com as sestas).' }));

@@ -21,7 +21,8 @@ export function AnalysesView({
     patternsPeriod,
     setPatternsPeriod,
     patternsPeriodOffset,
-    setPatternsPeriodOffset
+    setPatternsPeriodOffset,
+    onOpenDay
 }) {
     const { consumptions, wellbeingLogs, cycles, dailyLogs, goals, reflections, thoughts } = useData();
     const { dailySummary, unloggedDates } = useMetrics();
@@ -141,6 +142,7 @@ export function AnalysesView({
                         excludedDays={analysisData.atypicalDates}
                         patternsPeriod={patternsPeriod}
                         patternsPeriodOffset={patternsPeriodOffset}
+                        onOpenDay={onOpenDay}
                     />
                 )}
                 {analysisSubView === 'estado' && (

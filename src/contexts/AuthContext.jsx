@@ -28,7 +28,13 @@ import { getFirebaseApp } from '../utils/firebase';
 
 const AuthContext = createContext();
 const SESSION_KEY = 'nep_auth_session';
-const NEVER_PIN_KEY = 'nep_never_pin'; // PIN dedicado para modo 'nunca' — sobrevive a limpezas de cache
+// O modo "nunca bloquear" acabou na v9.12.0: guardava o PIN legível no aparelho,
+// para sempre. Esta chave só se LÊ, para quem ainda vinha nesse modo entrar uma
+// última vez, ver o PIN (pode já não se lembrar dele) e a seguir apagar-se.
+const NEVER_PIN_KEY = 'nep_never_pin';
+const RETIRED_MODE = 'never';
+const FALLBACK_MODE = '60'; // o mais folgado dos que ficam
+const timeoutOf = (mode) => (parseInt(mode, 10) || 60) * 60 * 1000;
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -40,7 +46,7 @@ export const useAuth = () => {
       loading: false,
       userEmail: null,
       encryptionKey: null,
-      lockMode: 'never',
+      lockMode: '15',
       setLockMode: () => {},
       hasAccount: async () => true,
       logout: () => {},
@@ -83,28 +89,24 @@ export const AuthProvider = ({ children }) => {
   });
 
   // ── Lock mode ──────────────────────────────────────────────────────────────
-  // 'never'    → nunca bloquear automaticamente (só na próxima abertura do browser)
+  // 'never'    → RETIRADO (v9.12.0). Só existe até a pessoa fechar o aviso.
   // 'on_hide'  → bloquear quando a app vai para segundo plano (tab escondida)
   // '5'/'15'/'30'/'60' → minutos de inatividade
   const [lockMode, setLockModeState] = useState(
     () => localStorage.getItem('nep_lock_mode') || '15'
   );
 
-  const setLockMode = useCallback((mode) => {
+  const setLockMode = useCallback((requested) => {
+    const mode = requested === RETIRED_MODE ? FALLBACK_MODE : requested;
     localStorage.setItem('nep_lock_mode', mode);
+    localStorage.removeItem(NEVER_PIN_KEY);
     setLockModeState(mode);
     if (mode === 'on_hide') {
       sessionStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem(NEVER_PIN_KEY);
     } else {
       setEncryptionKey(prev => {
         if (prev) {
           sessionStorage.setItem(SESSION_KEY, JSON.stringify({ pin: btoa(prev), ts: Date.now() }));
-          if (mode === 'never') {
-            localStorage.setItem(NEVER_PIN_KEY, btoa(prev));
-          } else {
-            localStorage.removeItem(NEVER_PIN_KEY);
-          }
         }
         return prev;
       });
@@ -136,7 +138,8 @@ export const AuthProvider = ({ children }) => {
    * Na próxima abertura, se dentro do timeout, auto-login funciona.
    */
   const autoLock = useCallback(async () => {
-    if ((localStorage.getItem('nep_lock_mode') || '15') === 'never') return;
+    // Modo retirado, com o aviso por fechar: não trancar quem pode não saber o PIN.
+    if (localStorage.getItem('nep_lock_mode') === RETIRED_MODE) return;
     updateSessionTs(); // Atualizar timestamp antes de bloquear
     await clearUserDataOnly();
     logger.log('[Auth] 🔒 Auto-lock — sessão mantida');
@@ -186,34 +189,31 @@ export const AuthProvider = ({ children }) => {
 
       // Escrever debug info para diagnóstico (visível nas Definições)
       localStorage.setItem('_nep_dbg', JSON.stringify({
-        mode, hasSession: !!sessionRaw, hasEmail: !!email, hasNeverPin: !!localStorage.getItem(NEVER_PIN_KEY), v: '4.5.5'
+        mode, hasSession: !!sessionRaw, hasEmail: !!email, v: '9.12.0'
       }));
 
       const neverPinEncoded = localStorage.getItem(NEVER_PIN_KEY);
 
-      if (mode === 'never' && (neverPinEncoded || (email && sessionRaw))) {
-        // 'never' mode: neverPin é a fonte primária (não depende de IndexedDB)
+      if (mode === RETIRED_MODE && neverPinEncoded) {
+        // Modo retirado: entra, e o aviso (LockModeRetired) trata do resto.
         try {
-          let encodedPin = neverPinEncoded || JSON.parse(sessionRaw).pin;
-          const pin = atob(encodedPin);
+          const pin = atob(neverPinEncoded);
           setEncryptionKey(pin);
           setIsAuthenticated(true);
           setLastActivity(Date.now());
-          sessionStorage.setItem(SESSION_KEY, JSON.stringify({ pin: encodedPin, ts: Date.now() }));
-          localStorage.setItem(NEVER_PIN_KEY, encodedPin);
-          logger.log('[Auth] ✅ Auto-login instantâneo (modo nunca bloquear)');
+          logger.log('[Auth] ✅ Entrada com o modo retirado (nunca bloquear)');
         } catch (e) {
           // Limpar entrada corrompida para não bloquear arranques futuros
           sessionStorage.removeItem(SESSION_KEY);
-          localStorage.removeItem(NEVER_PIN_KEY);
-          logger.warn('[Auth] ⚠️ Auto-login falhou (never mode):', e);
+          setLockMode(FALLBACK_MODE);
+          logger.warn('[Auth] ⚠️ Auto-login falhou (modo retirado):', e);
         }
       } else if (email && saltBase64 && pinVerificationJSON && mode !== 'on_hide' && sessionRaw) {
         try {
           const { pin: encodedPin, ts } = JSON.parse(sessionRaw);
 
           // Verificar se a sessão ainda é válida (para modos de timeout)
-          const timeoutMs = parseInt(mode, 10) * 60 * 1000;
+          const timeoutMs = timeoutOf(mode);
           if (Date.now() - ts > timeoutMs) {
             clearSession();
             return;
@@ -253,18 +253,15 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     if (isAuthenticated && encryptionKey) {
       saveSession(encryptionKey);
-      if (lockMode === 'never') {
-        localStorage.setItem(NEVER_PIN_KEY, btoa(encryptionKey));
-      }
     }
   }, [isAuthenticated, encryptionKey, lockMode]);
 
   // Auto-lock por inatividade (modos '5', '15', '30', '60')
   useEffect(() => {
     if (!isAuthenticated) return;
-    if (lockMode === 'never' || lockMode === 'on_hide') return;
+    if (lockMode === RETIRED_MODE || lockMode === 'on_hide') return;
 
-    const timeoutMs = parseInt(lockMode, 10) * 60 * 1000;
+    const timeoutMs = timeoutOf(lockMode);
     const checkInactivity = setInterval(() => {
       if (Date.now() - lastActivity > timeoutMs) {
         autoLock(); // mantém sessão → pode auto-login se reabrir dentro do timeout
@@ -668,10 +665,8 @@ export const AuthProvider = ({ children }) => {
       setIsAuthenticated(true);
       setLastActivity(Date.now());
       saveSession(pin);
-      // Guardar PIN dedicado se modo 'nunca'
-      if ((localStorage.getItem('nep_lock_mode') || '15') === 'never') {
-        localStorage.setItem(NEVER_PIN_KEY, btoa(pin));
-      }
+      // Vinha do modo retirado mas acabou de escrever o PIN: sabe-o, muda-se já.
+      if (localStorage.getItem('nep_lock_mode') === RETIRED_MODE) setLockMode(FALLBACK_MODE);
 
       // MIGRAÇÃO/SYNC: Garantir que pinVerification está no Firebase
       // (importante para contas antigas criadas antes do sync existir)
