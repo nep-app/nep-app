@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.16.0**
+**Versão actual: v9.16.1**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -221,6 +221,10 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   inglesa); nos Termos saiu a referência a «engenharia inversa», que a
   Licença nunca teve. Guia: nova entrada «Mudar o PIN», com o caminho à mão (backup,
   apagar conta, conta nova, importar), testado de ponta a ponta.
+- **v9.16.1:** guia de redução de danos: três frases sem fonte (sono e consumo
+  impulsivo, espaçar e tolerância, adulterantes e emergências) trocadas por
+  frases apoiadas em estudos (sono: Horigian 2026; intervalo: Farré 2015, com
+  MDMA; testagem: Valente 2022, no Boom, e Maghsoudi 2021).
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·
