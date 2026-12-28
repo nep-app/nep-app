@@ -85,6 +85,14 @@ function HarmReductionTracker() {
             const [disguiseUnlocked, setDisguiseUnlocked] = useState(
                 () => safeLocalStorage.get('nep_disguise_enabled', false) !== true
             );
+            // Ao trancar, o disfarce volta a pôr-se: senão aparecia o ecrã do PIN,
+            // com o nome da app à vista. Decide-se durante o render (e não num
+            // efeito) para esse ecrã não chegar a aparecer nem um instante.
+            const [wasAuthenticated, setWasAuthenticated] = useState(pinAuthenticated);
+            if (wasAuthenticated !== pinAuthenticated) {
+                setWasAuthenticated(pinAuthenticated);
+                if (!pinAuthenticated && safeLocalStorage.get('nep_disguise_enabled', false) === true) setDisguiseUnlocked(false);
+            }
             // A calculadora tenta o PIN em silêncio. As tentativas NÃO contam para o
             // bloqueio (repomos o contador de falhas — só o ecrã normal do PIN bloqueia).
             const handleDisguisePin = async (pin) => {

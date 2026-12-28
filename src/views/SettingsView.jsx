@@ -673,8 +673,8 @@ export const SettingsView = ({
                     <div className="bg-gray-900/40 border border-gray-700 rounded-lg p-3 text-xs text-gray-300 leading-relaxed">
                         <p className="font-semibold text-white mb-1">{pt ? 'Como entrar na NEP:' : 'How to enter NEP:'}</p>
                         <p>{pt
-                            ? 'Ao abrir, aparece uma calculadora. Carrega em AC 3 vezes → escreve o teu PIN (aparece escondido, ••••) → "=". É sempre este gesto (não muda). Uma conta normal nunca revela nada.'
-                            : 'On open, a calculator appears. Press AC 3 times → type your PIN (shown hidden, ••••) → "=". It is always this gesture (it never changes). Normal maths reveals nothing.'}</p>
+                            ? 'Ao abrir, e sempre que a app se tranca, aparece uma calculadora. Carrega em AC 3 vezes → escreve o teu PIN (aparece escondido, ••••) → "=". É sempre este gesto (não muda). Uma conta normal nunca revela nada.'
+                            : 'On open, and whenever the app locks, a calculator appears. Press AC 3 times → type your PIN (shown hidden, ••••) → "=". It is always this gesture (it never changes). Normal maths reveals nothing.'}</p>
                     </div>
 
                     {/* Rede de segurança — deixar bem claro */}
