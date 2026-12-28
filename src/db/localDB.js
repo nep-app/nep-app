@@ -221,6 +221,7 @@ export async function clearUserDataOnly() {
     db.weighings,
     db.urgeEvents,
     db.substances,
+    db.metadata,
     db.syncQueue
   ], async () => {
     await db.consumptions.clear();
@@ -236,7 +237,10 @@ export async function clearUserDataOnly() {
     await db.urgeEvents.clear();
     await db.substances.clear();
     await db.syncQueue.clear();
-    // NÃO limpa db.metadata - mantém userEmail, salt, pinVerification
+    // Da metadata sai só o "até onde já li da nuvem": sem os registos cá, tem
+    // de se voltar a ler tudo (senão só vinha o que mudou e o resto parecia
+    // perdido). userEmail, salt e pinVerification ficam.
+    await db.metadata.bulkDelete(['lastSyncTimestamp', 'syncCursors']);
   });
 }
 

@@ -142,7 +142,10 @@ export const AuthProvider = ({ children }) => {
     // Modo retirado, com o aviso por fechar: não trancar quem pode não saber o PIN.
     if (localStorage.getItem('nep_lock_mode') === RETIRED_MODE) return;
     updateSessionTs(); // Atualizar timestamp antes de bloquear
-    await clearUserDataOnly();
+    // Trancar NÃO apaga registos (v9.16.2). Apagava-os e contava com a nuvem
+    // para os trazer de volta, mas a sincronização só pede o que mudou: a app
+    // ficava vazia, e o que ainda não tinha subido perdia-se. O que está no
+    // aparelho já está cifrado com o PIN; basta esquecer a chave.
     logger.log('[Auth] 🔒 Auto-lock — sessão mantida');
     clearKeyCache();
     clearCrossMountMemo();

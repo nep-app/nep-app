@@ -126,8 +126,12 @@ export const DataProvider = ({ children }) => {
   // Inicializar SyncService quando tudo estiver pronto
   useEffect(() => {
     const initSync = async () => {
-      // Se não tem PIN, não faz nada
+      // Trancada (ou ainda sem PIN): não sincroniza, e ao destrancar volta a
+      // fazer a verificação do arranque.
       if (!pin) {
+        setSyncReady(false);
+        autoSyncAttempted.current = false;
+        bootSyncDone.current = false;
         return;
       }
 
@@ -169,14 +173,13 @@ export const DataProvider = ({ children }) => {
           await setMetadata('lastFirebaseUID', currentUID);
         }
 
-        // 🔄 MIGRAÇÃO: Garantir que todos os dados históricos do Firebase estão em local
-        // Se `syncMigrationV1` não está definido, limpar o lastSyncTimestamp para que
-        // o próximo manualSync faça um pull completo (não incremental) e busque tudo.
-        const migrationDone = await getMetadata('syncMigrationV1');
+        // 🔄 Uma vez por aparelho: esquecer "até onde já li" para a próxima
+        // sincronização ler a nuvem toda. V2 (v9.16.2): recupera os aparelhos
+        // onde o bloqueio automático tinha apagado registos que não voltaram.
+        const migrationDone = await getMetadata('syncMigrationV2');
         if (!migrationDone) {
-          console.log('[DataContext] 🔄 Migração V1: limpando lastSyncTimestamp...');
           await setMetadata('lastSyncTimestamp', null);
-          await setMetadata('syncMigrationV1', 'done');
+          await setMetadata('syncMigrationV2', 'done');
         }
 
         setSyncReady(true);
