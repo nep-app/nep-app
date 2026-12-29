@@ -816,9 +816,9 @@
     "progress": {
       "comparisons": {
         "hoje": "Comparing today (so far) vs yesterday (full day)",
-        "semana": "Comparing this week vs last week",
-        "mes": "Comparing this month vs last month",
-        "tudo": "Comparing the last {{days}} days vs the {{days}} days before"
+        "semana": "The last 7 days against the 7 days before",
+        "mes": "The last 30 days against the 30 days before",
+        "tudo": "The last {{days}} days against the {{days}} days before"
       },
       "selfCare": "💚 Self-care Analysis",
       "freqLabel": "Average daily frequency",

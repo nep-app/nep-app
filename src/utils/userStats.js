@@ -449,7 +449,7 @@ export const updateUserStats = async (consumptions, cycles = null, dailyLogs = n
     const sleepGoal = (goals || []).find(g => g.type === 'sleep_hours');
     if (sleepGoal && filteredCycles.length > 0) {
       const lastCycleWithSleep = filteredCycles
-        .filter(c => c.sleep && !isNaN(parseFloat(c.sleep)))
+        .filter(c => !isNaN(parseFloat(c.sleep))) // 0 = "não dormi", conta
         .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
 
       if (lastCycleWithSleep) {
@@ -480,7 +480,7 @@ export const updateUserStats = async (consumptions, cycles = null, dailyLogs = n
     // Aviso 4: Risco preditivo (sono <6h E humor <5) — usa wellbeingLogs bruto (estado actual, não meta)
     if (filteredCycles.length > 0 && (wellbeingLogs || []).length > 0) {
       const lastCycleWithSleep = filteredCycles
-        .filter(c => c.sleep && !isNaN(parseFloat(c.sleep)))
+        .filter(c => !isNaN(parseFloat(c.sleep))) // 0 = "não dormi", conta
         .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
 
       const lastWellbeingWithMood = (wellbeingLogs || [])

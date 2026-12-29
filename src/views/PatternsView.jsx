@@ -1627,47 +1627,31 @@ export function PatternsView({
                                             }
 
                                             // 3. BEM-ESTAR - Sono (from cycles and wellbeingLogs)
-                                            // Helper para extrair sono de cycles + wellbeingLogs por data
-                                            const getSleepForDate = (date, cyclesData, wellbeingData) => {
-                                                let nightSleep = null;
-                                                // Primeiro tenta buscar nos cycles
-                                                const cycle = cyclesData.find(c => {
-                                                    const cycleDate = getDateKeyFromItem(c);
-                                                    return cycleDate === date && c.sleep !== undefined && c.sleep !== '';
+                                            // Sono de cada dia = a noite (o ciclo mais recente desse dia, como nas
+                                            // Metas) + as sestas. Regras iguais às das Correlações:
+                                            //  - sono 0 = "Não dormi", uma noite real: CONTA. Até à v9.17.1 era deitada
+                                            //    fora aqui, e a média ficava mais alta do que o que a pessoa dormiu;
+                                            //  - sem noite registada não se sabe: uma sesta sozinha não é o sono do dia.
+                                            // Registos antigos guardavam o sono no bem-estar: só se não houver ciclo.
+                                            const sleepSeries = (cyc, wb) => {
+                                                const num = (x) => { const v = parseFloat(x.sleep); return isNaN(v) || v < 0 ? null : v; };
+                                                const night = {}, cycleMs = {}, napMin = {};
+                                                wb.forEach(w => {
+                                                    const d = getDateKeyFromItem(w);
+                                                    if (!d) return;
+                                                    if (w.napDuration > 0) napMin[d] = (napMin[d] || 0) + Number(w.napDuration);
+                                                    const v = num(w);
+                                                    if (v != null) night[d] = v;
                                                 });
-                                                if (cycle) {
-                                                    const sleepValue = typeof cycle.sleep === 'number' ? cycle.sleep : parseFloat(cycle.sleep);
-                                                    if (!isNaN(sleepValue) && sleepValue > 0) nightSleep = sleepValue;
-                                                }
-
-                                                // Fallback: buscar nos wellbeingLogs (campo legado)
-                                                if (nightSleep === null) {
-                                                    const wellbeing = wellbeingData.find(w => {
-                                                        const wDate = getDateKeyFromItem(w);
-                                                        return wDate === date && w.sleep !== undefined && !isNaN(parseFloat(w.sleep));
-                                                    });
-                                                    if (wellbeing) {
-                                                        const sleepValue = typeof wellbeing.sleep === 'number' ? wellbeing.sleep : parseFloat(wellbeing.sleep);
-                                                        if (!isNaN(sleepValue) && sleepValue > 0) nightSleep = sleepValue;
-                                                    }
-                                                }
-
-                                                // Adicionar horas de sesta deste dia
-                                                const napMins = wellbeingData
-                                                    .filter(w => getDateKeyFromItem(w) === date && w.napDuration > 0)
-                                                    .reduce((sum, w) => sum + (w.napDuration || 0), 0);
-                                                const napHours = napMins / 60;
-
-                                                if (nightSleep !== null) return nightSleep + napHours;
-                                                if (napHours > 0) return napHours;
-                                                return null;
+                                                cyc.forEach(c => {
+                                                    const d = getDateKeyFromItem(c), v = num(c);
+                                                    if (!d || v == null) return;
+                                                    const ms = new Date(c.timestamp).getTime() || 0;
+                                                    if (cycleMs[d] != null && ms <= cycleMs[d]) return;
+                                                    cycleMs[d] = ms; night[d] = v;
+                                                });
+                                                return Object.keys(night).sort().map(d => night[d] + (napMin[d] || 0) / 60);
                                             };
-
-                                            // Obter todas as datas únicas dos períodos para sono (por ordem)
-                                            const sleepSeries = (cyc, wb) => [...new Set([...cyc.map(c => getDateKeyFromItem(c)), ...wb.map(w => getDateKeyFromItem(w))])]
-                                                .filter(Boolean).sort()
-                                                .map(date => getSleepForDate(date, cyc, wb))
-                                                .filter(v => v !== null);
                                             const recentSleepValues = sleepSeries(recentCycles, recentWellbeing);
                                             const previousSleepValues = sleepSeries(previousCycles, previousWellbeing);
 

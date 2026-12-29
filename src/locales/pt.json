@@ -873,9 +873,9 @@
     "progress": {
       "comparisons": {
         "hoje": "Comparação entre hoje (até agora) vs ontem (dia completo)",
-        "semana": "Comparação entre esta semana vs semana anterior",
-        "mes": "Comparação entre este mês vs mês anterior",
-        "tudo": "Comparação entre os últimos {{days}} dias vs os {{days}} dias anteriores"
+        "semana": "Os últimos 7 dias contra os 7 dias antes",
+        "mes": "Os últimos 30 dias contra os 30 dias antes",
+        "tudo": "Os últimos {{days}} dias contra os {{days}} dias antes"
       },
       "selfCare": "💚 Análise de Autocuidado",
       "freqLabel": "Frequência média diária",
