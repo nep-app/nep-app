@@ -227,6 +227,45 @@ export const goalOffersUrge = (goal, globalOn = true) => {
 };
 
 // Os dias de 'YYYY-MM-DD' a 'YYYY-MM-DD' (inclusive), em hora local.
+// ===== «QUASE» =====
+// Um dia que não cumpriu a meta mas ficou perto, dentro da margem que a pessoa
+// escolheu (goal.nearMargin). NUNCA conta como cumprido: mostra-se à parte.
+// Unidade da margem: consumos, mg, ou MINUTOS nas metas de tempo.
+// Sem nearMargin (metas antigas) vale a sugestão; 0 = desligado.
+// Metas de manter não têm «quase»: a margem ±Y delas já é isso.
+export const NEAR_IN_MINUTES = ['sleep_hours', 'bedtime_before', 'limit_last', 'increase_interval', 'first_not_before'];
+export const suggestedNearMargin = (type, target) => {
+  if (type === 'reduce_frequency') return 1;
+  if (type === 'reduce_quantity') { const n = parseFloat(target); return Number.isFinite(n) ? Math.round(Math.abs(n) * 0.1) : 0; }
+  if (type === 'increase_interval' || type === 'first_not_before') return 30;
+  return NEAR_IN_MINUTES.includes(type) ? 60 : 0;
+};
+export const goalNearMargin = (goal, target = goal?.target) =>
+  (!goal || isKeepGoal(goal.type) ? 0
+    : goal.nearMargin === undefined || goal.nearMargin === null ? suggestedNearMargin(goal.type, target)
+      : readTolerance(goal.nearMargin));
+
+// Quanto falta para a meta, na unidade da margem (0 = cumprida; null = não se
+// sabe). Horas ("HH:MM") para deitar; nas de tempo, o valor vem em horas.
+export const goalShortfall = (type, value, target) => {
+  if (type === 'bedtime_before') {
+    const b = parseHHMM(value), t = parseHHMM(target);
+    return b == null || t == null ? null : Math.max(0, onNightClock(b) - onNightClock(t));
+  }
+  const v = parseFloat(value), tg = parseFloat(target), dir = GOAL_DIRECTION[type];
+  if (!Number.isFinite(v) || !Number.isFinite(tg) || (dir !== 'max' && dir !== 'min')) return null;
+  const miss = Math.max(0, dir === 'max' ? v - tg : tg - v);
+  return NEAR_IN_MINUTES.includes(type) ? miss * 60 : miss;
+};
+// Está fora da meta, mas dentro da margem? (folga mínima: contas com vírgulas)
+export const isNearMiss = (shortfall, margin) => shortfall != null && shortfall > 0 && margin > 0 && shortfall <= margin + 1e-6;
+
+// Minutos no relógio da noite (que vira às 18:00) de uma hora "HH:MM", e ao contrário.
+export const nightClockMinutes = (v) => { const m = parseHHMM(v); return m == null ? null : onNightClock(m); };
+export const clockFromMinutes = (min) => { const m = ((Math.round(min) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+// 105 → "1h45", 50 → "50 min", 120 → "2h"
+export const durationText = (min) => { const m = Math.round(min), h = Math.floor(m / 60), r = m % 60; return h === 0 ? `${r} min` : r === 0 ? `${h}h` : `${h}h${String(r).padStart(2, '0')}`; };
+
 export const datesInRange = (from, to) => {
   const out = [];
   const d = new Date(`${from}T12:00:00`);

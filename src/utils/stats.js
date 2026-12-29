@@ -103,6 +103,29 @@ export function diffPermutation(a, b, m = 2000) {
     return { diff, p: (hits + 1) / (m + 1) };
 }
 
+// "Antes" contra "agora" em dias seguidos: junta os dias em blocos de 4 (dias
+// vizinhos parecem-se: sem isto o acaso parecia mais fraco do que é) e baralha
+// os blocos. Porque não o deslocamento circular: com dois lados do mesmo
+// tamanho e curtos, há sempre deslizes que repetem a diferença verdadeira e o p
+// nunca desce dos 5%, por maior que seja a mudança. Medido em simulação (400
+// voltas, 28+28 dias, dia-a-dia com ligação 0 / 0,3 / 0,5): sem mudança
+// nenhuma engana-se 5 / 7 / 9%; uma mudança do tamanho do vaivém normal dos
+// dias é apanhada em 91 / 76 / 66%.
+// Com poucos blocos nenhum p chega abaixo de 5%, e aí diz-se "não sei" (null).
+export const BLOCK_DAYS = 4;
+export function blockPermutation(before, now) {
+    const blocks = (v) => {
+        const k = Math.round(v.length / BLOCK_DAYS);
+        return Array.from({ length: k }, (_, i) => {
+            const part = v.slice(Math.floor(i * v.length / k), Math.floor((i + 1) * v.length / k));
+            return part.reduce((s, x) => s + x, 0) / part.length;
+        });
+    };
+    const a = blocks(before), b = blocks(now);
+    if (a.length < 3 || b.length < 3 || a.length + b.length < 8) return null;
+    return diffPermutation(a, b);
+}
+
 // Vários grupos (ex.: dias da semana): a diferença entre a média mais alta e a
 // mais baixa, com p por permutação ("há sempre um dia mais alto, mesmo por acaso").
 export function rangePermutation(groups, m = 2000) {

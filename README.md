@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.16.3**
+**Versão actual: v9.17.0**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -231,6 +231,15 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   inteira uma vez para recuperar o que lhe falte.
 - **v9.16.3:** disfarce: quando a app se tranca já aberta, volta à calculadora
   (antes mostrava o ecrã do PIN, com o nome da app).
+- **v9.17.0:** metas: «quase» e «mais perto». Um dia que falhe por pouco aparece
+  como «quase», a azul, no Início, nas bolinhas da semana e nos Padrões. Nunca
+  conta como cumprido. A margem escolhe-se em cada meta (0 desliga; sugestão: 1
+  consumo, 10% dos mg, 1 hora no sono, no deitar e no último consumo, 30 min no
+  intervalo e no primeiro consumo). Nos Padrões, cada meta mostra «No início →
+  agora»: a média das 4 semanas antes de a meta existir (ou as primeiras 4 dela)
+  e a das últimas 4. «Mais perto da tua meta» só aparece quando a mudança vai no
+  sentido da meta e se distingue do acaso; ao contrário, só os números; com
+  poucos dias, «ainda não dá para saber». Os dias cumpridos contam-se como antes.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·

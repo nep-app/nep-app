@@ -6,12 +6,13 @@ import { useData } from '../contexts/DataContext';
 import { useMetrics } from '../contexts/MetricsContext';
 import { useUI } from '../contexts/UIContext';
 import { themeClasses } from '../utils/classNames';
-import { safeToISODate, getTodayKey, subtractDays, getDateKeyFromItem, datesInRange, goalCountsFrom, goalFirstDay, goalTargetForDay, gapCrossesDays, isDayMarkLog, meetsGoal, GOAL_DIRECTION, bedtimeMeetsTarget, isKeepGoal, keepGoalZone, readTolerance, goalToleranceForDay } from '../utils/helpers';
+import { safeToISODate, getTodayKey, subtractDays, getDateKeyFromItem, datesInRange, goalCountsFrom, goalFirstDay, goalTargetForDay, gapCrossesDays, isDayMarkLog, meetsGoal, GOAL_DIRECTION, bedtimeMeetsTarget, isKeepGoal, keepGoalZone, readTolerance, goalToleranceForDay, goalNearMargin, NEAR_IN_MINUTES, durationText, clockFromMinutes } from '../utils/helpers';
 import { getEmotionCategory, EMOTION_CATEGORIES, EMOTION_EN, applyWordForm, emotionLabel } from '../constants/emotions';
 import HeatmapChart from '../components/HeatmapChart';
 import { PeriodBar, ViewTabs } from '../components/ui/PeriodBar';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ComposedChart, Line, Cell, ReferenceLine, ReferenceArea } from 'recharts';
 
+import { goalProximity } from '../utils/goalProximity';
 import { spearmanPermutation, rangePermutation, MIN_SHIFT, walkForwardSignals, WF_MIN_TRAIN, WF_MIN_TEST } from '../utils/stats';
 
 const { getDateRangeForPeriod, filterByDateRange, getPeriodLabel, getGoalAchievement } = analyticsService;
@@ -591,7 +592,7 @@ export function PatternsView({
                                                     // O período começa no mais tarde de: início do período escolhido
                                                     // ou dia em que a meta foi criada.
                                                     const fromDate = [periodFrom, goalCreatedAt].filter(Boolean).sort().pop() || null;
-                                                    const { achieved: achievementCount, possible: totalPossible, days: goalDays } = getGoalAchievement(
+                                                    const { achieved: achievementCount, near: nearCount, possible: totalPossible, days: goalDays } = getGoalAchievement(
                                                         g, filteredConsumptions, filteredDailyLogs, filteredCycles, filteredWellbeingLogs,
                                                         {
                                                             fromDate,
@@ -637,6 +638,15 @@ export function PatternsView({
                                                     return {
                                                         ...g,
                                                         achievementCount,
+                                                        nearCount,
+                                                        // Princípio vs agora: não depende do período escolhido.
+                                                        // Só com o histórico todo carregado (senão faltava o princípio).
+                                                        proximity: fullDataLoaded === false ? null : goalProximity(g, {
+                                                            consumptions, dailyLogs, cycles, wellbeingLogs,
+                                                            excludedDates, nightExcludedDates: atypicalDates,
+                                                            measuredMgByDate: metrics?.weighingMeasuredMgByDate || {},
+                                                            mgCycles: metrics?.mgByCycleMode ? metrics.mgCycles : undefined,
+                                                        }),
                                                         totalPossible,
                                                         successRate,
                                                         keepZones,
@@ -1357,6 +1367,17 @@ export function PatternsView({
                                                                     const until = goal.type === 'limit_last' || goal.type === 'bedtime_before';
                                                                     const targetTxt = until ? t('patterns.goals.until', 'até {{time}}', { time: goal.target }) : `${keep ? `${goal.target} ± ${tol}` : goal.target}${unit}`;
                                                                     const open = openGoalDays === goal.id;
+                                                                    // «Quase» e «mais perto» (só metas que não são de manter).
+                                                                    const prox = goal.proximity;
+                                                                    const isClock = until;
+                                                                    const showVal = (v) => isClock ? clockFromMinutes(v) : NEAR_IN_MINUTES.includes(goal.type) ? durationText(v) : `${Number.isInteger(v) ? v : fmtNum(v)}${goal.type === 'reduce_quantity' ? ' mg' : ''}`;
+                                                                    const gainTxt = prox?.gain > 0 ? (NEAR_IN_MINUTES.includes(goal.type) ? durationText(prox.gain) : showVal(Math.round(prox.gain * 10) / 10)) : '';
+                                                                    const shortDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: d.slice(0, 4) === getTodayKey().slice(0, 4) ? undefined : 'numeric' });
+                                                                    const nearMargin = goalNearMargin(goal);
+                                                                    const subParts = [
+                                                                        goal.nearCount > 0 && <span key="n" className="font-semibold text-sky-300">{t('patterns.goals.nearCount', { count: goal.nearCount })}</span>,
+                                                                        prox && goal.totalPossible > 0 && <span key="p">{prox.status === 'few' ? t('patterns.goals.proxFew') : t('patterns.goals.proxNumbers', { a: showVal(prox.before), b: showVal(prox.now) }) + (prox.status === 'chance' && prox.before !== prox.now ? t('patterns.goals.proxChance') : '')}</span>,
+                                                                    ].filter(Boolean);
                                                                     return (
                                                                         <div key={goal.id}>
                                                                             {/* Uma linha por meta: barra neutra (sem verde nem laranja) e a
@@ -1370,15 +1391,36 @@ export function PatternsView({
                                                                                     <span className="text-xs text-gray-400">{t('patterns.goals.noDays', 'ainda sem dias')}</span>
                                                                                 ) : (
                                                                                     <>
-                                                                                        <span className="w-20 shrink-0 bg-gray-600 rounded-full h-1.5 overflow-hidden"><span className="block h-full" style={{ width: `${Math.min(100, goal.successRate)}%`, background: '#a78bfa' }} /></span>
+                                                                                        <span className="w-20 shrink-0 bg-gray-600 rounded-full h-1.5 overflow-hidden flex">
+                                                                                            <span className="block h-full" style={{ width: `${Math.min(100, goal.successRate)}%`, background: '#a78bfa' }} />
+                                                                                            {goal.nearCount > 0 && <span className="block h-full" style={{ width: `${(goal.nearCount / goal.totalPossible) * 100}%`, background: '#7dd3fc' }} />}
+                                                                                        </span>
                                                                                         <span className="w-14 shrink-0 text-right text-sm font-bold font-mono-theme text-white">{goal.achievementCount}/{goal.totalPossible}</span>
                                                                                     </>
                                                                                 )}
                                                                             </button>
+                                                                            {subParts.length > 0 && (
+                                                                                <div className="-mt-1.5 pb-2.5 text-xs leading-snug text-gray-300">
+                                                                                    {subParts.map((el, i) => <React.Fragment key={i}>{i > 0 && ' · '}{el}</React.Fragment>)}
+                                                                                    {(prox?.status === 'closer' || prox?.status === 'inside') && (
+                                                                                        <div className="font-semibold text-green-300">
+                                                                                            {prox.status === 'inside' ? t('patterns.goals.proxInside')
+                                                                                                : goal.type === 'reduce_frequency' || goal.type === 'reduce_quantity' ? t('patterns.goals.proxLess', { v: gainTxt })
+                                                                                                    : t('patterns.goals.proxCloser', { v: gainTxt })}
+                                                                                        </div>
+                                                                                    )}
+                                                                                </div>
+                                                                            )}
                                                                             {open && (
                                                                                 <div className="pb-3 text-[11px] leading-snug text-gray-400 space-y-1.5">
                                                                                     <p className="text-gray-300">{t('patterns.goals.explain.' + explainKey, { target: goal.target, ...range })}</p>
                                                                                     {goal.successRate == null && <p>{t('patterns.goals.noData')}</p>}
+                                                                                    {!keep && nearMargin > 0 && (
+                                                                                        <p><span className="text-sky-300">{t('patterns.goals.nearWord')}</span>: {t('patterns.goals.nearExplain', { margin: NEAR_IN_MINUTES.includes(goal.type) ? durationText(nearMargin) : goal.type === 'reduce_quantity' ? `${nearMargin} mg` : t('patterns.goals.dayVal.freq', { count: nearMargin }) })}</p>
+                                                                                    )}
+                                                                                    {prox && (prox.status === 'few'
+                                                                                        ? <p>{t('patterns.goals.proxFewExplain', { a: prox.nBefore, b: prox.nNow })}</p>
+                                                                                        : <p>{t(prox.kind === 'before' ? 'patterns.goals.proxExplainBefore' : 'patterns.goals.proxExplainFirst', { from: shortDay(prox.beforeFrom), to: shortDay(prox.beforeTo), now: shortDay(prox.nowFrom), a: prox.nBefore, b: prox.nNow })} {goal.type === 'increase_interval' ? t('patterns.goals.proxInterval') + ' ' : ''}{t(prox.status === 'chance' ? 'patterns.goals.proxPChance' : 'patterns.goals.proxPSig', { p: t('patterns.riskLevel.pValue', { p: fmtNum(Number(prox.p.toFixed(3)), 3) }) })}</p>)}
                                                                                     {keep && goal.keepZones && goal.totalPossible > 0 && (
                                                                                         <p>{t('patterns.keep.zonesLine', { in: goal.keepZones.in, below: goal.keepZones.below, above: goal.keepZones.above })}</p>
                                                                                     )}
@@ -1418,7 +1460,7 @@ export function PatternsView({
                                                                                                                 ? <span className="text-orange-400">{t('patterns.keep.aboveShort', 'acima')} ✗</span>
                                                                                                                 : <span className="text-gray-500">{t('patterns.keep.belowShort', 'abaixo do intervalo')}</span>}</span>
                                                                                                     ) : (
-                                                                                                        <span className="text-gray-200">{val} <span className={dd.ok ? 'text-green-400' : 'text-orange-400'}>{dd.ok ? '✓' : '✗'}</span></span>
+                                                                                                        <span className="text-gray-200">{val} <span className={dd.ok ? 'text-green-400' : dd.near ? 'font-semibold text-sky-300' : 'text-gray-400'}>{dd.ok ? '✓' : dd.near ? t('patterns.goals.nearWord') : t('patterns.goals.outWord')}</span></span>
                                                                                                     )}
                                                                                                 </li>
                                                                                             );

@@ -1,4 +1,4 @@
-import { getTodayKey, safeToISODate, formatDateShort, subtractDays, getDateDaysAgo, getDateKeyFromItem, bedtimeMeetsTarget, limitLastDeadline, meetsGoal, datesInRange, isKeepGoal, keepGoalZone, goalToleranceForDay, readTolerance } from '../utils/helpers';
+import { getTodayKey, safeToISODate, formatDateShort, subtractDays, getDateDaysAgo, getDateKeyFromItem, bedtimeMeetsTarget, limitLastDeadline, meetsGoal, datesInRange, isKeepGoal, keepGoalZone, goalToleranceForDay, readTolerance, goalNearMargin, goalShortfall, isNearMiss, nightClockMinutes } from '../utils/helpers';
 import i18n from '../i18n';
 import { isUnknownLongCycle } from '../utils/mgDerivation';
 
@@ -259,7 +259,7 @@ const sortedMs = (arr, toMs) => {
 const itemMs = (x) => new Date(x.timestamp || x.createdAt || x.date).getTime();
 
 /**
- * Cumprimento de uma meta: { achieved, possible } — os dias (ou ciclos) em que
+ * Cumprimento de uma meta: { achieved, near, possible, days } — os dias (ou ciclos) em que
  * se cumpriu e os que CONTAM, calculados no MESMO ciclo, pela MESMA regra
  * ("cumprido" = helpers.meetsGoal; igual à meta conta).
  *
@@ -298,7 +298,7 @@ export const getGoalAchievement = (goal, consumptions = [], dailyLogs = [], cycl
     const timeTarget = goal.type === 'limit_last' || goal.type === 'bedtime_before';
     const readTarget = (v) => (timeTarget ? (v || null) : (Number.isFinite(parseFloat(v)) ? parseFloat(v) : null));
     const tgt = (d) => readTarget(opts.targetForDay ? opts.targetForDay(d) : goal.target);
-    if (!opts.targetForDay && tgt(null) == null) return { achieved: 0, possible: 0, days: [] };
+    if (!opts.targetForDay && tgt(null) == null) return { achieved: 0, near: 0, possible: 0, days: [] };
     // Metas de MANTER (keep_*): a margem ±Y do dia vem do mesmo segmento do
     // alvo (goalToleranceForDay). Sem targetForDay, a margem actual.
     const keep = isKeepGoal(goal.type);
@@ -311,13 +311,18 @@ export const getGoalAchievement = (goal, consumptions = [], dailyLogs = [], cycl
     // manter vai também a zona ('below' | 'in' | 'above'): abaixo do
     // intervalo NÃO é falhar, e os ecrãs mostram-no a cinzento.
     const days = [];
-    const count = (ok, d, value) => {
+    // near: «quase» — não cumpriu, mas dentro da margem dela (nunca conta em achieved).
+    // n: o valor do dia em número (consumos, mg, ou minutos), para as médias.
+    let near = 0;
+    const count = (ok, d, value, { n = null, miss = null } = {}) => {
         // Manter: a zona decide (calculada sobre o valor MOSTRADO, para o ✓ e
         // o número de cada dia baterem sempre certo).
         const zone = keep ? keepGoalZone(value, tgt(d), tolOn(d)) : undefined;
         if (keep) ok = zone === 'in';
         possible++; if (ok) achieved++;
-        days.push(keep ? { d, ok: !!ok, value, zone } : { d, ok: !!ok, value });
+        const isNear = !keep && !ok && isNearMiss(miss, goalNearMargin(goal, tgt(d)));
+        if (isNear) near++;
+        days.push(keep ? { d, ok: !!ok, value, zone, n } : { d, ok: !!ok, value, near: isNear, n });
     };
     const hhmm = (msVal) => { const x = new Date(msVal); return `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; };
 
@@ -334,7 +339,7 @@ export const getGoalAchievement = (goal, consumptions = [], dailyLogs = [], cycl
                 const n = counts[d] || 0;
                 if (n === 0 && !otherRecordDays.has(d)) return;
                 const ok = meetsOn(d, n);
-                if (ok != null) count(ok, d, n);
+                if (ok != null) count(ok, d, n, { n, miss: goalShortfall(goal.type, n, tgt(d)) });
             });
         }
     }
@@ -346,7 +351,7 @@ export const getGoalAchievement = (goal, consumptions = [], dailyLogs = [], cycl
         // POR CICLO DE SONO (acordar → acordar), já calculado em
         // mgDerivation.mgBySleepCycle: só ciclos fechados, ≤36h, com todos os
         // toques pesados (ou mg escrito à mão). Conta pelo dia em que se acordou.
-        opts.mgCycles.forEach(c => { if (!inRange(c.day)) return; const ok = meetsOn(c.day, c.mg); if (ok != null) count(ok, c.day, c.mg); });
+        opts.mgCycles.forEach(c => { if (!inRange(c.day)) return; const ok = meetsOn(c.day, c.mg); if (ok != null) count(ok, c.day, c.mg, { n: c.mg, miss: goalShortfall(goal.type, c.mg, tgt(c.day)) }); });
     } else if (qty) {
         // POR DIA (quem não regista ciclos): "Registar mg" à mão manda; senão,
         // mg MEDIDOS pelas pesagens (só dias 100% medidos — nunca estimativas);
@@ -356,7 +361,7 @@ export const getGoalAchievement = (goal, consumptions = [], dailyLogs = [], cycl
         dailyLogs.forEach(l => { if (l.mg != null && l.mg !== '') add(day(l), l.mg); });
         cycles.forEach(c => { if (c.mg) add(day(c), c.mg); });
         Object.entries(opts.measuredMgByDate || {}).forEach(([d, mg]) => { if (!(d in mgByDate)) add(d, mg); });
-        Object.entries(mgByDate).forEach(([d, mg]) => { const ok = meetsOn(d, mg); if (ok != null) count(ok, d, Math.round(mg)); });
+        Object.entries(mgByDate).forEach(([d, mg]) => { const ok = meetsOn(d, mg); if (ok != null) count(ok, d, Math.round(mg), { n: mg, miss: goalShortfall(goal.type, mg, tgt(d)) }); });
     }
 
     if (goal.type === 'limit_last' || goal.type === 'first_not_before') {
@@ -388,14 +393,19 @@ export const getGoalAchievement = (goal, consumptions = [], dailyLogs = [], cycl
                     if (firstLateMs == null && deadlineMs != null && cons[k].ms > deadlineMs) firstLateMs = cons[k].ms;
                 }
                 if (lastMs == null || deadlineMs == null || deadlineMs >= endMs) continue;
-                count(firstLateMs == null, wakes[i].d, firstLateMs == null ? { last: hhmm(lastMs) } : { late: hhmm(firstLateMs) });
+                // Para a média, a hora do ÚLTIMO consumo medida em relação ao alvo de agora.
+                const nowDeadline = limitLastDeadline(startMs, goal.target);
+                count(firstLateMs == null, wakes[i].d, firstLateMs == null ? { last: hhmm(lastMs) } : { late: hhmm(firstLateMs) }, {
+                    n: nowDeadline == null ? null : nightClockMinutes(goal.target) + (lastMs - nowDeadline) / 60000,
+                    miss: Math.max(0, (lastMs - deadlineMs) / 60000),
+                });
             } else {
                 // 1.º consumo DESTE ciclo (antes do acordar seguinte); sem
                 // consumo nesse ciclo, fica de fora.
                 if (j >= cons.length || cons[j].ms >= endMs) continue;
                 const after = (cons[j].ms - startMs) / 3600000;
                 const ok = meetsOn(wakes[i].d, after);
-                if (ok != null) count(ok, wakes[i].d, { time: hhmm(cons[j].ms), after: Math.round(after * 10) / 10 });
+                if (ok != null) count(ok, wakes[i].d, { time: hhmm(cons[j].ms), after: Math.round(after * 10) / 10 }, { n: after * 60, miss: goalShortfall(goal.type, after, tgt(wakes[i].d)) });
             }
         }
     }
@@ -408,9 +418,13 @@ export const getGoalAchievement = (goal, consumptions = [], dailyLogs = [], cycl
         Object.entries(byDate).forEach(([d, list]) => {
             if (list.length < 2 || tgt(d) == null) return;
             list.sort((x, y) => x - y);
-            let long = 0;
-            for (let i = 1; i < list.length; i++) if (meetsOn(d, (list[i] - list[i - 1]) / 3600000)) long++;
-            count(long >= (list.length - 1) / 2, d, { long, total: list.length - 1 });
+            const gaps = [];
+            for (let i = 1; i < list.length; i++) gaps.push((list[i] - list[i - 1]) / 3600000);
+            const long = gaps.filter(g => meetsOn(d, g)).length;
+            gaps.sort((x, y) => y - x);
+            // O que decide "metade dos intervalos chega": o intervalo do meio.
+            const half = gaps[Math.ceil(gaps.length / 2) - 1];
+            count(long >= gaps.length / 2, d, { long, total: gaps.length }, { n: half * 60, miss: goalShortfall(goal.type, half, tgt(d)) });
         });
     }
 
@@ -442,7 +456,7 @@ export const getGoalAchievement = (goal, consumptions = [], dailyLogs = [], cycl
         const byDate = {};
         wellbeingLogs.forEach(w => { const d = day(w); if (inRangeNight(d) && hasSleep(w)) byDate[d] = parseFloat(w.sleep); });
         Object.entries(latestCycleByDay(hasSleep)).forEach(([d, c]) => { byDate[d] = parseFloat(c.sleep); });
-        Object.entries(byDate).forEach(([d, h]) => { const ok = meetsOn(d, h); if (ok != null) count(ok, d, h); });
+        Object.entries(byDate).forEach(([d, h]) => { const ok = meetsOn(d, h); if (ok != null) count(ok, d, h, { n: h * 60, miss: goalShortfall(goal.type, h, tgt(d)) }); });
     }
 
     if (goal.type === 'bedtime_before') {
@@ -451,10 +465,10 @@ export const getGoalAchievement = (goal, consumptions = [], dailyLogs = [], cycl
             const t = tgt(d);
             const ok = t == null ? null : bedtimeMeetsTarget(c.bedtime, t);
             if (ok == null) return;
-            count(ok, d, c.bedtime);
+            count(ok, d, c.bedtime, { n: nightClockMinutes(c.bedtime), miss: goalShortfall(goal.type, c.bedtime, t) });
         });
     }
 
     days.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0)); // mais recente primeiro
-    return { achieved, possible, days };
+    return { achieved, near, possible, days };
 };

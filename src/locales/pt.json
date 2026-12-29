@@ -312,7 +312,7 @@
       {
         "emoji": "🎯",
         "title": "Metas",
-        "content": "No Início, em «Metas», escolhes as que quiseres: reduzir ou manter por volta de um valor, espaçar mais, horas de sono ou de deitar. A app conta em quantos dias cada uma foi cumprida e mostra-o nos Padrões. Sem metas, a app só descreve."
+        "content": "No Início, em «Metas», escolhes as que quiseres: reduzir ou manter por volta de um valor, espaçar mais, horas de sono ou de deitar. A app conta em quantos dias cada uma foi cumprida e mostra-o nos Padrões. Um dia que falhe por pouco aparece como «quase», à parte dos cumpridos; a margem és tu que a escolhes. Sem metas, a app só descreve."
       },
       {
         "emoji": "⚖️",
@@ -517,7 +517,8 @@
         "mg": "mg",
         "consumos": "consumos",
         "horas": "horas",
-        "hora": "hora"
+        "hora": "hora",
+        "minutos": "minutos"
       },
       "countsFromLabel": "Contar a partir de",
       "countsFromHint": "Os dias antes desta data não contam com este valor. Se mudaste a meta, põe aqui o dia em que mudaste.",
@@ -527,7 +528,12 @@
       "keepRangeHint": "Um dia conta como dentro da meta entre {{lo}} e {{hi}} {{unit}}.",
       "offerUrge": "Quando passares esta meta, oferecer uma pausa antes de registar",
       "offerUrgeHint": "Ao registar um consumo que passe esta meta, aparece primeiro \"Uma pausa antes\" (com \"Registar agora\" no topo). Desligado, o registo é um toque só.",
-      "offerUrgeGlobalOff": "A pausa está desligada nas Definições — enquanto estiver, não aparece em meta nenhuma."
+      "offerUrgeGlobalOff": "A pausa está desligada nas Definições — enquanto estiver, não aparece em meta nenhuma.",
+      "nearLabel": "Margem do «quase» ({{unit}})",
+      "nearHint": "Um dia que falhe por pouco aparece como «quase», à parte dos cumpridos.",
+      "nearHintUntil": "Até {{value}} aparece como «quase», à parte dos cumpridos. 0 desliga.",
+      "nearHintFrom": "A partir de {{value}} aparece como «quase», à parte dos cumpridos. 0 desliga.",
+      "nearOff": "Desligado: um dia ou cumpre ou fica fora."
     }
   },
   "messages": {
@@ -845,7 +851,24 @@
         "keep_frequency": "Manter frequência",
         "keep_quantity": "Manter quantidade"
       },
-      "edit": "mudar metas"
+      "edit": "mudar metas",
+      "nearWord": "quase",
+      "outWord": "fora",
+      "nearCount_one": "+ {{count}} quase",
+      "nearCount_other": "+ {{count}} quase",
+      "nearExplain": "falhou por pouco, até {{margin}} de diferença. Não conta como cumprido. A margem muda-se na meta.",
+      "proxNumbers": "No início {{a}} → agora {{b}}",
+      "proxChance": " (pode ser acaso)",
+      "proxFew": "Ainda não dá para saber se mudou",
+      "proxInside": "A média de agora já está dentro da tua meta",
+      "proxCloser": "{{v}} mais perto da tua meta",
+      "proxLess": "Menos {{v}} por dia, mais perto da tua meta",
+      "proxExplainBefore": "No início: média das 4 semanas antes de criares a meta ({{from}} a {{to}}, {{a}} dias com registo). Agora: média desde {{now}} ({{b}} dias).",
+      "proxExplainFirst": "No início: média das primeiras 4 semanas da meta ({{from}} a {{to}}, {{a}} dias com registo). Agora: média desde {{now}} ({{b}} dias).",
+      "proxInterval": "Em cada dia conta o intervalo do meio.",
+      "proxPSig": "A diferença distingue-se do acaso ({{p}}).",
+      "proxPChance": "A diferença não se distingue do acaso ({{p}}).",
+      "proxFewExplain": "Para comparar o início com agora são precisos cerca de 30 dias com registo, pelo menos 10 de cada lado. Há {{a}} do início e {{b}} de agora."
     },
     "progress": {
       "comparisons": {
@@ -2134,7 +2157,10 @@
     "cycleNudgeOpen": "Registar ciclo",
     "cycleNudgeLater": "Agora não",
     "unknownGap": "? (há dias sem consumos registados pelo meio)",
-    "goalBelow": "abaixo do intervalo ({{target}})"
+    "goalBelow": "abaixo do intervalo ({{target}})",
+    "nearAfter": "quase · {{by}} depois das {{target}}",
+    "nearOver": "quase · mais {{by}} do que {{target}}",
+    "nearUnder": "quase · menos {{by}} do que {{target}}"
   },
   "estadoTab": {
     "pValue": "p = {{p}}",

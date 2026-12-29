@@ -998,6 +998,9 @@ export function AuthenticatedApp() {
                     // (undefined numa meta antiga = continua como sempre funcionou).
                     const extra = {};
                     if (keep) extra.tolerance = tolerance;
+                    // Margem do «quase»: só se grava se a pessoa mexer (senão vale a
+                    // sugestão). Vale para todos os dias — não muda o que foi cumprido.
+                    if (!keep && goalForm.nearMargin !== undefined) extra.nearMargin = readTolerance(goalForm.nearMargin);
                     if (isConsumptionGoal(goalForm.type) && goalForm.offerUrge !== undefined) extra.offerUrge = !!goalForm.offerUrge;
                     const withHistory = (old, newTarget, countsFrom) => {
                         const oldFrom = goalCountsFrom(old);
@@ -1429,7 +1432,7 @@ export function AuthenticatedApp() {
                                 onSubmit={submitGoal}
                                 goals={goals}
                                 onDelete={(id) => deleteGoal(id)}
-                                onEdit={(g) => { setEditingGoal(g); setGoalForm({ type: g.type, target: g.target, period: g.period || 'daily', countsFrom: goalCountsFrom(g), originalTarget: g.target, originalFrom: goalCountsFrom(g), tolerance: g.tolerance ?? '', originalTolerance: g.tolerance ?? '', offerUrge: g.offerUrge }); }}
+                                onEdit={(g) => { setEditingGoal(g); setGoalForm({ type: g.type, target: g.target, period: g.period || 'daily', countsFrom: goalCountsFrom(g), originalTarget: g.target, originalFrom: goalCountsFrom(g), tolerance: g.tolerance ?? '', originalTolerance: g.tolerance ?? '', offerUrge: g.offerUrge, nearMargin: g.nearMargin }); }}
                                 onClearEdit={() => { setEditingGoal(null); setGoalForm({ type: 'reduce_frequency', target: '', period: 'daily' }); }}
                             />
                         </Suspense>

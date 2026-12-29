@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as Icons from '../Icons';
 import { useModalKeyboard } from '../../hooks/useModalKeyboard';
-import { getTodayKey, isKeepGoal, isConsumptionGoal, readTolerance } from '../../utils/helpers';
+import { getTodayKey, isKeepGoal, isConsumptionGoal, readTolerance, NEAR_IN_MINUTES, suggestedNearMargin, nightClockMinutes, clockFromMinutes, durationText } from '../../utils/helpers';
 
 export const GoalModal = ({
   isOpen,
@@ -55,7 +55,7 @@ export const GoalModal = ({
   const handleSelectType = (type) => {
     setSelectedType(type);
     // Meta NOVA: "oferecer exercícios" começa DESLIGADO (a pessoa liga se quiser).
-    setGoalForm({ ...goalForm, type: type, period: 'daily', tolerance: '', offerUrge: isConsumptionGoal(type) ? false : undefined });
+    setGoalForm({ ...goalForm, type: type, period: 'daily', tolerance: '', nearMargin: undefined, offerUrge: isConsumptionGoal(type) ? false : undefined });
   };
 
   const handleBack = () => {
@@ -78,6 +78,22 @@ export const GoalModal = ({
     if (!isKeepType || !Number.isFinite(x)) return null;
     const y = readTolerance(goalForm.tolerance);
     return { lo: Math.max(0, x - y), hi: x + y };
+  })();
+
+  // «Quase»: a margem que se vê é a escolhida ou, sem escolha, a sugestão da app.
+  const nearInMinutes = NEAR_IN_MINUTES.includes(selectedType);
+  const nearShown = goalForm.nearMargin ?? (selectedType && goalForm.target ? suggestedNearMargin(selectedType, goalForm.target) : '');
+  // Até onde vai o «quase», em palavras, enquanto se escreve.
+  const nearHint = (() => {
+    const m = readTolerance(nearShown);
+    if (!selectedType || isKeepType || !goalForm.target) return null;
+    if (!(m > 0)) return t('modals.goal.nearOff');
+    if (isTimeType) { const c = nightClockMinutes(goalForm.target); return c == null ? null : t('modals.goal.nearHintUntil', { value: clockFromMinutes(c + m) }); }
+    const x = parseFloat(goalForm.target);
+    if (!Number.isFinite(x)) return null;
+    return nearInMinutes
+      ? t('modals.goal.nearHintFrom', { value: durationText(Math.max(0, x * 60 - m)) })
+      : t('modals.goal.nearHintUntil', { value: `${x + m} ${selectedOption?.unit || ''}`.trim() });
   })();
 
   // Como mostrar o valor de uma meta já definida (hora tal-e-tal, ou número + unidade)
@@ -240,6 +256,22 @@ export const GoalModal = ({
                     ? t('modals.goal.keepRangeHint', { lo: keepRange.lo, hi: keepRange.hi, unit: selectedOption?.unit })
                     : t('modals.goal.keepToleranceHint')}
                 </p>
+              </div>
+            )}
+            {!isKeepType && (
+              <div>
+                <label htmlFor="goal-near" className="block text-sm font-medium text-gray-300 mb-1">
+                  {t('modals.goal.nearLabel', { unit: nearInMinutes ? t('modals.goal.units.minutos') : selectedOption?.unit })}
+                </label>
+                <input
+                  id="goal-near"
+                  type="number"
+                  min="0"
+                  value={nearShown}
+                  onChange={(e) => setGoalForm({ ...goalForm, nearMargin: e.target.value })}
+                  className="bg-gray-700 border-gray-600 text-white w-full p-3 border rounded-lg focus:ring-2 focus:ring-purple-400"
+                />
+                <p className="text-xs text-gray-400 mt-1">{nearHint || t('modals.goal.nearHint')}</p>
               </div>
             )}
             {editingGoal && (

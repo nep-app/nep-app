@@ -7,7 +7,7 @@ import { SelfNotesModal } from '../components/modals/SelfNotesModal';
 import { useSelfNotesAvailable } from '../hooks/useSelfNotes';
 import { SubstancesModal } from '../components/modals/SubstancesModal';
 import { formatSubstances } from '../utils/substances';
-import { getTodayKey, safeToISODate, getDateKeyFromItem, bedtimeMeetsTarget, limitLastDeadline, getDateDaysAgo, meetsGoal, gapCrossesDays, keepGoalZone, readTolerance } from '../utils/helpers';
+import { getTodayKey, safeToISODate, getDateKeyFromItem, bedtimeMeetsTarget, limitLastDeadline, getDateDaysAgo, meetsGoal, gapCrossesDays, keepGoalZone, readTolerance, goalNearMargin, goalShortfall, isNearMiss, durationText } from '../utils/helpers';
 import { getUserStats } from '../utils/userStats';
 import { useMetrics } from '../contexts/MetricsContext';
 import { emotionLabel, FAMILY_OF } from '../constants/emotions';
@@ -152,6 +152,12 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
     const goal = (type) => goals.find(g => g.type === type && !g.completed);
     const H = 3600000;
     const fmtH = (h) => { const s = `${Math.round(h * 10) / 10}h`; return (i18n.language || '').startsWith('en') ? s : s.replace('.', ','); };
+    // «Quase»: fora da meta, mas dentro da margem que a pessoa escolheu. Diz por quanto.
+    const nearOf = (g, miss, after) => {
+      if (!isNearMiss(miss, goalNearMargin(g))) return null;
+      const by = g.type === 'reduce_quantity' ? `${Math.max(1, Math.round(miss))} mg` : durationText(Math.max(1, miss));
+      return t(after ? 'home2.nearAfter' : g.type === 'reduce_quantity' ? 'home2.nearOver' : 'home2.nearUnder', { by, target: after ? g.target : g.type === 'reduce_quantity' ? `${g.target} mg` : fmtH(parseFloat(g.target)) });
+    };
     const out = { sleep: [], cons: [], interval: [] };
 
     // Sono: último ciclo registado
@@ -168,7 +174,7 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
       out.sleep.push({
         label: t('home2.slept'),
         value: (h === 0 ? t('home2.noSleep') : fmtH(h)) + (napMin > 0 ? ` + ${t('home2.napShort', { min: napMin })}` : '') + staleNote,
-        goal: g && !isNaN(parseFloat(g.target)) ? { ok: meetsGoal('sleep_hours', h, g.target), target: `≥ ${fmtH(parseFloat(g.target))}` } : null,
+        goal: g && !isNaN(parseFloat(g.target)) ? { ok: meetsGoal('sleep_hours', h, g.target), near: nearOf(g, goalShortfall('sleep_hours', h, g.target)), target: `≥ ${fmtH(parseFloat(g.target))}` } : null,
       });
     }
     if (lastCycle && lastCycle.bedtime) {
@@ -177,7 +183,7 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
       out.sleep.push({
         label: t('home2.bedtime'),
         value: lastCycle.bedtime + staleNote,
-        goal: g && ok != null ? { ok, target: t('home2.until', { time: g.target }) } : null,
+        goal: g && ok != null ? { ok, near: nearOf(g, goalShortfall('bedtime_before', lastCycle.bedtime, g.target), true), target: t('home2.until', { time: g.target }) } : null,
       });
     }
 
@@ -195,7 +201,7 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
         out.cons.push({
           label: t('home2.firstAfterWake'),
           value: t('home2.firstValue', { time: hhmm(first), after: agoText(after) }) + (consUnknown ? ' ?' : ''),
-          goal: !consUnknown && g && !isNaN(parseFloat(g.target)) ? { ok: meetsGoal('first_not_before', after / H, g.target), target: `≥ ${fmtH(parseFloat(g.target))}` } : null,
+          goal: !consUnknown && g && !isNaN(parseFloat(g.target)) ? { ok: meetsGoal('first_not_before', after / H, g.target), near: nearOf(g, goalShortfall('first_not_before', after / H, g.target)), target: `≥ ${fmtH(parseFloat(g.target))}` } : null,
         });
       } else {
         out.cons.push({ label: t('home2.firstAfterWake'), value: t('home2.noneYet') });
@@ -207,7 +213,7 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
       let gl = null;
       if (g && wake != null && lastC >= wake && !consUnknown) {
         const deadline = limitLastDeadline(wake, g.target);
-        if (deadline != null) gl = { ok: lastC <= deadline, target: t('home2.until', { time: g.target }) };
+        if (deadline != null) gl = { ok: lastC <= deadline, near: nearOf(g, Math.max(0, (lastC - deadline) / 60000), true), target: t('home2.until', { time: g.target }) };
       }
       out.cons.push({ label: t('home2.last'), value: hhmm(lastC) + (now - lastC > DAY_MS ? ` (${new Date(lastC).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short' })})` : ''), goal: gl });
     }
@@ -220,7 +226,7 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
       out.interval.push({
         label: t('home2.interval'),
         value: unknownGap ? t('home2.unknownGap') : agoText(gap * H),
-        goal: !unknownGap && g && !isNaN(parseFloat(g.target)) ? { ok: meetsGoal('increase_interval', gap, g.target), target: `≥ ${fmtH(parseFloat(g.target))}` } : null,
+        goal: !unknownGap && g && !isNaN(parseFloat(g.target)) ? { ok: meetsGoal('increase_interval', gap, g.target), near: nearOf(g, goalShortfall('increase_interval', gap, g.target)), target: `≥ ${fmtH(parseFloat(g.target))}` } : null,
       });
     }
     // mg: só se houver uma pesagem dos últimos 3 dias (senão o número é velho)
@@ -235,7 +241,7 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
       out.interval.push({
         label: t(mgStats.byCycle ? 'home2.mgCycle' : 'home2.mgDay', { date: when }),
         value: `${Math.round(mgStats.mg)} mg`,
-        goal: g && !isNaN(parseFloat(g.target)) ? { ok: meetsGoal('reduce_quantity', mgStats.mg, g.target), target: `≤ ${g.target} mg` }
+        goal: g && !isNaN(parseFloat(g.target)) ? { ok: meetsGoal('reduce_quantity', mgStats.mg, g.target), near: nearOf(g, goalShortfall('reduce_quantity', mgStats.mg, g.target)), target: `≤ ${g.target} mg` }
           : kZone ? { ok: kZone === 'in', below: kZone === 'below', target: `${k.target} ± ${readTolerance(k.tolerance)} mg` }
           : null,
       });
@@ -373,10 +379,10 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
               {withGoal.length > 0 && (
                 <div className="grid grid-cols-1 gap-1.5">
                   {withGoal.map((r, i) => (
-                    <div key={i} className={'flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ' + (r.goal.below ? 'bg-gray-700/30 border-gray-600' : r.goal.ok ? 'bg-green-500/15 border-green-400/45' : 'bg-yellow-500/12 border-yellow-400/45')}>
+                    <div key={i} className={'flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ' + (r.goal.below ? 'bg-gray-700/30 border-gray-600' : r.goal.ok ? 'bg-green-500/15 border-green-400/45' : r.goal.near ? 'bg-sky-500/15 border-sky-300/50' : 'bg-yellow-500/12 border-yellow-400/45')}>
                       <span className="text-xs text-gray-200"><span aria-hidden="true">{r.icon} </span>{r.label} <span className="font-semibold text-gray-50">{r.value}</span></span>
-                      <span className={'text-[11px] font-semibold whitespace-nowrap ' + (r.goal.below ? 'text-gray-400' : r.goal.ok ? 'text-green-200' : 'text-yellow-200')}>
-                        {r.goal.below ? t('home2.goalBelow', { target: r.goal.target }) : r.goal.ok ? `✓ ${t('home2.goalOk', { target: r.goal.target })}` : t('home2.goalOff', { target: r.goal.target })}
+                      <span className={'text-[11px] font-semibold whitespace-nowrap ' + (r.goal.below ? 'text-gray-400' : r.goal.ok ? 'text-green-200' : r.goal.near ? 'text-sky-200' : 'text-yellow-200')}>
+                        {r.goal.below ? t('home2.goalBelow', { target: r.goal.target }) : r.goal.ok ? `✓ ${t('home2.goalOk', { target: r.goal.target })}` : r.goal.near ? r.goal.near : t('home2.goalOff', { target: r.goal.target })}
                       </span>
                     </div>
                   ))}
@@ -641,7 +647,8 @@ function WeekDots({ goals }) {
   const total = days.reduce((s, d) => s + d.count, 0);
   const dot = (n, isToday) => {
     if (n === 0) return 'bg-gray-700/60 text-gray-500';
-    if (Number.isFinite(target)) return meetsGoal('reduce_frequency', n, target) ? 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40' : 'bg-yellow-500/20 text-yellow-200 ring-1 ring-yellow-400/40';
+    if (Number.isFinite(target)) return meetsGoal('reduce_frequency', n, target) ? 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40'
+      : isNearMiss(goalShortfall('reduce_frequency', n, target), goalNearMargin(freqGoal)) ? 'bg-sky-500/20 text-sky-200 ring-1 ring-sky-300/50' : 'bg-yellow-500/20 text-yellow-200 ring-1 ring-yellow-400/40';
     if (Number.isFinite(keepTarget)) {
       const zone = keepGoalZone(n, keepTarget, keepTol);
       if (zone === 'above') return 'bg-yellow-500/20 text-yellow-200 ring-1 ring-yellow-400/40';

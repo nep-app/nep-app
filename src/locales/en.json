@@ -312,7 +312,7 @@
       {
         "emoji": "🎯",
         "title": "Goals",
-        "content": "On Home, under «Goals», pick the ones you want: reduce or keep around a value, space out more, hours of sleep or bedtime. The app counts how many days each one was met and shows it in Patterns. Without goals, the app only describes."
+        "content": "On Home, under «Goals», pick the ones you want: reduce or keep around a value, space out more, hours of sleep or bedtime. The app counts how many days each one was met and shows it in Patterns. A day that misses by a little shows as “almost”, separate from the days met; you choose the margin. Without goals, the app only describes."
       },
       {
         "emoji": "⚖️",
@@ -517,7 +517,8 @@
         "mg": "mg",
         "consumos": "uses",
         "horas": "hours",
-        "hora": "hour"
+        "hora": "hour",
+        "minutos": "minutes"
       },
       "countsFromLabel": "Count from",
       "countsFromHint": "Days before this date don't count with this value. If you changed the goal, put the day you changed it.",
@@ -527,7 +528,12 @@
       "keepRangeHint": "A day counts as within the goal between {{lo}} and {{hi}} {{unit}}.",
       "offerUrge": "When I go past this goal, offer a pause before logging",
       "offerUrgeHint": "When you log a use that goes past this goal, \"A pause first\" shows first (with \"Log it now\" at the top). Off, logging is one tap.",
-      "offerUrgeGlobalOff": "The pause is switched off in Settings — while it is, it won't show for any goal."
+      "offerUrgeGlobalOff": "The pause is switched off in Settings — while it is, it won't show for any goal.",
+      "nearLabel": "“Almost” margin ({{unit}})",
+      "nearHint": "A day that misses by a little shows as “almost”, separate from days met.",
+      "nearHintUntil": "Up to {{value}} shows as “almost”, separate from days met. 0 turns it off.",
+      "nearHintFrom": "From {{value}} shows as “almost”, separate from days met. 0 turns it off.",
+      "nearOff": "Off: a day is either met or outside."
     }
   },
   "messages": {
@@ -788,7 +794,24 @@
         "keep_frequency": "Keep frequency",
         "keep_quantity": "Keep amount"
       },
-      "edit": "change goals"
+      "edit": "change goals",
+      "nearWord": "almost",
+      "outWord": "outside",
+      "nearCount_one": "+ {{count}} almost",
+      "nearCount_other": "+ {{count}} almost",
+      "nearExplain": "missed by a little, up to {{margin}}. It does not count as met. You can change the margin in the goal.",
+      "proxNumbers": "At the start {{a}} → now {{b}}",
+      "proxChance": " (could be chance)",
+      "proxFew": "Too early to tell if it changed",
+      "proxInside": "Your current average is now within your goal",
+      "proxCloser": "{{v}} closer to your goal",
+      "proxLess": "{{v}} less a day, closer to your goal",
+      "proxExplainBefore": "At the start: average of the 4 weeks before you set the goal ({{from}} to {{to}}, {{a}} logged days). Now: average since {{now}} ({{b}} days).",
+      "proxExplainFirst": "At the start: average of the goal's first 4 weeks ({{from}} to {{to}}, {{a}} logged days). Now: average since {{now}} ({{b}} days).",
+      "proxInterval": "Each day counts its middle interval.",
+      "proxPSig": "The difference stands out from chance ({{p}}).",
+      "proxPChance": "The difference does not stand out from chance ({{p}}).",
+      "proxFewExplain": "Comparing the start with now takes about 30 logged days, at least 10 on each side. There are {{a}} from the start and {{b}} from now."
     },
     "progress": {
       "comparisons": {
@@ -2134,7 +2157,10 @@
     "cycleNudgeOpen": "Log cycle",
     "cycleNudgeLater": "Not now",
     "unknownGap": "? (days without logged uses in between)",
-    "goalBelow": "below the range ({{target}})"
+    "goalBelow": "below the range ({{target}})",
+    "nearAfter": "almost · {{by}} after {{target}}",
+    "nearOver": "almost · {{by}} more than {{target}}",
+    "nearUnder": "almost · {{by}} less than {{target}}"
   },
   "estadoTab": {
     "pValue": "p = {{p}}",
