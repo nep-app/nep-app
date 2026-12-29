@@ -6,6 +6,7 @@ import { useData } from '../../contexts/DataContext';
 import { useMetrics } from '../../contexts/MetricsContext';
 import { safeDate, safeToISODate, getTodayKey } from '../../utils/helpers';
 import { EMOTION_CATEGORIES, emotionLabel } from '../../constants/emotions';
+import { blockPermutation } from '../../utils/stats';
 
 // Textos nas duas línguas, aqui mesmo (sem mexer nos ficheiros de tradução).
 // A língua lê-se no momento em que o texto é pedido, nunca ao carregar o
@@ -297,25 +298,29 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
   const shortNights = sleepVals.filter(v => v < 6).length;
   const longNights  = sleepVals.filter(v => v >= 8).length;
 
-  // ── Trend analysis (first half vs second half of period) ──────────────────
-  const trendFor = (vals) => {
-    if (vals.length < 4) return null;
+  // ── Antes e depois: 1.ª contra 2.ª metade dos DIAS, por ordem de data ─────
+  // Um valor por dia (a média do dia) e o mesmo teste do «Mudou?». Antes
+  // dividiam-se os registos pela ordem em que vinham (do mais novo para o mais
+  // velho: a seta saía ao contrário), sem teste, e com verde e vermelho.
+  const trendFor = (items, field, min = -Infinity) => {
+    const byDay = {};
+    items.forEach(x => { const d = x.date || safeToISODate(x.timestamp); const v = parseFloat(x[field]); if (d && !isNaN(v) && v >= min) (byDay[d] = byDay[d] || []).push(v); });
+    const vals = Object.keys(byDay).sort().map(d => avg(byDay[d]));
     const h = Math.floor(vals.length / 2);
-    const first = avg(vals.slice(0, h)), last = avg(vals.slice(-h));
-    if (first == null || last == null) return null;
-    const diff = last - first;
-    return { direction: Math.abs(diff) < 0.3 ? 'stable' : diff > 0 ? 'up' : 'down', first: first.toFixed(1), last: last.toFixed(1) };
+    const test = blockPermutation(vals.slice(0, h), vals.slice(h));
+    if (!test) return null; // poucos dias: não se sabe, não se mostra
+    const first = avg(vals.slice(0, h)).toFixed(1), last = avg(vals.slice(h)).toFixed(1);
+    return { first, last, up: test.diff > 0, sig: Number(test.p.toFixed(3)) < 0.05 };
   };
-  const moodTrend   = trendFor(moodVals);
-  const energyTrend = trendFor(energyVals);
-  const sleepTrend  = trendFor(sleepVals);
+  const moodTrend   = selected.wellbeing ? trendFor(data.wellbeingLogs, 'mood') : null;
+  const energyTrend = selected.wellbeing ? trendFor(data.wellbeingLogs, 'energy') : null;
+  const sleepTrend  = selected.cycles ? trendFor(data.cycles, 'sleep', 0) : null;
+  const hasTrend = !!(moodTrend || energyTrend || sleepTrend);
 
-  const trendHTML = (t, unit = '', upGood = true) => {
+  const trendHTML = (t, unit = '') => {
     if (!t) return '';
-    if (t.direction === 'stable') return `<span style="color:#6b7280"> (${L('estável', 'stable')})</span>`;
-    const color = (t.direction === 'up') === upGood ? '#16a34a' : '#dc2626';
-    const arrow = t.direction === 'up' ? '↑' : '↓';
-    return `<span style="color:${color}"> ${arrow} ${t.first}→${t.last}${unit}</span>`;
+    const nums = `${t.first} → ${t.last}${unit}`;
+    return `<span style="color:#6b7280"> ${t.first === t.last ? `(${nums})` : t.sig ? `${t.up ? '↑' : '↓'} ${nums}` : `(${nums}, ${L('pode ser acaso', 'could be chance')})`}</span>`;
   };
 
   // ── Build stats rows ───────────────────────────────────────────────────────
@@ -369,7 +374,7 @@ const buildPrintHTML = (data, selected, period, customFrom, customTo) => {
     <table class="stats-table">
       <tbody>${statsRows.join('')}</tbody>
     </table>
-    <p class="trend-note">${L('Tendências: primeira metade vs. segunda metade do período', 'Trends: first half vs. second half of the period')}</p>
+    ${hasTrend ? `<p class="trend-note">${L('Os dois números são as médias da primeira e da segunda metade dos dias. Seta: a diferença distingue-se do acaso.', 'The two numbers are the averages of the first and second half of the days. Arrow: the difference stands out from chance.')}</p>` : ''}
   </section>${patternsHTML}` : '';
 
   // ── Build timeline ─────────────────────────────────────────────────────────

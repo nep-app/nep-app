@@ -1,6 +1,6 @@
 import { getGoalAchievement } from '../services/analyticsService';
 import { getTodayKey, goalFirstDay, isKeepGoal, nightClockMinutes, NEAR_IN_MINUTES, GOAL_DIRECTION } from './helpers';
-import { blockPermutation } from './stats';
+import { blockPermutation, BLOCK_MIN_SIDE } from './stats';
 
 // ===== «MAIS PERTO» =====
 // Compara o princípio com agora, em relação à meta DE AGORA da pessoa:
@@ -12,7 +12,6 @@ import { blockPermutation } from './stats';
 // Só diz "mais perto" se a diferença for a favor da meta E se distinguir do
 // acaso. Se se afastou, mostra os números e mais nada (regra do elogio).
 export const PROXIMITY_DAYS = 28;
-export const PROXIMITY_MIN_DAYS = 10;
 
 const addDays = (key, n) => { const d = new Date(`${key}T12:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
@@ -49,7 +48,7 @@ export const goalProximity = (goal, { consumptions, dailyLogs, cycles, wellbeing
   let before = between(addDays(first, -PROXIMITY_DAYS), addDays(first, -1));
   let kind = 'before';
   let free = first; // primeiro dia que "agora" pode usar
-  if (before.length < PROXIMITY_MIN_DAYS) {
+  if (before.length < BLOCK_MIN_SIDE) {
     free = addDays(first, PROXIMITY_DAYS);
     before = between(first, addDays(first, PROXIMITY_DAYS - 1));
     kind = 'first';
@@ -57,7 +56,7 @@ export const goalProximity = (goal, { consumptions, dailyLogs, cycles, wellbeing
   const from28 = addDays(today, -PROXIMITY_DAYS);
   const now = between(from28 > free ? from28 : free, today);
   const base = { kind, nBefore: before.length, nNow: now.length };
-  const test = before.length >= PROXIMITY_MIN_DAYS && now.length >= PROXIMITY_MIN_DAYS ? blockPermutation(before.map(x => x.n), now.map(x => x.n)) : null;
+  const test = blockPermutation(before.map(x => x.n), now.map(x => x.n));
   if (!test) return { status: 'few', ...base };
 
   const a = roundShown(goal.type, mean(before.map(x => x.n)));

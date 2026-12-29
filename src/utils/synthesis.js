@@ -21,7 +21,7 @@
 // useCrossMountMemo); buildSynthesisParagraphs() só escreve (barato).
 
 import { PERGUNTAS, MIN_CORRELATION_N, buildCorrelationData, testCorrelation, temValor } from './correlationQuestions';
-import { diffPermutation, rangePermutation, MIN_PER_WINDOW, compareLabelsByDay } from './stats';
+import { diffPermutation, blockPermutation, BLOCK_MIN_SIDE, BLOCK_MIN_TOTAL, rangePermutation, MIN_PER_WINDOW, compareLabelsByDay } from './stats';
 import { safeToISODate, getTodayKey, datesInRange, keepGoalZone, readTolerance, isDayMarkLog } from './helpers';
 import { getDateRangeForPeriod, filterByDateRange } from '../services/analyticsService';
 import { getEmotionCategory, emotionLabel } from '../constants/emotions';
@@ -166,11 +166,11 @@ export function computeSynthesis({
         itens.push({ area: `corr:${q.g}`, tipo: 'corr', q, n: r.n, rho: r.rho, p: r.p, estado: r.estado });
     });
 
-    // --- B. Este período vs o anterior (só Semana e Mês: "Tudo" não tem
-    // anterior e "Hoje" é um dia contra um dia). Dias de calendário conhecidos,
-    // sem hoje, MIN_PER_WINDOW de cada lado, diffPermutation — como na
-    // comparação que a Reflexão Geral já fazia.
-    if (period === 'semana' || period === 'mes') {
+    // --- B. Este período vs o anterior (só Mês: "Tudo" não tem anterior, "Hoje"
+    // é um dia contra um dia e em Semana são 7 contra 7, que não chegam para
+    // saber — diz-se isso). Dias conhecidos, sem hoje, o mesmo teste do «Mudou?».
+    if (period === 'semana') itens.push({ area: 'periodo', tipo: 'periodo', estado: 'poucos', semana: true });
+    if (period === 'mes') {
         const prev = getDateRangeForPeriod(period, offset + 1);
         const pIni = safeToISODate(prev.start), pFim = safeToISODate(prev.end);
         // Dias atípicos do período anterior também ficam de fora.
@@ -187,11 +187,11 @@ export function computeSynthesis({
         const diasAtual = diasConhecidos(ini, fimAtual);
         const diasAnt = diasConhecidos(pIni, pFim, foraAnt);
         const comparar = (what, a, b, extra = {}) => {
-            if (a.length < MIN_PER_WINDOW || b.length < MIN_PER_WINDOW) {
+            const r = blockPermutation(b, a);
+            if (!r) {
                 itens.push({ area: 'periodo', tipo: 'periodo', what, estado: 'poucos', nA: a.length, nB: b.length, ...extra });
                 return;
             }
-            const r = diffPermutation(b, a);
             itens.push({ area: 'periodo', tipo: 'periodo', what, estado: passaMostrado(r.p) ? 'sinal' : 'acaso', a: media(a), b: media(b), nA: a.length, nB: b.length, diff: r.diff, p: r.p, ...extra });
         };
         // Consumos por dia (os dias sem consumos contam como zero).
@@ -209,26 +209,26 @@ export function computeSynthesis({
         const humorPorDia = (lista) => {
             const m = {};
             lista.forEach(w => { const d = diaDe(w); if (d && temValor(w.mood)) (m[d] = m[d] || []).push(parseFloat(w.mood)); });
-            return Object.values(m).map(media);
+            return Object.keys(m).sort().map(d => media(m[d])); // por ordem de data
         };
         const hA = humorPorDia(analysisWellbeing), hB = humorPorDia(bemAnt);
         if (hA.length || hB.length) comparar('mood', hA, hB);
     }
 
-    // --- C. Últimos 7 dias vs as 3 semanas antes (consumos/dia) — a mesma
-    // conta e os mesmos mínimos da "micro-tendência" que a Reflexão Geral tinha
-    // (5 e 14 dias conhecidos). Em Semana não cabe (o período tem 7 dias).
-    if ((period === 'mes' || period === 'tudo') && analysisConsumptions.length >= 14) {
+    // --- C. Últimas 2 semanas vs as 4 antes (consumos/dia), só em Tudo (em Mês
+    // já há o período contra o anterior). Eram os últimos 7 dias contra 21, com
+    // um teste que se enganava em 14 a 23% das vezes sem mudança nenhuma.
+    if (period === 'tudo' && analysisConsumptions.length >= 14) {
         const lastDay = fimRange && fimRange < ontem ? fimRange : ontem;
         const desde = ini && primeiroRegisto && ini > primeiroRegisto ? ini : primeiroRegisto;
         const validos = (de, ate) => (desde ? datesInRange(de < desde ? desde : de, ate).filter(d => !foraDias.has(d) && comRegisto.has(d)) : []);
-        const k7 = validos(somaDias(lastDay, -6), lastDay);
-        const k21 = validos(somaDias(lastDay, -27), somaDias(lastDay, -7));
-        if (k7.length < 5 || k21.length < 14) {
-            itens.push({ area: 'micro', tipo: 'micro', estado: 'poucos', nA: k7.length, nB: k21.length });
+        const k14 = validos(somaDias(lastDay, -13), lastDay);
+        const k28 = validos(somaDias(lastDay, -41), somaDias(lastDay, -14));
+        const a = k14.map(d => consPorDia[d] || 0), b = k28.map(d => consPorDia[d] || 0);
+        const r = blockPermutation(b, a);
+        if (!r) {
+            itens.push({ area: 'micro', tipo: 'micro', estado: 'poucos', nA: a.length, nB: b.length });
         } else {
-            const a = k7.map(d => consPorDia[d] || 0), b = k21.map(d => consPorDia[d] || 0);
-            const r = diffPermutation(b, a);
             itens.push({ area: 'micro', tipo: 'micro', estado: passaMostrado(r.p) ? 'sinal' : 'acaso', a: media(a), b: media(b), nA: a.length, nB: b.length, diff: r.diff, p: r.p });
         }
     }
@@ -635,7 +635,7 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
     const AREA_PT = {
         'corr:sono': 'sono e consumos', 'corr:humor': 'humor, energia e consumos', 'corr:bem': 'sono, humor e energia',
         'corr:emocoes': 'emoções negativas e autocuidado', 'corr:mg': 'quantidade em mg', 'corr:dia': 'ritmo dos consumos',
-        periodo: 'este período contra o anterior', micro: 'últimos 7 dias contra as 3 semanas antes', semanaCons: 'consumos por dia da semana',
+        periodo: 'este período contra o anterior', micro: 'últimas 2 semanas contra as 4 antes', semanaCons: 'consumos por dia da semana',
         emocoes: 'emoções e consumos', gatilhos: 'gatilhos e consumos', semanaEmo: 'emoções por dia da semana',
         madrugada: 'consumos de madrugada e sono', noitesCurtas: 'noites de 3h ou menos',
         autocuidado: 'autocuidado e consumos', energiaAntes: 'energia antes de consumir',
@@ -688,7 +688,7 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
                     break;
                 }
                 case 'micro':
-                    f.push(t('sintese.micro', { a: n1(x.a), b: n1(x.b), nA: x.nA, nB: x.nB, defaultValue: 'Nos últimos 7 dias houve em média {{a}} consumos por dia, contra {{b}} nas 3 semanas antes ({{nA}} e {{nB}} dias).' }) + meta(x, false));
+                    f.push(t('sintese.micro', { a: n1(x.a), b: n1(x.b), nA: x.nA, nB: x.nB, defaultValue: 'Nas últimas 2 semanas houve em média {{a}} consumos por dia, contra {{b}} nas 4 semanas antes ({{nA}} e {{nB}} dias).' }) + meta(x, false));
                     break;
                 case 'semanaCons':
                     f.push(t('sintese.weekCons', { hi: diaSemana(x.hi.k), hiAvg: n1(x.hi.m), lo: diaSemana(x.lo.k), loAvg: n1(x.lo.m), n: x.n, defaultValue: 'Os dias da semana não foram todos iguais: com mais consumos em média, {{hi}} ({{hiAvg}}); com menos, {{lo}} ({{loAvg}}) — em {{n}} dias.' }));
@@ -804,10 +804,11 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
             switch (x.tipo) {
                 case 'corr': break; // já dito acima, num só item
                 case 'periodo':
-                    poucos.forEach(y => partes.push(t('sintese.fewPer', { what: what(y.what), min: MIN_PER_WINDOW, nA: y.nA, nB: y.nB, defaultValue: '{{what}} contra o período anterior: são precisos {{min}} dias de cada lado (há {{nA}} e {{nB}})' })));
+                    if (x.semana) partes.push(t('sintese.fewWeekVsWeek', 'esta semana contra a anterior: 7 dias de cada lado não chegam para saber (escolhe Mês)'));
+                    else poucos.forEach(y => partes.push(t('sintese.fewPer', { what: what(y.what), min: BLOCK_MIN_SIDE, total: BLOCK_MIN_TOTAL, nA: y.nA, nB: y.nB, defaultValue: '{{what}} contra o período anterior: são precisos {{min}} dias de cada lado e {{total}} no total (há {{nA}} e {{nB}})' })));
                     break;
                 case 'micro':
-                    partes.push(t('sintese.fewMicro', { nA: x.nA, nB: x.nB, defaultValue: 'últimos 7 dias contra as 3 semanas antes: são precisos 5 e 14 dias conhecidos (há {{nA}} e {{nB}})' }));
+                    partes.push(t('sintese.fewMicro', { min: BLOCK_MIN_SIDE, total: BLOCK_MIN_TOTAL, nA: x.nA, nB: x.nB, defaultValue: 'últimas 2 semanas contra as 4 antes: são precisos {{min}} dias de cada lado e {{total}} no total (há {{nA}} e {{nB}})' }));
                     break;
                 case 'semanaCons':
                     partes.push(t('sintese.fewWeekCons', { min: MIN_DIAS_SEMANA, n: x.n, defaultValue: 'consumos por dia da semana: são precisos {{min}} dias de cada dia da semana (há {{n}} dias no período)' }));

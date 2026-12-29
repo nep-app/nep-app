@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.17.0**
+**Versão actual: v9.17.1**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -240,6 +240,14 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   e a das últimas 4. «Mais perto da tua meta» só aparece quando a mudança vai no
   sentido da meta e se distingue do acaso; ao contrário, só os números; com
   poucos dias, «ainda não dá para saber». Os dias cumpridos contam-se como antes.
+- **v9.17.1:** «mudou ou não?» com a mesma conta em toda a app. O «Mudou?», o
+  «Está a mudar?» do mg e as duas Tendências eram cegos demais (não viam mudanças
+  grandes); as comparações de períodos da Reflexão Geral eram crédulas demais
+  (viam mudanças onde não havia). Agora usam todos o teste por blocos de dias:
+  10 dias de cada lado e 30 no total (20 nas Tendências), senão «não se sabe».
+  Na Reflexão Geral, uma semana contra outra deixou de se testar, e em Tudo
+  comparam-se as últimas 2 semanas com as 4 antes. No relatório PDF, as setas de
+  humor, energia e sono saíam ao contrário: corrigido, com teste e sem cor.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·

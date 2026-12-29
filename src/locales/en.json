@@ -1069,7 +1069,7 @@
       "legend": "“Can't tell” = the difference may be just chance. Tap a row to see how many days went into it.",
       "selfCareNow": "💚 Self-care now",
       "allFour": "All four on the same day: {{k}} of {{n}} days with records.",
-      "otherWindow": "The Overall Reflection (in Analyses) compares a different window: the last 7 days with the 3 weeks before. So it may say something different."
+      "otherWindow": "In “All”, the Overall Reflection (in Analyses) compares a different window: the last 2 weeks with the 4 before. So it may say something different."
     },
     "mgPerDayAxis": "mg/day"
   },
@@ -1817,12 +1817,6 @@
     "clustersHighPressure": "Days with many uses (top quarter), under 6h of sleep and mood 5 or higher: {{n}}.",
     "clustersParadox": "Days with few uses (bottom quarter), 7h or more of sleep and mood below 5: {{n}}.",
     "clustersBalance": "Days with uses near your median and mood 6 or higher: {{n}}.",
-    "microTrendLabel": "Micro-trend:",
-    "microTrendText": "Last 7 days: avg {{last7}} uses/day vs {{prev21}} in the previous 3 weeks ({{pct}}%).",
-    "microTrendIncrease": "Significant increase. Worth understanding the cause before it becomes a pattern.",
-    "microTrendDecrease": "Clear reduction. What changed? If you like, notice what helped.",
-    "microTrendSlightIncrease": "Slight increase — monitor.",
-    "microTrendSlightDecrease": "Slight decrease.",
     "emotionalTriggersLabel": "Emotions and uses:",
     "emotionalProfileLabel": "Emotional Profile:",
     "emotionalProfileText": "Emotional diversity {{level}} — you recorded {{n}} different types of emotions.",
@@ -2337,7 +2331,7 @@
     "per_mg": "On days with measured mg, the average was {{a}} mg, against {{b}} mg in the previous period ({{nA}} and {{nB}} days).",
     "per_sleep": "You slept {{a}} h a night on average, against {{b}} h in the previous period ({{nA}} and {{nB}} nights).",
     "per_mood": "Average mood was {{a}}/10, against {{b}}/10 in the previous period ({{nA}} and {{nB}} days).",
-    "micro": "In the last 7 days there were {{a}} uses a day on average, against {{b}} in the 3 weeks before ({{nA}} and {{nB}} days).",
+    "micro": "In the last 2 weeks there were {{a}} uses a day on average, against {{b}} in the 4 weeks before ({{nA}} and {{nB}} days).",
     "weekCons": "Days of the week were not all alike: most uses on average on {{hi}} ({{hiAvg}}); fewest on {{lo}} ({{loAvg}}) — over {{n}} days.",
     "emotionsMore": "On days with {{list}} there were more uses than on days with a similar number of emotions logged (extra uses per day).",
     "emotionsLess": "On days with {{list}} there were fewer uses than on days with a similar number of emotions logged (fewer uses per day).",
@@ -2367,8 +2361,8 @@
     "fewCorrAll": "the {{k}} Correlations questions: each needs {{min}} days with both values logged, and right now there are at most {{max}}",
     "fewCorr": "{{k}} Correlations questions ({{areas}}): each needs {{min}} days with both values logged, and right now there are at most {{max}}",
     "fewFlat": "{{area}} ({{k}}): one of the values was always the same, so there's no link to measure",
-    "fewPer": "{{what}} against the previous period: {{min}} days are needed on each side (there are {{nA}} and {{nB}})",
-    "fewMicro": "last 7 days against the 3 weeks before: 5 and 14 known days are needed (there are {{nA}} and {{nB}})",
+    "fewPer": "{{what}} against the previous period: {{min}} days are needed on each side and {{total}} in total (there are {{nA}} and {{nB}})",
+    "fewMicro": "last 2 weeks against the 4 before: {{min}} days are needed on each side and {{total}} in total (there are {{nA}} and {{nB}})",
     "fewWeekCons": "uses by day of the week: {{min}} days of each weekday are needed (there are {{n}} days in the period)",
     "fewLabels": "{{area}}: {{k}} with few days (each needs {{min}} days with it and {{min}} without)",
     "fewWeekEmoNone": "emotions by day of the week: {{min}} entries with emotions are needed on at least two weekdays (none gets there yet)",
@@ -2388,7 +2382,7 @@
       "corr_mg": "quantity in mg",
       "corr_dia": "rhythm of use",
       "periodo": "this period against the previous one",
-      "micro": "last 7 days against the 3 weeks before",
+      "micro": "last 2 weeks against the 4 before",
       "semanaCons": "uses by day of the week",
       "emocoes": "emotions and use",
       "gatilhos": "triggers and use",
@@ -2432,7 +2426,8 @@
       "bemEstar": "wellbeing",
       "ciclo": "sleep cycle",
       "registoDia": "daily log"
-    }
+    },
+    "fewWeekVsWeek": "this week against the one before: 7 days on each side are not enough to tell (choose Month)"
   },
   "selfNotes": {
     "title": "Notes to self",

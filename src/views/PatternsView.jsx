@@ -13,7 +13,7 @@ import { PeriodBar, ViewTabs } from '../components/ui/PeriodBar';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ComposedChart, Line, Cell, ReferenceLine, ReferenceArea } from 'recharts';
 
 import { goalProximity } from '../utils/goalProximity';
-import { spearmanPermutation, rangePermutation, MIN_SHIFT, walkForwardSignals, WF_MIN_TRAIN, WF_MIN_TEST } from '../utils/stats';
+import { spearmanPermutation, rangePermutation, blockPermutation, trendPermutation, BLOCK_MIN_SIDE, BLOCK_MIN_TOTAL, TREND_MIN_DAYS, walkForwardSignals, WF_MIN_TRAIN, WF_MIN_TEST } from '../utils/stats';
 
 const { getDateRangeForPeriod, filterByDateRange, getPeriodLabel, getGoalAchievement } = analyticsService;
 
@@ -71,35 +71,25 @@ export function PatternsView({
         : t('patterns.riskLevel.pValue', { p: fmtNum(Number(r.p.toFixed(3)), 3) });
 
     // ===== COMPARAR DUAS JANELAS DE DIAS (antes vs agora) =====
-    // Cada lado é uma lista de valores POR DIA, por ordem de data (o antes
-    // primeiro). Testa-se com spearmanPermutation entre "que janela" (0/1) e o
-    // valor do dia: desliza-se a fila dos dias como uma roda, por isso as
-    // semanas pesadas continuam juntas e o acaso não parece mais fraco do que é.
-    // Limiares (simples, para não dizer nada com quase nada):
-    // - pelo menos WIN_MIN_SIDE dias com valor em CADA janela;
-    // - pelo menos 2×MIN_SHIFT+1 (= 15) dias no total — é o mínimo com que o
-    //   teste por deslocamento consegue correr (stats.js).
-    // Abaixo disso a app mostra os números, mas diz que não sabe se a diferença
-    // é mais do que acaso.
-    const WIN_MIN_SIDE = 5;
+    // Cada lado é uma lista de valores POR DIA, por ordem de data. O teste é o
+    // mesmo do «mais perto» das Metas e da Reflexão Geral (blockPermutation, em
+    // stats.js), para os ecrãs não se contradizerem com os mesmos dias. Precisa
+    // de 10 dias de cada lado e 30 no total; abaixo disso a app mostra os
+    // números, mas diz que não sabe se a diferença é mais do que acaso.
     const windowTest = (prev, recent) => {
-        const nPrev = prev.length, nRecent = recent.length;
-        const minTotal = 2 * MIN_SHIFT + 1;
-        if (nPrev < WIN_MIN_SIDE || nRecent < WIN_MIN_SIDE || nPrev + nRecent < minTotal) {
-            return { status: 'few', nPrev, nRecent, minTotal };
-        }
-        const r = spearmanPermutation([...prev.map(() => 0), ...recent.map(() => 1)], [...prev, ...recent]);
-        if (r.rho == null) return { status: 'flat', nPrev, nRecent, minTotal };
+        const base = { nPrev: prev.length, nRecent: recent.length };
+        const r = blockPermutation(prev, recent);
+        if (!r) return { status: 'few', ...base };
+        if (new Set([...prev, ...recent]).size === 1) return { status: 'flat', ...base };
         // Decide com o MESMO p que se mostra (3 casas), como no cartão de hoje.
-        const sig = Number(r.p.toFixed(3)) < 0.05;
-        return { status: 'tested', nPrev, nRecent, minTotal, ...r, sig };
+        return { status: 'tested', ...base, ...r, sig: Number(r.p.toFixed(3)) < 0.05 };
     };
     // Linha pequena, por baixo de cada comparação: em quantos dias se baseia
     // e se a diferença se distingue do acaso.
     const windowTestLine = (wt) => {
         if (!wt) return null;
         const a = wt.nPrev, b = wt.nRecent;
-        if (wt.status === 'few') return t('patterns.cmp.few', 'Dias: {{a}} antes, {{b}} agora — poucos para saber se a diferença é mais do que acaso (são precisos {{side}} de cada lado e {{min}} no total).', { a, b, side: WIN_MIN_SIDE, min: wt.minTotal });
+        if (wt.status === 'few') return t('patterns.cmp.few', 'Dias: {{a}} antes, {{b}} agora — poucos para saber se a diferença é mais do que acaso (são precisos {{side}} de cada lado e {{min}} no total).', { a, b, side: BLOCK_MIN_SIDE, min: BLOCK_MIN_TOTAL });
         if (wt.status === 'flat') return t('patterns.cmp.flat', 'Dias: {{a}} antes, {{b}} agora — os valores não variam, não há nada a comparar.', { a, b });
         return wt.sig
             ? t('patterns.cmp.sig', 'Dias: {{a}} antes, {{b}} agora — a diferença distingue-se do acaso ({{p}}).', { a, b, p: fmtP(wt) })
@@ -532,16 +522,16 @@ export function PatternsView({
                                             // registo nenhum a contar como 0 e os atípicos/"não registei" lá dentro;
                                             // e uma projeção "daqui a 10 dias" que a app não tem como saber.
                                             // Agora: os 30 dias COMPLETOS antes de hoje, só dias conhecidos e fora
-                                            // dos excluídos; a direção só se afirma se o teste por deslocamento
-                                            // (spearmanPermutation dia × consumos) a distinguir do acaso. Com menos
-                                            // de 15 dias (2×MIN_SHIFT+1) o teste não corre e a app diz que não sabe.
+                                            // dos excluídos; a direção só se afirma se o teste por blocos de dias
+                                            // (trendPermutation) a distinguir do acaso. Com menos de 20 dias o
+                                            // teste não corre e a app diz que não sabe.
                                             const calculateTrend = () => {
                                                 const outAll = new Set([...(metrics?.atypicalDates || []), ...(metrics?.unloggedDates || [])]);
                                                 const todayKeyT = getTodayKey();
                                                 const from = safeToISODate(subtractDays(new Date(`${todayKeyT}T12:00:00`), 30));
                                                 const to = safeToISODate(subtractDays(new Date(`${todayKeyT}T12:00:00`), 1));
                                                 const days = datesInRange(from, to).filter(d => knownDays.has(d) && !outAll.has(d));
-                                                const minDays = 2 * MIN_SHIFT + 1;
+                                                const minDays = TREND_MIN_DAYS;
                                                 if (days.length < minDays) return { status: 'few', n: days.length, min: minDays };
                                                 // x = posição do dia na janela de 30 (dias em falta deixam buraco).
                                                 const all = datesInRange(from, to);
@@ -555,9 +545,9 @@ export function PatternsView({
                                                 // Valores da reta no 1.º e no último dia da janela: "de ~A para ~B por dia".
                                                 const fitFirst = Math.max(0, my + slope * (0 - mx));
                                                 const fitLast = Math.max(0, my + slope * ((all.length - 1) - mx));
-                                                const test = spearmanPermutation(xs, ys);
+                                                const test = trendPermutation(xs, ys);
                                                 if (test.rho == null) return { status: 'flat', n, avg: my };
-                                                const sig = Number(test.p.toFixed(3)) < 0.05;
+                                                const sig = Number(test.p.toFixed(3)) < 0.05 && (test.rho > 0) === (slope > 0);
                                                 const direction = !sig ? 'chance' : test.rho > 0 ? 'increasing' : 'decreasing';
                                                 return { status: 'tested', n, avg: my, fitFirst, fitLast, direction, ...test };
                                             };
@@ -1143,9 +1133,9 @@ export function PatternsView({
                                                             ? perCons.reduce((s, r) => s + r.mg, 0) / perCons.reduce((s, r) => s + r.c, 0)
                                                             : null;
                                                         // Sobe ou desce? Dia (posição no calendário) × mg/consumo desse dia,
-                                                        // por deslocamento (spearmanPermutation), como a Tendência. Só se diz
+                                                        // por blocos de dias (trendPermutation), como a Tendência. Só se diz
                                                         // "a subir"/"a descer" se se distinguir do acaso.
-                                                        const minTrendN = 2 * MIN_SHIFT + 1;
+                                                        const minTrendN = TREND_MIN_DAYS;
                                                         let perConsTrend = null;
                                                         if (perConsAvg != null) {
                                                             if (perCons.length < minTrendN) perConsTrend = { status: 'few', n: perCons.length, min: minTrendN };
@@ -1153,7 +1143,7 @@ export function PatternsView({
                                                                 const t0 = new Date(perCons[0].d + 'T12:00:00').getTime();
                                                                 const xs = perCons.map(r => Math.round((new Date(r.d + 'T12:00:00').getTime() - t0) / 86400000));
                                                                 const ys = perCons.map(r => r.mg / r.c);
-                                                                const test = spearmanPermutation(xs, ys);
+                                                                const test = trendPermutation(xs, ys);
                                                                 if (test.rho == null) perConsTrend = { status: 'flat', n: perCons.length };
                                                                 else {
                                                                     const sig = Number(test.p.toFixed(3)) < 0.05;
@@ -1957,7 +1947,7 @@ export function PatternsView({
                                                 // Sem teste a favor (poucos dias ou pode ser acaso): diz-se o
                                                 // SENTIDO em relação à meta, a cinzento, com "pode ser acaso".
                                                 // A cor fica só para quando a diferença se distingue do acaso.
-                                                if (m.test?.status !== 'tested' || !m.test.sig || (m.test.rho > 0) !== up) { m.lean = side; return; }
+                                                if (m.test?.status !== 'tested' || !m.test.sig || (m.test.diff > 0) !== up) { m.lean = side; return; }
                                                 m.verdict = side;
                                             });
                                             const isEn = isEnP;
@@ -2015,7 +2005,7 @@ export function PatternsView({
                                                 if (m.recent == null || m.previous == null || !wt || wt.status === 'few') return t(M + 'fewDays', 'poucos dias');
                                                 if (wt.status === 'flat') return t(M + 'same', 'igual');
                                                 const up = m.recent > m.previous;
-                                                if (wt.sig && (wt.rho > 0) === up && m.recent !== m.previous) {
+                                                if (wt.sig && (wt.diff > 0) === up && m.recent !== m.previous) {
                                                     const cls = m.verdict === 'toward' ? 'text-green-400' : m.verdict === 'away' ? 'text-yellow-400' : 'text-white';
                                                     const txt = isBed ? (up ? t(M + 'later', 'mais tarde') : t(M + 'earlier', 'mais cedo')) : (up ? t(M + 'rose', 'subiu') : t(M + 'fell', 'desceu'));
                                                     return <span className={'font-semibold ' + cls}>{txt}</span>;
@@ -2449,7 +2439,7 @@ export function PatternsView({
                                                     const avgOf = (rs) => rs.length ? rs.reduce((s, r) => s + r.mg, 0) / rs.length : null;
                                                     const m1 = avgOf(firstHalf), m2 = avgOf(secondHalf);
                                                     const halvesTest = windowTest(firstHalf.map(r => r.mg), secondHalf.map(r => r.mg));
-                                                    const halvesSig = halvesTest.status === 'tested' && halvesTest.sig && m1 != null && (halvesTest.rho > 0) === (m2 > m1);
+                                                    const halvesSig = halvesTest.status === 'tested' && halvesTest.sig && m1 != null && (halvesTest.diff > 0) === (m2 > m1);
                                                     const changing = halvesTest.status === 'few' ? t('patterns.mudou.fewDays', 'poucos dias')
                                                         : halvesTest.status === 'flat' ? t('patterns.mudou.same', 'igual')
                                                         : halvesSig ? (m2 > m1 ? t('patterns.mudou.rose', 'subiu') : t('patterns.mudou.fell', 'desceu'))

@@ -100,30 +100,59 @@ export function diffPermutation(a, b, m = 2000) {
         const d = (total - sa) / nb - sa / na;
         if (Math.abs(d) >= limit) hits++;
     }
-    return { diff, p: (hits + 1) / (m + 1) };
+    return { diff, b: hits, m, p: (hits + 1) / (m + 1) };
 }
 
-// "Antes" contra "agora" em dias seguidos: junta os dias em blocos de 4 (dias
-// vizinhos parecem-se: sem isto o acaso parecia mais fraco do que é) e baralha
-// os blocos. Porque não o deslocamento circular: com dois lados do mesmo
-// tamanho e curtos, há sempre deslizes que repetem a diferença verdadeira e o p
-// nunca desce dos 5%, por maior que seja a mudança. Medido em simulação (400
-// voltas, 28+28 dias, dia-a-dia com ligação 0 / 0,3 / 0,5): sem mudança
-// nenhuma engana-se 5 / 7 / 9%; uma mudança do tamanho do vaivém normal dos
-// dias é apanhada em 91 / 76 / 66%.
-// Com poucos blocos nenhum p chega abaixo de 5%, e aí diz-se "não sei" (null).
+// ===== MUDOU COM O TEMPO? =====
+// Duas perguntas sobre dias seguidos: "antes contra agora" (blockPermutation) e
+// "está a subir ou a descer?" (trendPermutation). As duas juntam os dias em
+// blocos de ~4 e baralham os blocos: dias vizinhos parecem-se, e baralhar dias
+// soltos faria o acaso parecer mais fraco do que é.
+// NÃO usar aqui:
+//  - o deslocamento circular (spearmanPermutation): quando um dos lados é o
+//    próprio tempo, virar a fila ao contrário repete sempre a relação
+//    verdadeira. Medido: nunca chegava a p < 5% em 14+14 dias, nem numa
+//    tendência com menos de 27 dias, por maior que fosse a mudança;
+//  - diffPermutation em dias soltos: sem mudança nenhuma, enganava-se em 13%
+//    (ligação 0,3 entre dias) a 25% (ligação 0,5) das vezes.
+// Regra única em toda a app: pelo menos 10 dias de cada lado e 30 no total.
+// Abaixo disso, null: "não sei".
 export const BLOCK_DAYS = 4;
+export const BLOCK_MIN_SIDE = 10;
+export const BLOCK_MIN_TOTAL = 30;
+export const TREND_MIN_DAYS = 20;
+const blockMeans = (v) => {
+    const k = Math.ceil(v.length / BLOCK_DAYS);
+    return Array.from({ length: k }, (_, i) => {
+        const part = v.slice(Math.floor(i * v.length / k), Math.floor((i + 1) * v.length / k));
+        return part.reduce((s, x) => s + x, 0) / part.length;
+    });
+};
+// before/now: valores por dia, por ordem de data. diff > 0 = agora mais alto.
 export function blockPermutation(before, now) {
-    const blocks = (v) => {
-        const k = Math.round(v.length / BLOCK_DAYS);
-        return Array.from({ length: k }, (_, i) => {
-            const part = v.slice(Math.floor(i * v.length / k), Math.floor((i + 1) * v.length / k));
-            return part.reduce((s, x) => s + x, 0) / part.length;
-        });
-    };
-    const a = blocks(before), b = blocks(now);
-    if (a.length < 3 || b.length < 3 || a.length + b.length < 8) return null;
-    return diffPermutation(a, b);
+    if (before.length < BLOCK_MIN_SIDE || now.length < BLOCK_MIN_SIDE || before.length + now.length < BLOCK_MIN_TOTAL) return null;
+    return diffPermutation(blockMeans(before), blockMeans(now));
+}
+// xs: posição do dia no calendário (a crescer); ys: o valor. ρ é o de Spearman,
+// dia a dia; o p vem de baralhar os blocos. rho null = um dos lados não varia.
+export function trendPermutation(xs, ys, m = 2000) {
+    const n = xs.length;
+    if (n < TREND_MIN_DAYS || ys.length !== n) return null;
+    const rho = spearmanRho(xs, ys);
+    if (rho == null) return { n, rho: null, b: null, m: 0, p: null };
+    const bx = blockMeans(averageRanks(xs)), by = blockMeans(averageRanks(ys)), k = bx.length;
+    const mx = bx.reduce((s, x) => s + x, 0) / k;
+    const stat = (v) => Math.abs(v.reduce((s, y, i) => s + (bx[i] - mx) * y, 0));
+    const limit = stat(by) - 1e-9;
+    let seed = 20261229 >>> 0;
+    const rand = () => { seed = (seed + 0x6D2B79F5) >>> 0; let x = seed; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    const sh = by.slice();
+    let b = 0;
+    for (let q = 0; q < m; q++) {
+        for (let i = k - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); const tmp = sh[i]; sh[i] = sh[j]; sh[j] = tmp; }
+        if (stat(sh) >= limit) b++;
+    }
+    return { n, rho, b, m, p: (b + 1) / (m + 1) };
 }
 
 // Vários grupos (ex.: dias da semana): a diferença entre a média mais alta e a

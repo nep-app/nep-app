@@ -1126,7 +1126,7 @@
       "legend": "«Não se sabe» = a diferença pode ser só acaso. Toca numa linha para veres quantos dias entraram na conta.",
       "selfCareNow": "💚 Autocuidado agora",
       "allFour": "As quatro no mesmo dia: {{k}} de {{n}} dias com registo.",
-      "otherWindow": "A Reflexão Geral (nas Análises) compara outra janela: os últimos 7 dias com as 3 semanas antes. Por isso pode dizer outra coisa."
+      "otherWindow": "Em «Tudo», a Reflexão Geral (nas Análises) compara outra janela: as últimas 2 semanas com as 4 antes. Por isso pode dizer outra coisa."
     },
     "mgPerDayAxis": "mg/dia"
   },
@@ -1817,12 +1817,6 @@
     "clustersHighPressure": "Dias com muitos consumos (o quarto mais alto), menos de 6h de sono e humor 5 ou mais: {{n}}.",
     "clustersParadox": "Dias com poucos consumos (o quarto mais baixo), 7h ou mais de sono e humor abaixo de 5: {{n}}.",
     "clustersBalance": "Dias com consumos perto da tua mediana e humor 6 ou mais: {{n}}.",
-    "microTrendLabel": "Micro-tendência:",
-    "microTrendText": "Últimos 7 dias: média de {{last7}} consumos/dia vs {{prev21}} nas 3 semanas anteriores ({{pct}}%).",
-    "microTrendIncrease": "Aumento significativo. Vale a pena perceber a causa antes que se torne padrão.",
-    "microTrendDecrease": "Redução clara. O que mudou? Se quiseres, repara no que ajudou.",
-    "microTrendSlightIncrease": "Ligeira subida — monitorizar.",
-    "microTrendSlightDecrease": "Ligeira descida.",
     "emotionalTriggersLabel": "Emoções e consumos:",
     "emotionalProfileLabel": "Perfil Emocional:",
     "emotionalProfileText": "Diversidade emocional {{level}} — registaste {{n}} tipos de emoções diferentes.",
@@ -2337,7 +2331,7 @@
     "per_mg": "Nos dias com mg medidos, a média foi {{a}} mg, contra {{b}} mg no período anterior ({{nA}} e {{nB}} dias).",
     "per_sleep": "Dormiste em média {{a}} h por noite, contra {{b}} h no período anterior ({{nA}} e {{nB}} noites).",
     "per_mood": "O humor médio foi {{a}}/10, contra {{b}}/10 no período anterior ({{nA}} e {{nB}} dias).",
-    "micro": "Nos últimos 7 dias houve em média {{a}} consumos por dia, contra {{b}} nas 3 semanas antes ({{nA}} e {{nB}} dias).",
+    "micro": "Nas últimas 2 semanas houve em média {{a}} consumos por dia, contra {{b}} nas 4 semanas antes ({{nA}} e {{nB}} dias).",
     "weekCons": "Os dias da semana não foram todos iguais: com mais consumos em média, {{hi}} ({{hiAvg}}); com menos, {{lo}} ({{loAvg}}) — em {{n}} dias.",
     "emotionsMore": "Nos dias com {{list}} houve mais consumos do que em dias com um número parecido de emoções registadas (consumos por dia a mais).",
     "emotionsLess": "Nos dias com {{list}} houve menos consumos do que em dias com um número parecido de emoções registadas (consumos por dia a menos).",
@@ -2367,8 +2361,8 @@
     "fewCorrAll": "as {{k}} perguntas das Correlações: cada uma precisa de {{min}} dias com os dois valores registados, e por agora há no máximo {{max}}",
     "fewCorr": "{{k}} perguntas das Correlações ({{areas}}): cada uma precisa de {{min}} dias com os dois valores registados, e por agora há no máximo {{max}}",
     "fewFlat": "{{area}} ({{k}}): um dos valores foi sempre igual, por isso não há ligação para medir",
-    "fewPer": "{{what}} contra o período anterior: são precisos {{min}} dias de cada lado (há {{nA}} e {{nB}})",
-    "fewMicro": "últimos 7 dias contra as 3 semanas antes: são precisos 5 e 14 dias conhecidos (há {{nA}} e {{nB}})",
+    "fewPer": "{{what}} contra o período anterior: são precisos {{min}} dias de cada lado e {{total}} no total (há {{nA}} e {{nB}})",
+    "fewMicro": "últimas 2 semanas contra as 4 antes: são precisos {{min}} dias de cada lado e {{total}} no total (há {{nA}} e {{nB}})",
     "fewWeekCons": "consumos por dia da semana: são precisos {{min}} dias de cada dia da semana (há {{n}} dias no período)",
     "fewLabels": "{{area}}: {{k}} com poucos dias (cada uma precisa de {{min}} dias com ela e {{min}} sem)",
     "fewWeekEmoNone": "emoções por dia da semana: são precisos {{min}} registos com emoções em pelo menos dois dias da semana (por agora nenhum chega lá)",
@@ -2388,7 +2382,7 @@
       "corr_mg": "quantidade em mg",
       "corr_dia": "ritmo dos consumos",
       "periodo": "este período contra o anterior",
-      "micro": "últimos 7 dias contra as 3 semanas antes",
+      "micro": "últimas 2 semanas contra as 4 antes",
       "semanaCons": "consumos por dia da semana",
       "emocoes": "emoções e consumos",
       "gatilhos": "gatilhos e consumos",
@@ -2432,7 +2426,8 @@
       "bemEstar": "bem-estar",
       "ciclo": "ciclo de sono",
       "registoDia": "registo do dia"
-    }
+    },
+    "fewWeekVsWeek": "esta semana contra a anterior: 7 dias de cada lado não chegam para saber (escolhe Mês)"
   },
   "selfNotes": {
     "title": "Notas para mim",
