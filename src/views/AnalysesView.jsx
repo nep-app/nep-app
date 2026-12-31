@@ -4,7 +4,6 @@ import * as Icons from '../components/Icons';
 import * as analyticsService from '../services/analyticsService';
 import { useData } from '../contexts/DataContext';
 import { useMetrics } from '../contexts/MetricsContext';
-import { useUI } from '../contexts/UIContext';
 import { strayFirstDay, safeToISODate, isDayMarkLog } from '../utils/helpers';
 import { AnalysesCoachTab } from './analyses/AnalysesCoachTab';
 import { AnalysesEstadoTab } from './analyses/AnalysesEstadoTab';
@@ -26,7 +25,6 @@ export function AnalysesView({
 }) {
     const { consumptions, wellbeingLogs, cycles, dailyLogs, goals, reflections, thoughts } = useData();
     const { dailySummary, unloggedDates } = useMetrics();
-    const { selectedCycle } = useUI();
     const { t, i18n } = useTranslation();
 
     const analysisData = useMemo(() => {
@@ -171,12 +169,9 @@ export function AnalysesView({
                 )}
                 {analysisSubView === 'impacto' && (
                     <AnalysesImpactoTab
-                        analysisMgDays={analysisMgDays}
                         analysisConsumptions={analysisConsumptions}
                         analysisWellbeing={analysisWellbeing}
                         analysisCycles={analysisCycles}
-                        analysisDailyLogs={analysisDailyLogs}
-                        selectedCycle={selectedCycle}
                     />
                 )}
             </div>

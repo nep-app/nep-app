@@ -32,6 +32,8 @@
 * `src/db/localDB.js` — BD Dexie/IndexedDB (`NEPDatabase`).
 * `src/utils/encryption.js` & `dexieEncryption.js` — Criptografia AES-256-GCM + PBKDF2 (100k iterações) por item.
 * `src/utils/helpers.js` — Gestão de datas locais (`getTodayKey`, `safeToISODate`).
+* `src/utils/stats.js` — Os testes estatísticos partilhados. `src/utils/aroundUse.js` — humor pelo tempo desde o último consumo e o que vem antes dos dias com mais consumos (Impacto e Reflexão Geral). `src/utils/sameText.js` — junta, só para contar, sintomas e exercício escritos de maneiras diferentes.
+* `src/components/ui/Visuals.jsx` — As peças dos gráficos (barras, régua das metas, relógio, anéis, etiqueta da diferença).
 * `src/utils/mgDerivation.js` — Algoritmo de distribuição de mg medidas entre ciclos de pesagem.
 * `src/utils/deleteAccount.js` — Apagar a conta e os dados (password → nuvem → conta → aparelho). Os resumos de investigação não se apagam. Botão em Definições → Conta.
 * `src/utils/urgeLog.js` — Registo local de eventos do "Surfar o Impulso".

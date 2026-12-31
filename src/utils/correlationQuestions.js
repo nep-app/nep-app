@@ -95,12 +95,11 @@ export const VARS = {
 //   "Tempo entre consumos → total do dia", com teste.
 // - Gatilhos compostos, antecedentes, satisfação e tendência semanal de mg:
 //   eram calculados mas nunca mostrados. Saíram (contas a mais no telemóvel).
+// - Na v9.18.0 saíram cinco que eram contas de aritmética, não descobertas (a
+//   pedido da Teresa): sono → consumos do dia, consumos → horas sem dormir, hora
+//   do 1.º consumo → total, tempo entre consumos → total e tempo entre consumos →
+//   mg. Mais horas a dormir deixam sempre menos horas para consumir.
 export const PERGUNTAS = [
-    { id: 'sleepToCons', g: 'sono', x: ['sleep', 0], y: ['cons', 0],
-        label: 'Horas de sono → consumos no dia a seguir',
-        pos: 'Depois de noites com mais horas de sono, houve mais consumos no dia em que acordaste.',
-        neg: 'Depois de noites com mais horas de sono, houve menos consumos no dia em que acordaste.',
-        nota: 'Em parte isto é aritmética: mais horas a dormir deixam menos horas do dia para consumir.' },
     { id: 'consToSleep', g: 'sono', x: ['cons', 0], y: ['sleep', 1],
         label: 'Consumos de um dia → horas de sono nessa noite',
         pos: 'Nos dias com mais consumos, a noite a seguir teve mais horas de sono.',
@@ -112,11 +111,6 @@ export const PERGUNTAS = [
         label: 'Horas sem dormir até te deitares → consumos no dia em que acordaste',
         pos: 'Depois de ficares mais horas sem dormir, houve mais consumos no dia em que acordaste.',
         neg: 'Depois de ficares mais horas sem dormir, houve menos consumos no dia em que acordaste.' },
-    { id: 'consToAwake', g: 'sono', x: ['cons', 0], y: ['awake', 1],
-        label: 'Consumos de um dia → horas sem dormir até te deitares',
-        pos: 'Nos dias com mais consumos, ficaste mais horas sem dormir até te deitares.',
-        neg: 'Nos dias com mais consumos, ficaste menos horas sem dormir até te deitares.',
-        nota: 'Em parte isto é aritmética: mais horas sem dormir dão mais tempo para consumir.' },
 
     { id: 'consMood', g: 'humor', x: ['cons', 0], y: ['mood', 0],
         label: 'Consumos → humor no mesmo dia',
@@ -189,25 +183,11 @@ export const PERGUNTAS = [
         label: 'Gatilhos registados → mg nesse dia',
         pos: 'Nos dias com mais gatilhos registados, houve mais mg.',
         neg: 'Nos dias com mais gatilhos registados, houve menos mg.' },
-    { id: 'intervalMg', g: 'mg', x: ['interval', 0], y: ['mg', 0],
-        label: 'Tempo entre consumos → mg nesse dia',
-        pos: 'Nos dias com mais tempo entre consumos, houve mais mg.',
-        neg: 'Nos dias com mais tempo entre consumos, houve menos mg.' },
 
     { id: 'consAutocorr', g: 'dia', x: ['cons', 0], y: ['cons', 1],
         label: 'Consumos de um dia → consumos no dia seguinte',
         pos: 'Depois de dias com mais consumos, o dia seguinte também teve mais.',
         neg: 'Depois de dias com mais consumos, o dia seguinte teve menos.' },
-    { id: 'firstConsTotal', g: 'dia', x: ['firstHour', 0], y: ['cons', 0],
-        label: 'Hora do primeiro consumo → total do dia',
-        pos: 'Nos dias em que o primeiro consumo foi mais tarde, houve mais consumos no total.',
-        neg: 'Nos dias em que o primeiro consumo foi mais tarde, houve menos consumos no total.',
-        nota: 'Em parte isto é aritmética: quanto mais tarde for o primeiro consumo, menos horas sobram no dia para os outros.' },
-    { id: 'intervalTotal', g: 'dia', x: ['interval', 0], y: ['cons', 0],
-        label: 'Tempo entre consumos → total do dia',
-        pos: 'Nos dias com mais tempo entre consumos, houve mais consumos no total.',
-        neg: 'Nos dias com mais tempo entre consumos, houve menos consumos no total.',
-        nota: 'Em parte isto é aritmética: com mais consumos no mesmo dia, sobra menos tempo entre eles.' },
     { id: 'morningMood', g: 'dia', x: ['consManha', 0], y: ['mood', 0],
         label: 'Consumos de manhã (6h–12h) → humor desse dia',
         pos: 'Nos dias com mais consumos de manhã, o humor registado foi mais alto.',
@@ -435,4 +415,20 @@ export function testCorrelation(pares, q) {
     // Ramo n.º 3: o acaso dá isto com facilidade → "não se distingue".
     const estado = teste.p < P_LIMIAR ? 'sinal' : 'acaso';
     return { ...base, ...teste, estado };
+}
+
+// ===== AS DUAS BARRAS =====
+// Os dias partidos ao meio pelo primeiro valor da pergunta («com menos» / «com
+// mais»), e a média do segundo em cada metade. Só desenha; quem decide é o teste.
+// null se não der para partir (valores quase todos iguais).
+export function splitByMiddle(pares, q) {
+    const { xs, ys } = (pares && pares[q.id]) || { xs: [], ys: [] };
+    if (xs.length < MIN_CORRELATION_N) return null;
+    const ord = [...xs].sort((a, b) => a - b);
+    let cut = ord[Math.floor((ord.length - 1) / 2)];
+    if (cut === ord[ord.length - 1]) cut = [...new Set(ord)].slice(-2)[0]; // muitos dias no máximo
+    const low = ys.filter((_, i) => xs[i] <= cut), high = ys.filter((_, i) => xs[i] > cut);
+    if (low.length < 5 || high.length < 5) return null;
+    const m = (v) => v.reduce((s, a) => s + a, 0) / v.length;
+    return { cut, low: { m: m(low), n: low.length }, high: { m: m(high), n: high.length } };
 }

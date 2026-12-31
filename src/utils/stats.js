@@ -398,3 +398,48 @@ export function compareLabelsByDay(records, consOf, m = 2000) {
         });
     return { rows, few, nDays: dias.length };
 }
+
+
+// ===== PARES DENTRO DO MESMO DIA: TROCAR O SINAL =====
+// Cada valor é a diferença entre dois momentos do MESMO dia (ex.: humor passado
+// mais tempo − humor logo a seguir). Se não houvesse diferença nenhuma, cada dia
+// podia ter dado o mesmo número para o outro lado: trocam-se sinais ao calhas,
+// dia a dia, e conta-se em quantas vezes a média sai tão longe do zero.
+// p = (b+1)/(m+1), nunca zero. Semente fixa: os mesmos registos, o mesmo p.
+export const MIN_PAIR_DAYS = 10;
+export function signFlipPermutation(diffs, m = 2000) {
+    const n = diffs.length;
+    if (n < MIN_PAIR_DAYS) return { n, diff: null, b: null, m: 0, p: null };
+    const sum = diffs.reduce((s, v) => s + v, 0);
+    let seed = 20261231;
+    const rnd = () => {
+        seed = (seed + 0x6D2B79F5) >>> 0;
+        let x = seed;
+        x = Math.imul(x ^ (x >>> 15), x | 1);
+        x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+        return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+    const limit = Math.abs(sum) - 1e-9;
+    let b = 0;
+    for (let k = 0; k < m; k++) {
+        let s = 0;
+        for (let i = 0; i < n; i++) s += rnd() < 0.5 ? diffs[i] : -diffs[i];
+        if (Math.abs(s) >= limit) b++;
+    }
+    return { n, diff: sum / n, b, m, p: (b + 1) / (m + 1) };
+}
+
+// ===== MUITAS COMPARAÇÕES IGUAIS (ex.: 50 emoções) =====
+// Das n comparações, k passaram o limiar. Há mais do que a sorte sozinha daria?
+// Probabilidade de k ou mais passarem por acaso (binomial, 1 em 20 cada) < 0,05.
+// Aproximação: conta as comparações como independentes, e emoções do mesmo
+// registo não são bem isso; serve para NÃO anunciar o que a sorte já explica.
+export function moreThanChance(k, n, alpha = 0.05) {
+    if (k <= 0 || n <= 0) return false;
+    let term = Math.pow(1 - alpha, n), below = 0; // P(X = 0)
+    for (let i = 0; i < k; i++) {
+        below += term;
+        term *= ((n - i) / (i + 1)) * (alpha / (1 - alpha));
+    }
+    return 1 - below < 0.05;
+}

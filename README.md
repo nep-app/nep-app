@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.17.4**
+**Versão actual: v9.18.0**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -264,6 +264,21 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   nos Padrões e como uma noite nas Análises (`strayFirstDay`). (3) «À vontade» e «às
   escondidas» são a mesma pergunta ao contrário: a Reflexão Geral conta-a uma vez.
   (4) «No início» passou a dizer o mês. Vírgulas em vez de pontos; «−0,0» saiu.
+- **Padrões e Análises mais simples e mais visuais (v9.18.0, pedido da Teresa):**
+  cada cartão diz primeiro a conclusão, depois um desenho, e a etiqueta «diferença
+  clara» / «sem diferença clara»; as contas ficam numa seta. Nos Padrões: metas numa
+  régua (meta, princípio, agora), relógio de 24 horas, dois gráficos separados para
+  consumos e mg, o que mudou em cima. Saíram a Tendência (repetia o «Mudou?») e a
+  ligação mg ↔ consumos. Nas Correlações saíram cinco perguntas que eram aritmética
+  (ex.: mais horas a dormir → menos horas para consumir). **Impacto refeito**
+  (`utils/aroundUse.js`): o humor compara-se pelo tempo desde o último consumo, com o
+  corte no meio dos intervalos de cada pessoa, dentro do mesmo dia e descontando a
+  hora (serve a quem consome de 2 em 2 horas); e «antes de dias com mais consumos»
+  para quem consome todos os dias. Emoções: com muitas comparações, só se anuncia uma
+  ligação se passarem mais do que a sorte costuma dar (`moreThanChance`). Sintomas e
+  exercício escritos de maneiras diferentes contam juntos (`utils/sameText.js`; os
+  registos não mudam). A Reflexão Geral mostra primeiro o que se vê com clareza, por
+  temas.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·

@@ -5,7 +5,7 @@
 // áreas". Tudo é contado no telemóvel; nada sai daqui.
 //
 // Regras (CLAUDE.md):
-// - MESMOS métodos e mínimos das outras abas (utils/stats.js): as 28 perguntas
+// - MESMOS métodos e mínimos das outras abas (utils/stats.js): as perguntas
 //   das Correlações vêm de utils/correlationQuestions.js (as mesmas, com os
 //   mesmos pares e o mesmo teste); as outras comparações replicam o Estado, o
 //   Impacto, a Intenção e a Reflexão Geral (ver cada bloco abaixo).
@@ -21,8 +21,9 @@
 // useCrossMountMemo); buildSynthesisParagraphs() só escreve (barato).
 
 import { PERGUNTAS, MIN_CORRELATION_N, buildCorrelationData, testCorrelation, temValor } from './correlationQuestions';
-import { diffPermutation, blockPermutation, BLOCK_MIN_SIDE, BLOCK_MIN_TOTAL, rangePermutation, MIN_PER_WINDOW, compareLabelsByDay } from './stats';
-import { safeToISODate, napMinutesByDay, strayFirstDay, getTodayKey, datesInRange, keepGoalZone, readTolerance, isDayMarkLog } from './helpers';
+import { diffPermutation, blockPermutation, BLOCK_MIN_SIDE, BLOCK_MIN_TOTAL, rangePermutation, MIN_PER_WINDOW, MIN_PAIR_DAYS, compareLabelsByDay, moreThanChance } from './stats';
+import { moodSinceLast, beforeMoreUse } from './aroundUse';
+import { safeToISODate, napMinutesByDay, strayFirstDay, getTodayKey, datesInRange, keepGoalZone, readTolerance, isDayMarkLog, durationText } from './helpers';
 import { getDateRangeForPeriod, filterByDateRange } from '../services/analyticsService';
 import { getEmotionCategory, emotionLabel } from '../constants/emotions';
 import { HOW_KEYS, HOW_GROUPS, OUTCOME_KEYS, hasIntentionData, howLabel } from '../components/Intention';
@@ -30,11 +31,8 @@ import { ROUTE_KEYS, ROUTE_PT } from './substances';
 import { costOfDays, fmtMoney } from './price';
 
 const P_LIMIAR = 0.05;
-// Cada aba decide "passou" com o número que MOSTRA. As Correlações e o Impacto
-// comparam o p tal como sai; o Estado, a Intenção e a Reflexão Geral comparam
-// o p arredondado a 3 casas (o que aparece no ecrã). Para o texto nunca
-// contradizer a aba, usa-se a regra de cada uma.
-const passaCru = (p) => p != null && p < P_LIMIAR;
+// As comparações usam o p arredondado a 3 casas, como nas abas; as Correlações e o
+// Impacto já trazem o estado feito pela conta que partilham com a aba.
 const passaMostrado = (p) => p != null && Number(p.toFixed(3)) < P_LIMIAR;
 
 const media = (a) => a.reduce((s, v) => s + v, 0) / a.length;
@@ -52,7 +50,7 @@ export const AREAS = [
     'corr:sono', 'corr:humor', 'corr:bem', 'corr:emocoes', 'corr:mg', 'corr:dia',
     'periodo', 'micro', 'semanaCons', 'madrugada', 'noitesCurtas',
     'emocoes', 'gatilhos', 'semanaEmo', 'exercicio', 'autocuidado', 'sintomas', 'energiaAntes',
-    'impacto', 'intencao',
+    'impacto', 'antes', 'intencao',
 ];
 const temSono = (x) => !!x && x.sleep != null && x.sleep !== '' && !isNaN(parseFloat(x.sleep));
 
@@ -158,7 +156,7 @@ export function computeSynthesis({
     // Cada item: { area, tipo, estado: 'sinal'|'acaso'|'poucos'|'plano', ... }
     const itens = [];
 
-    // --- A. As 28 perguntas das Correlações (a descrição da dispersão não é teste).
+    // --- A. As perguntas das Correlações (a descrição da dispersão não é teste).
     PERGUNTAS.forEach(q => {
         if (q.tipo === 'desc') return;
         const r = corrData ? testCorrelation(corrData.pares, q) : { n: 0, estado: 'poucos' };
@@ -263,8 +261,11 @@ export function computeSynthesis({
     const porEtiqueta = (area, records) => {
         if (!records.length) return;
         const res = compareLabelsByDay(records, (d) => consEstado[d] || 0);
+        // Muitas comparações iguais ao mesmo tempo: se não passarem mais do que a
+        // sorte costuma dar, nenhuma se anuncia (a mesma regra do Estado).
+        const mais = moreThanChance(res.rows.filter(r => passaMostrado(r.p)).length, res.rows.length);
         [...res.rows].sort((a, b) => String(a.label).localeCompare(String(b.label))).forEach(r => {
-            itens.push({ area, tipo: 'etiqueta', label: r.label, estado: passaMostrado(r.p) ? 'sinal' : 'acaso', diff: r.diff, nA: r.nWith, nB: r.nWithout, p: r.p });
+            itens.push({ area, tipo: 'etiqueta', label: r.label, estado: passaMostrado(r.p) && mais ? 'sinal' : 'acaso', diff: r.diff, nA: r.nWith, nB: r.nWithout, p: r.p });
         });
         if (res.few) itens.push({ area, tipo: 'etiqueta', estado: 'poucos', k: res.few });
     };
@@ -338,52 +339,18 @@ export function computeSynthesis({
         grupos('sintomas', w => ((w.symptoms || []).length > 0) || w.customSymptom, ['cons', 'mood']);
     }
 
-    // --- J. Humor depois de consumir vs na hora do consumo (Impacto: registos
-    // de humor de −2h a +4h; janelas; 5 registos de cada lado; diffPermutation).
+    // --- J. O humor logo a seguir a consumir e quando já passou mais tempo; e o
+    // que veio antes dos dias com mais consumos (Impacto: utils/aroundUse.js).
     {
-        // Os mesmos pares (consumo, registo de humor) que o Impacto junta, mas
-        // sem comparar cada consumo com TODOS os registos (com muitos meses,
-        // eram milhões de contas): os registos vão por ordem de hora e, para
-        // cada consumo, só se olha para os que caem entre −2h e +4h.
-        // (Dentro de cada consumo, os registos entram pela MESMA ordem que no
-        // Impacto — a ordem da lista —, para o p sair igual ao dessa aba.)
-        const regs = analysisWellbeing
-            .map((w, idx) => ({ idx, ms: w.mood ? new Date(w.timestamp).getTime() : NaN, mood: parseInt(w.mood) }))
-            .filter(r => Number.isFinite(r.ms))
-            .sort((a, b) => a.ms - b.ms);
-        const pontos = [];
-        analysisConsumptions.forEach(cons => {
-            const t0 = new Date(cons.timestamp).getTime();
-            if (!Number.isFinite(t0)) return;
-            let lo = 0, hi = regs.length;
-            const desde = t0 - 2 * 3600000;
-            while (lo < hi) { const m = (lo + hi) >> 1; if (regs[m].ms < desde) lo = m + 1; else hi = m; }
-            const aqui = [];
-            for (let i = lo; i < regs.length; i++) {
-                const h = (regs[i].ms - t0) / 3600000;
-                if (h > 4) break;
-                if (h >= -2) aqui.push({ idx: regs[i].idx, h, mood: regs[i].mood });
-            }
-            aqui.sort((a, b) => a.idx - b.idx).forEach(x => pontos.push(x));
-        });
-        if (pontos.length > 0) {
-            const janelas = [
-                { label: '-2h', min: -2.5, max: -1.5 }, { label: '-1h', min: -1.5, max: -0.5 }, { label: '0h', min: -0.25, max: 0.25 },
-                { label: '+30min', min: 0.25, max: 0.75 }, { label: '+1h', min: 0.75, max: 1.5 }, { label: '+2h', min: 1.5, max: 2.5 }, { label: '+4h', min: 3.5, max: 4.5 },
-            ].map(j => ({ ...j, data: pontos.filter(x => x.h >= j.min && x.h < j.max) }));
-            const comGrafico = pontos.length >= 10 && janelas.filter(j => j.data.length >= 2).length >= 3;
-            const base = comGrafico ? janelas[2].data.map(d => d.mood).filter(Number.isFinite) : [];
-            let algum = false;
-            const linhas = ['+30min', '+1h', '+2h'].map(label => {
-                const post = comGrafico ? janelas.find(j => j.label === label).data.map(d => d.mood).filter(Number.isFinite) : [];
-                if (base.length < MIN_PER_WINDOW || post.length < MIN_PER_WINDOW) return { area: 'impacto', tipo: 'impacto', when: label, estado: 'poucos', nA: base.length, nB: post.length };
-                algum = true;
-                const r = diffPermutation(base, post);
-                return { area: 'impacto', tipo: 'impacto', when: label, estado: passaCru(r.p) ? 'sinal' : 'acaso', diff: r.diff, nA: base.length, nB: post.length, p: r.p };
-            });
-            if (algum) itens.push(...linhas);
-            else itens.push({ area: 'impacto', tipo: 'impacto', estado: 'poucos', when: null });
-        }
+        const dados = { consumptions: analysisConsumptions, wellbeing: analysisWellbeing, cycles: analysisCycles, today: hoje };
+        const m = moodSinceLast(dados);
+        if (m.state !== 'none') itens.push({ area: 'impacto', tipo: 'impacto', estado: m.state === 'few' ? 'poucos' : m.state === 'signal' ? 'sinal' : 'acaso', cut: m.cut, a: m.early, b: m.late, diff: m.diff, nA: m.nDays, p: m.p });
+        const antes = beforeMoreUse(dados);
+        antes.rows.forEach(r => itens.push({
+            area: 'antes', tipo: 'antes', key: r.key, mode: antes.mode, nA: r.more.n, nB: r.less.n, p: r.p,
+            a: r.more.n ? r.more.k / r.more.n : null, b: r.less.n ? r.less.k / r.less.n : null,
+            estado: { few: 'poucos', flat: 'plano', signal: 'sinal', chance: 'acaso' }[r.state],
+        }));
     }
 
     // --- K. "Correu como querias?" por «Como?» e por via (Intenção: só
@@ -576,16 +543,33 @@ const TRIGGER_EN = {
     'Cansaço': 'Fatigue', 'Dor física': 'Physical pain', 'Insónia': 'Insomnia', 'Conflito': 'Conflict', 'Celebração': 'Celebration',
 };
 
+// Os temas do texto, por ordem fixa: [id, emoji, nome].
+const TEMAS = [
+    ['sono', '😴', 'Sono'], ['humor', '🙂', 'Humor e energia'], ['emocoes', '🎭', 'Emoções'], ['dias', '📅', 'Ritmo dos dias'],
+    ['corpo', '💚', 'Corpo e autocuidado'], ['correu', '🎯', 'Correu como querias'], ['gatilhos', '🗂️', 'Gatilhos antigos'],
+];
+const TEMA_AREA = {
+    'corr:sono': 'sono', 'corr:bem': 'sono', madrugada: 'sono', noitesCurtas: 'sono', 'corr:humor': 'humor', 'corr:dia': 'humor', 'corr:mg': 'humor',
+    impacto: 'humor', energiaAntes: 'humor', 'corr:emocoes': 'emocoes', emocoes: 'emocoes', semanaEmo: 'emocoes', periodo: 'dias', micro: 'dias', semanaCons: 'dias',
+    exercicio: 'corpo', autocuidado: 'corpo', sintomas: 'corpo', intencao: 'correu', gatilhos: 'gatilhos',
+};
+const TEMA_PERGUNTA = { consAutocorr: 'dias', consSelfCare: 'corpo', mgSelfCare: 'corpo', mgNegEmotions: 'emocoes', mgSleep: 'sono', triggersMg: 'gatilhos' };
+const temaDe = (x) => (x.tipo === 'corr' && TEMA_PERGUNTA[x.q.id])
+    || (x.tipo === 'antes' ? (x.key === 'sleep' ? 'sono' : 'humor') : null)
+    || (x.tipo === 'periodo' ? { sleep: 'sono', mood: 'humor' }[x.what] : null)
+    || TEMA_AREA[x.area] || 'dias';
+const semFeira = (s) => String(s).replace(/-feira$/, '');
+
 // Devolve [{ id, lead, frases: [string] }] pela ordem fixa 1–5.
 export function buildSynthesisParagraphs(res, { t, lang }) {
     const en = lang === 'en';
     const loc = en ? 'en-GB' : 'pt-PT';
     const n1 = (v) => Number(v).toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const n0 = (v) => Math.round(Number(v)).toLocaleString(loc);
-    const data = (key) => {
+    const data = (key, comAno = false) => {
         const [y, m, d] = key.split('-').map(Number);
         const dt = new Date(y, m - 1, d);
-        const mesmoAno = y === new Date().getFullYear();
+        const mesmoAno = !comAno && y === new Date().getFullYear();
         return dt.toLocaleDateString(lang, mesmoAno ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
     };
     const diaSemana = (k) => new Date(2024, 0, 7 + k).toLocaleDateString(lang, { weekday: 'long' });
@@ -597,14 +581,15 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
     {
         const f = [];
         if (N.nDias === 1) f.push(t('sintese.p1OneDay', { date: data(N.de), defaultValue: 'Este período é um só dia ({{date}}).' }));
-        else if (N.nDias > 1) f.push(t('sintese.p1Days', { from: data(N.de), to: data(N.ate), n: N.nDias, defaultValue: 'Entre {{from}} e {{to}} há {{n}} dias que a app conhece' })
+        else if (N.nDias > 1) f.push(t('sintese.p1Days', { from: data(N.de), to: data(N.ate, N.de.slice(0, 4) !== N.ate.slice(0, 4)), n: N.nDias, defaultValue: 'Entre {{from}} e {{to}} há {{n}} dias que a app conhece' })
             + (N.deFora > 0 ? ' ' + t('sintese.p1Out', { n: N.deFora, defaultValue: '(mais {{n}} ficaram de fora, marcados como «não registei» ou atípicos)' }) : '')
             + (N.semRegisto > 0 ? ' ' + t('sintese.p1NoRecord', { count: N.semRegisto, defaultValue: '(e {{count}} dias sem nenhum registo, que não contam)' }) : '') + '.');
-        if (N.isolado) f.push(t('sintese.p1Isolated', {
+        // À parte: é a única linha dos números que pede uma ação.
+        const isolado = N.isolado ? t('sintese.p1Isolated', {
             date: data(N.isolado.dia), next: semPonto(data(N.isolado.seguinte)),
             types: N.isolado.tipos.map(k => t(`sintese.recType.${k}`)).join(', '),
             defaultValue: 'Há um registo sozinho ({{types}}, a {{date}}), que não entra nestas contas: o seguinte só aparece a {{next}}. Se a data estiver errada, podes corrigi-la no Histórico.',
-        }));
+        }) : null;
         let c = t(N.total === 1 ? 'sintese.p1ConsOne' : 'sintese.p1Cons', { total: N.total, defaultValue: N.total === 1 ? 'Registaste 1 consumo' : 'Registaste {{total}} consumos' });
         if (N.mediaDia != null) c += t('sintese.p1Avg', { avg: n1(N.mediaDia), n: N.nCompletos, defaultValue: ', em média {{avg}} por dia nos {{n}} dias já completos (sem contar hoje; os dias sem consumos contam como zero)' });
         f.push(c + '.');
@@ -630,7 +615,7 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
         if (N.energia) f.push(N.energia.n === 1
             ? t('sintese.p1EnergyOne', { v: n1(N.energia.media), defaultValue: 'Energia: {{v}}/10 (1 registo).' })
             : t('sintese.p1Energy', { v: n1(N.energia.media), n: N.energia.n, defaultValue: 'Energia: {{v}}/10 em média ({{n}} registos).' }));
-        paragrafos.push({ id: 'numeros', lead: t('sintese.lead1', 'O período em números.'), frases: f });
+        paragrafos.push({ id: 'numeros', lead: t('sintese.lead1', 'O período em números.'), frases: f, isolado });
     }
 
     // Nomes das áreas (para as listas dos parágrafos 3 e 4).
@@ -641,27 +626,19 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
         emocoes: 'emoções e consumos', gatilhos: 'gatilhos e consumos', semanaEmo: 'emoções por dia da semana',
         madrugada: 'consumos de madrugada e sono', noitesCurtas: 'noites de 3h ou menos',
         autocuidado: 'autocuidado e consumos', energiaAntes: 'energia antes de consumir',
-        exercicio: 'dias com exercício', sintomas: 'dias com sintomas', impacto: 'humor depois de consumir', intencao: '«correu como querias»',
+        exercicio: 'dias com exercício', sintomas: 'dias com sintomas', impacto: 'humor depois de consumir', antes: 'o que vem antes (noites curtas e humor)', intencao: '«correu como querias»',
     };
     const area = (a) => t(`sintese.area.${a.replace(':', '_')}`, AREA_PT[a]);
     const SELF_PT = { water: 'água suficiente', food: 'refeições nutritivas', social: 'socialização' };
     const SELF_KEY = { water: 'coach.selfCareContextWater', food: 'coach.selfCareContextFood', social: 'coach.selfCareContextSocial' };
     const WHAT_PT = { cons: 'consumos por dia', mg: 'mg por dia', sleep: 'sono', mood: 'humor', energy: 'energia' };
     const what = (w) => t(`sintese.what.${w}`, WHAT_PT[w]);
-    const WHEN_PT = { '+30min': 'Meia hora', '+1h': 'Uma hora', '+2h': 'Duas horas' };
-    const WHEN_ID = { '+30min': 'm30', '+1h': 'h1', '+2h': 'h2' };
-
-    // ===== 2. O que se distingue do acaso =====
+    // ===== 2. O que se vê com clareza =====
+    // Poucas ideias, arrumadas por tema (ordem FIXA). As três frases do mesmo
+    // assunto (ex.: noites curtas: humor, energia e consumos) são uma só.
     {
         const f = [];
         const sinais = itens.filter(x => x.estado === 'sinal');
-        let nIntro = 0;
-        const K = sinais.length, Nt = res.nTestados;
-        if (Nt === 0) f.push(t('sintese.p2NoTests', 'Ainda não há nenhuma pergunta com dados suficientes para testar.'));
-        else if (K === 0) f.push(t('sintese.p2None', { N: Nt, defaultValue: 'Das {{N}} perguntas que deu para testar, nenhuma deu uma relação que se distinga do acaso.' }));
-        else f.push(t(K === 1 ? 'sintese.p2IntroOne' : 'sintese.p2Intro', { N: Nt, K, defaultValue: K === 1 ? 'Das {{N}} perguntas que deu para testar, 1 distingue-se do acaso:' : 'Das {{N}} perguntas que deu para testar, {{K}} distinguem-se do acaso:' }));
-        nIntro = f.length;
-        const dias = (n) => t(n === 1 ? 'sintese.nDay' : 'sintese.nDays', { n, defaultValue: n === 1 ? '({{n}} dia)' : '({{n}} dias)' });
         const meta = (x, qtd) => {
             // Regra do elogio: só com meta de reduzir se diz para que lado fica.
             if (qtd ? !res.temMetaQtd : !res.temMetaFreq) return '';
@@ -671,11 +648,29 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
                 : t(desce ? 'coach.towardGoal' : 'coach.awayFromGoal', desce ? 'Vai no sentido da tua meta de reduzir.' : 'Vai no sentido contrário ao da tua meta de reduzir.'));
         };
         const etiquetaFeita = new Set();
+        // «humor mais baixo (4,3 em vez de 5,0)», uma por medida, na ordem do código.
+        const juntos = new Set();
+        const medidas = (x) => {
+            if (juntos.has(x.area)) return null;
+            juntos.add(x.area);
+            const PT = { cons: ['mais consumos', 'menos consumos'], mood: ['humor mais alto', 'humor mais baixo'], energy: ['energia mais alta', 'energia mais baixa'] };
+            return sinais.filter(y => y.area === x.area && PT[y.what]).map(y => {
+                const up = y.a > y.b;
+                return t('sintese.instead', { what: t(`sintese.${y.what}${up ? 'Up' : 'Down'}`, PT[y.what][up ? 0 : 1]), a: n1(y.a), b: n1(y.b), defaultValue: '{{what}} ({{a}} em vez de {{b}})' });
+            }).join(', ');
+        };
+        const grupos = [];
+        const porTema = (x, texto) => {
+            const id = temaDe(x);
+            let g = grupos.find(y => y.id === id);
+            if (!g) grupos.push(g = { id, frases: [] });
+            g.frases.push(texto);
+        };
         sinais.forEach(x => {
+            const antes = f.length;
             switch (x.tipo) {
                 case 'corr':
-                    f.push(semPonto(t(`correlations.q.${x.q.id}.${x.rho > 0 ? 'pos' : 'neg'}`, x.rho > 0 ? x.q.pos : x.q.neg)) + ' ' + dias(x.n) + '.'
-                        + (x.q.nota ? ' ' + t(`correlations.q.${x.q.id}.nota`, x.q.nota) : ''));
+                    f.push(t(`correlations.q.${x.q.id}.${x.rho > 0 ? 'pos' : 'neg'}`, x.rho > 0 ? x.q.pos : x.q.neg));
                     break;
                 case 'periodo': {
                     const A = x.what === 'mg' ? n0(x.a) : n1(x.a), B = x.what === 'mg' ? n0(x.b) : n1(x.b);
@@ -693,7 +688,7 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
                     f.push(t('sintese.micro', { a: n1(x.a), b: n1(x.b), nA: x.nA, nB: x.nB, defaultValue: 'Nas últimas 2 semanas houve em média {{a}} consumos por dia, contra {{b}} nas 4 semanas antes ({{nA}} e {{nB}} dias).' }) + meta(x, false));
                     break;
                 case 'semanaCons':
-                    f.push(t('sintese.weekCons', { hi: diaSemana(x.hi.k), hiAvg: n1(x.hi.m), lo: diaSemana(x.lo.k), loAvg: n1(x.lo.m), n: x.n, defaultValue: 'Os dias da semana não foram todos iguais: com mais consumos em média, {{hi}} ({{hiAvg}}); com menos, {{lo}} ({{loAvg}}) — em {{n}} dias.' }));
+                    f.push(t('sintese.weekCons2', { hi: semFeira(diaSemana(x.hi.k)), hiAvg: n1(x.hi.m), lo: semFeira(diaSemana(x.lo.k)), loAvg: n1(x.lo.m), defaultValue: 'O dia da semana com menos consumos é {{lo}} ({{loAvg}}); o com mais, {{hi}} ({{hiAvg}}).' }));
                     break;
                 case 'etiqueta': {
                     // Todas as etiquetas da mesma área e do mesmo lado numa frase só
@@ -717,40 +712,40 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
                     f.push(t('sintese.weekEmo', { hi: diaSemana(x.hi.k), hiPct: n0(x.hi.m * 100), lo: diaSemana(x.lo.k), loPct: n0(x.lo.m * 100), defaultValue: 'A parte de emoções positivas mudou com o dia da semana mais do que o acaso costuma dar: de {{hiPct}}% ({{hi}}) a {{loPct}}% ({{lo}}).' }));
                     break;
                 case 'grupo': {
-                    const DEF = {
-                        exercicio_cons: 'Nos dias com exercício houve em média {{a}} consumos, contra {{b}} nos outros dias com registo de bem-estar ({{nA}} e {{nB}} dias).',
-                        exercicio_mood: 'Nos dias com exercício o humor médio foi {{a}}/10, contra {{b}}/10 nos outros ({{nA}} e {{nB}} dias).',
-                        exercicio_energy: 'Nos dias com exercício a energia média foi {{a}}/10, contra {{b}}/10 nos outros ({{nA}} e {{nB}} dias).',
-                        sintomas_cons: 'Nos dias com sintomas registados houve em média {{a}} consumos, contra {{b}} nos outros dias com registo de bem-estar ({{nA}} e {{nB}} dias).',
-                        sintomas_mood: 'Nos dias com sintomas registados o humor médio foi {{a}}/10, contra {{b}}/10 nos outros ({{nA}} e {{nB}} dias).',
-                    };
-                    const k = `${x.area}_${x.what}`;
-                    f.push(t(`sintese.${k}`, { a: n1(x.a), b: n1(x.b), nA: x.nA, nB: x.nB, defaultValue: DEF[k] }));
+                    const m = medidas(x);
+                    if (m) f.push(x.area === 'exercicio'
+                        ? t('sintese.withExercise', { list: m, defaultValue: 'Dias com exercício: {{list}}.' })
+                        : t('sintese.withSymptoms', { list: m, defaultValue: 'Dias com sintomas: {{list}}.' }));
                     break;
                 }
-                case 'impacto':
-                    f.push(t('sintese.impact', {
-                        when: t(`sintese.when.${WHEN_ID[x.when]}`, WHEN_PT[x.when]), d: n1(Math.abs(x.diff)),
-                        dir: x.diff > 0 ? t('sintese.higher', 'mais alto') : t('sintese.lower', 'mais baixo'), nA: x.nA, nB: x.nB,
-                        defaultValue: '{{when}} depois de consumir, o humor registado foi em média {{d}} pontos {{dir}} do que na hora do consumo ({{nA}} e {{nB}} registos).',
-                    }));
+                case 'impacto': {
+                    const v = { cut: durationText(x.cut), a: n1(x.a), b: n1(x.b) };
+                    f.push(x.diff > 0
+                        ? t('sintese.moodLater', { ...v, defaultValue: 'O humor está mais alto quando já passou mais de {{cut}} desde o último consumo ({{b}} em vez de {{a}}).' })
+                        : t('sintese.moodSoon', { ...v, defaultValue: 'O humor está mais alto até {{cut}} depois de consumir do que mais tarde ({{a}} em vez de {{b}}).' }));
                     break;
+                }
+                case 'antes': {
+                    const quando = x.mode === 'zero' ? t('sintese.beforeUse', 'Antes de dias com consumo') : t('sintese.beforeMore', 'Antes de dias com mais consumos do que o habitual');
+                    const mais = x.a > x.b;
+                    const o = x.key === 'sleep'
+                        ? (mais ? t('sintese.beforeSleepMore', 'as noites curtas seguidas são mais frequentes') : t('sintese.beforeSleepLess', 'as noites curtas seguidas são menos frequentes'))
+                        : (mais ? t('sintese.beforeMoodMore', 'o humor vinha a descer mais vezes') : t('sintese.beforeMoodLess', 'o humor vinha a descer menos vezes'));
+                    f.push(t('sintese.before', { when: quando, what: o, a: n0(x.a * 100), b: n0(x.b * 100), defaultValue: '{{when}}, {{what}} ({{a}}% em vez de {{b}}%).' }));
+                    break;
+                }
                 case 'como':
-                    f.push(t('sintese.how', { label: howLabel(t, x.key), a: x.a, b: x.b, c: x.c, d: x.d, defaultValue: 'Nos consumos marcados «{{label}}», «correu como querias» teve «sim» em {{a}} de {{b}}, contra {{c}} de {{d}} nos outros consumos com «Como?» respondido.' }));
+                    f.push(t('sintese.how2', { label: howLabel(t, x.key), a: x.a, b: x.b, c: x.c, d: x.d, defaultValue: 'Com «{{label}}», correu como querias {{a}} vezes em {{b}}. Nos outros, {{c}} em {{d}}.' }));
                     break;
                 case 'via':
-                    f.push(t('sintese.route', { label: t(`substances.route.${x.key}`, ROUTE_PT[x.key]), a: x.a, b: x.b, c: x.c, d: x.d, defaultValue: 'Pela via «{{label}}», «correu como querias» teve «sim» em {{a}} de {{b}}, contra {{c}} de {{d}} pelas outras vias.' }));
+                    f.push(t('sintese.route2', { label: t(`substances.route.${x.key}`, ROUTE_PT[x.key]), a: x.a, b: x.b, c: x.c, d: x.d, defaultValue: 'Pela via «{{label}}», correu como querias {{a}} vezes em {{b}}. Pelas outras, {{c}} em {{d}}.' }));
                     break;
                 case 'madrugada':
                     f.push(t('sintese.lateSleep', { a: n0(x.a * 100), b: n0(x.b * 100), nA: x.nA, nB: x.nB, defaultValue: 'Nos dias com consumos entre as 00h e as 06h, {{a}}% tinham menos de 6h de sono registado; nos outros dias com consumo, {{b}}% ({{nA}} e {{nB}} dias).' }));
                     break;
                 case 'noitesCurtas': {
-                    const DEF = {
-                        cons: 'Nos dias com uma noite de 3h ou menos registada houve em média {{a}} consumos, contra {{b}} nos dias com mais sono registado ({{nA}} e {{nB}} dias).',
-                        mood: 'Nos dias com uma noite de 3h ou menos registada o humor médio foi {{a}}/10, contra {{b}}/10 nos dias com mais sono ({{nA}} e {{nB}} dias).',
-                        energy: 'Nos dias com uma noite de 3h ou menos registada a energia média foi {{a}}/10, contra {{b}}/10 nos dias com mais sono ({{nA}} e {{nB}} dias).',
-                    };
-                    f.push(t(`sintese.shortNight_${x.what}`, { a: n1(x.a), b: n1(x.b), nA: x.nA, nB: x.nB, defaultValue: DEF[x.what] }));
+                    const m = medidas(x);
+                    if (m) f.push(t('sintese.shortNights', { list: m, defaultValue: 'Dias depois de noites de 3h ou menos: {{list}}.' }));
                     break;
                 }
                 case 'autocuidado':
@@ -761,11 +756,16 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
                     break;
                 default: break;
             }
+            f.slice(antes).forEach(texto => porTema(x, texto));
         });
-        const achados = f.slice(nIntro);
-        const rodape = sinais.some(x => x.tipo !== 'periodo' && x.tipo !== 'micro') ? t('sintese.notCause', 'Andarem juntas não quer dizer que uma cause a outra, nem diz qual dos lados é melhor.') : null;
-        if (rodape) f.push(rodape);
-        paragrafos.push({ id: 'sinal', lead: t('sintese.lead2', 'O que se distingue do acaso.'), frases: f, intro: f.slice(0, nIntro).join(' '), achados, rodape });
+        grupos.sort((a, b) => TEMAS.findIndex(x => x[0] === a.id) - TEMAS.findIndex(x => x[0] === b.id));
+        paragrafos.push({
+            id: 'sinal', lead: t('sintese.lead2b', 'O que se vê com clareza'), frases: f,
+            grupos: grupos.map(g => { const [, emoji, nome] = TEMAS.find(x => x[0] === g.id); return { ...g, emoji, nome: t(`sintese.tema.${g.id}`, nome) }; }),
+            vazio: res.nTestados === 0
+                ? t('sintese.p2NoTests', 'Ainda não há nenhuma pergunta com dados suficientes para testar.')
+                : t('sintese.p2None2', 'Para já, nada se distingue do que a sorte costuma dar.'),
+        });
     }
 
     // ===== 3. O que não se distingue do acaso =====
@@ -827,7 +827,10 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
                     partes.push(t('sintese.fewGroup', { area: area(a), min: MIN_PER_WINDOW, nA: x.nA, nB: x.nB, defaultValue: '{{area}}: são precisos {{min}} dias com e {{min}} sem (há {{nA}} e {{nB}})' }));
                     break;
                 case 'impacto':
-                    partes.push(t('sintese.fewImpact', { min: MIN_PER_WINDOW, defaultValue: 'humor depois de consumir: são precisos {{min}} registos de humor na hora do consumo e {{min}} em cada momento depois' }));
+                    partes.push(t('sintese.fewImpact2', { min: MIN_PAIR_DAYS, n: x.nA, defaultValue: 'humor depois de consumir: são precisos {{min}} dias com humor registado logo a seguir a um consumo e também mais tarde (há {{n}})' }));
+                    break;
+                case 'antes':
+                    partes.push(t('sintese.fewBefore', { min: MIN_PER_WINDOW, nA: x.nA, nB: x.nB, defaultValue: 'o que vem antes (noites curtas e humor): são precisos {{min}} dias de cada lado (há {{nA}} e {{nB}})' }));
                     break;
                 case 'madrugada':
                     partes.push(t('sintese.fewLateSleep', { min: MIN_PER_WINDOW, nA: x.nA, nB: x.nB, defaultValue: 'consumos de madrugada e sono: são precisos {{min}} dias com e {{min}} sem, com sono registado (há {{nA}} e {{nB}})' }));
@@ -842,7 +845,7 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
                     partes.push(t('sintese.fewEnergyBefore', { min: MIN_PER_WINDOW, nA: x.nA, nB: x.nB, defaultValue: 'energia antes de consumir: são precisos {{min}} registos de cada lado (há {{nA}} e {{nB}})' }));
                     break;
                 case 'como':
-                    partes.push(t('sintese.fewIntent', { k: x.k, min: MIN_PER_WINDOW, defaultValue: '«correu como querias»: {{k}} respostas do «Como?» ou vias com menos de {{min}} consumos avaliados de cada lado' }));
+                    partes.push(t('sintese.fewIntent', { k: x.k, min: MIN_PER_WINDOW, defaultValue: '«correu como querias»: ainda há poucos consumos avaliados para comparar o «Como?» e as vias (são precisos {{min}} de cada lado; faltam em {{k}})' }));
                     break;
                 default: break;
             }
@@ -860,8 +863,7 @@ export function buildSynthesisParagraphs(res, { t, lang }) {
     // ===== 5. A nota honesta das muitas perguntas =====
     if (res.nTestados > 0) {
         const e = res.nTestados / 20;
-        const f = [t('sintese.p5', { N: res.nTestados, e: n1(e), defaultValue: 'Fizemos {{N}} perguntas. Mesmo que nada estivesse ligado a nada, seria de esperar que mais ou menos {{e}} parecessem reais só por acaso (1 em cada 20). Por isso, uma relação sozinha é uma pista, não uma conclusão.' })];
-        if (res.nSinal > 0 && res.nSinal <= Math.max(1, Math.round(e))) f.push(t('sintese.p5Few', { K: res.nSinal, defaultValue: 'Encontrámos {{K}} — mais ou menos o que o acaso daria sozinho.' }));
+        const f = [t('sintese.p5b', { N: res.nTestados, K: res.nSinal, e: n1(e), defaultValue: 'A app fez {{N}} perguntas aos teus registos e {{K}} têm diferença clara. Mesmo que nada estivesse ligado, a sorte sozinha daria cerca de {{e}}: uma ideia sozinha é uma pista, não uma conclusão.' })];
         paragrafos.push({ id: 'nota', lead: t('sintese.lead5', 'Uma nota honesta.'), frases: f });
     }
 

@@ -5,6 +5,7 @@ import { useCrossMountMemo } from '../../hooks/useCrossMountMemo';
 import { useData } from '../../contexts/DataContext';
 import { useMetrics } from '../../contexts/MetricsContext';
 import { computeSynthesis, buildSynthesisParagraphs } from '../../utils/synthesis';
+import { CARD, Fold } from '../../components/ui/Visuals';
 
 // O dia de calendário N dias depois (ou antes, com N negativo) de 'YYYY-MM-DD',
 // em hora local. Ao meio-dia para a mudança de hora (verão/inverno) não
@@ -188,112 +189,62 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
                 </div>
             )}
             {paragrafos && (() => {
-                // Arrumado em blocos (pedido da Teresa: "texto corrido é difícil
-                // de seguir"). Cores NEUTRAS e só para o estado do teste —
-                // azul = distingue-se do acaso, cinzento = não se distingue,
-                // tracejado = faltam dados. Nunca verde/vermelho: isto não diz
-                // se é bom ou mau (regra do elogio).
+                // Primeiro as ideias que se veem com clareza, arrumadas por tema; os
+                // números, o que não tem diferença e o que falta ficam nas setas.
+                // Sem verde/vermelho: isto não diz se é bom ou mau (regra do elogio).
                 const P = Object.fromEntries(paragrafos.map(p => [p.id, p]));
-                const nSinal = sintese.nSinal, nAcaso = sintese.nTestados - sintese.nSinal;
                 const nFalta = P.naosei?.itens?.length || 0;
-                const Titulo = ({ dot, children }) => (
-                    <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1.5">
-                        {dot}{children}
-                    </p>
+                const Lista = ({ itens, small }) => (
+                    <ul className={'space-y-1.5 ' + (small ? 'text-xs text-gray-400' : 'text-sm text-gray-200')}>
+                        {itens.map((f, i) => <li key={i} className="flex gap-2"><span className="text-gray-400">·</span><span>{f}</span></li>)}
+                    </ul>
                 );
-                const DOT_SINAL = <span className="inline-block w-2.5 h-2.5 rounded-full bg-sky-400" />;
-                const DOT_ACASO = <span className="inline-block w-2.5 h-2.5 rounded-full bg-gray-500" />;
-                const DOT_FALTA = <span className="inline-block w-2.5 h-2.5 rounded-full border border-dashed border-gray-400" />;
-                const semPontoFinal = (s) => String(s).replace(/[.:]\s*$/, '');
+                const MOSTRAR = 2; // frases à vista em cada tema
                 return (
-                <div className="rounded-xl border border-gray-700 bg-gray-800 px-4 py-4 space-y-4 text-sm leading-relaxed">
-                    <p className="text-xs text-gray-500">{t('sintese.howMade', 'Escrito pela app a partir das mesmas contas das outras abas — por regras, sem IA, e nada sai do telemóvel.')}</p>
-
-                    {P.numeros && (
-                        <div>
-                            <Titulo>{semPontoFinal(P.numeros.lead)}</Titulo>
-                            <ul className="space-y-1 text-gray-200">
-                                {P.numeros.frases.map((f, i) => (
-                                    <li key={i} className="flex gap-2"><span className="text-gray-500">·</span><span>{f}</span></li>
-                                ))}
-                            </ul>
-                            {sintese.numeros?.isolado && onOpenDay && (
-                                <button onClick={() => onOpenDay(sintese.numeros.isolado.dia)}
-                                    className="mt-2 px-3 py-1.5 rounded-lg text-sm bg-gray-700 text-gray-100 hover:bg-gray-600">
-                                    {t('sintese.p1IsolatedOpen', { date: new Date(sintese.numeros.isolado.dia + 'T12:00:00').toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }) })}
-                                </button>
-                            )}
+                    <div className={CARD}>
+                        <h4 className="text-lg font-bold text-white">{P.sinal.lead}</h4>
+                        {P.sinal.grupos.length === 0 && <p className="text-sm text-gray-300 mt-2">{P.sinal.vazio}</p>}
+                        <div className="divide-y divide-gray-700 mt-1">
+                            {P.sinal.grupos.map(g => (
+                                <div key={g.id} className="py-3 flex gap-3">
+                                    <span className="text-xl leading-tight" aria-hidden="true">{g.emoji}</span>
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-xs font-semibold text-gray-400 mb-0.5">{g.nome}</p>
+                                        <div className="space-y-1.5 text-[15px] leading-snug text-gray-100">
+                                            {g.frases.slice(0, MOSTRAR).map((f, i) => <p key={i}>{f}</p>)}
+                                        </div>
+                                        {g.frases.length > MOSTRAR && (
+                                            <details className="group mt-1.5">
+                                                <summary className="cursor-pointer list-none text-sm text-gray-400">{t('sintese.moreHere', { count: g.frases.length - MOSTRAR, defaultValue: 'mais {{count}}' })} <span className="inline-block group-open:rotate-180 transition-transform">▾</span></summary>
+                                                <div className="space-y-1.5 text-sm leading-snug text-gray-200 mt-1.5">{g.frases.slice(MOSTRAR).map((f, i) => <p key={i}>{f}</p>)}</div>
+                                            </details>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
                         </div>
-                    )}
-
-                    {sintese.nTestados > 0 && (
-                        <div className="grid grid-cols-3 gap-2 text-center">
-                            <div className="rounded-lg border border-sky-400/40 bg-sky-400/10 py-2">
-                                <div className="font-mono-theme text-lg text-sky-300">{nSinal}</div>
-                                <div className="text-[11px] leading-tight text-gray-300">{t('sintese.boxSinal', 'distinguem-se do acaso')}</div>
+                        {P.nota && <p className="text-xs text-gray-400 pt-3 border-t border-gray-700">{P.nota.frases[0]}</p>}
+                        {P.numeros?.isolado && (
+                            <div className="mt-3 rounded-lg bg-gray-700/50 px-3 py-2.5 text-sm text-gray-200">
+                                <p>{P.numeros.isolado}</p>
+                                {onOpenDay && (
+                                    <button onClick={() => onOpenDay(sintese.numeros.isolado.dia)}
+                                        className="mt-2 px-3 py-1.5 rounded-lg text-sm bg-gray-700 text-gray-100 hover:bg-gray-600">
+                                        {t('sintese.p1IsolatedOpen', { date: new Date(sintese.numeros.isolado.dia + 'T12:00:00').toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }) })}
+                                    </button>
+                                )}
                             </div>
-                            <div className="rounded-lg border border-gray-600 bg-gray-700/40 py-2">
-                                <div className="font-mono-theme text-lg text-gray-200">{nAcaso}</div>
-                                <div className="text-[11px] leading-tight text-gray-400">{t('sintese.boxAcaso', 'não se distinguem')}</div>
-                            </div>
-                            <div className="rounded-lg border border-dashed border-gray-600 py-2">
-                                <div className="font-mono-theme text-lg text-gray-400">{nFalta}</div>
-                                <div className="text-[11px] leading-tight text-gray-500">{t('sintese.boxFalta', 'ainda sem dados')}</div>
-                            </div>
-                        </div>
-                    )}
-
-                    {P.sinal && (
-                        <div>
-                            <Titulo dot={DOT_SINAL}>{semPontoFinal(P.sinal.lead)}</Titulo>
-                            {P.sinal.intro && !(P.sinal.achados?.length > 0) && <p className="text-xs text-gray-400 mb-2">{P.sinal.intro}</p>}
-                            {P.sinal.achados?.length > 0 && (
-                                <ul className="space-y-2">
-                                    {P.sinal.achados.map((f, i) => (
-                                        <li key={i} className="border-l-2 border-sky-400 pl-3 text-gray-100">{f}</li>
-                                    ))}
-                                </ul>
-                            )}
-                            {P.sinal.rodape && <p className="mt-2 text-xs text-gray-500">{P.sinal.rodape}</p>}
-                        </div>
-                    )}
-
-                    {P.acaso && (
-                        <div>
-                            <Titulo dot={DOT_ACASO}>{semPontoFinal(P.acaso.lead)}</Titulo>
-                            <div className="flex flex-wrap gap-1.5">
-                                {P.acaso.chips.map(c => (
-                                    <span key={c.label} className="rounded-full border border-gray-600 bg-gray-700/50 px-2.5 py-0.5 text-xs text-gray-300">
-                                        {c.label} <span className="font-mono-theme text-gray-400">· {c.k}</span>
-                                    </span>
-                                ))}
-                            </div>
-                            <p className="mt-1.5 text-xs text-gray-500">{t('sintese.p3Chips', 'O número é quantas perguntas foram testadas em cada área.')} {P.acaso.frases[1]}</p>
-                        </div>
-                    )}
-
-                    {P.naosei && (
-                        <details className="group">
-                            <summary className="cursor-pointer list-none">
-                                <Titulo dot={DOT_FALTA}>
-                                    {semPontoFinal(P.naosei.lead)} <span className="font-mono-theme normal-case text-gray-500">({nFalta})</span>
-                                    <span className="ml-auto text-gray-500 normal-case group-open:rotate-180 transition-transform">▾</span>
-                                </Titulo>
-                            </summary>
-                            <ul className="space-y-1 text-xs text-gray-400">
-                                {P.naosei.itens.map((f, i) => (
-                                    <li key={i} className="flex gap-2"><span>·</span><span>{f.charAt(0).toUpperCase() + f.slice(1)}.</span></li>
-                                ))}
-                            </ul>
-                        </details>
-                    )}
-
-                    {P.nota && (
-                        <div className="rounded-lg bg-gray-900/50 px-3 py-2 text-xs text-gray-400">
-                            <strong className="text-gray-300">{P.nota.lead}</strong> {P.nota.frases.join(' ')}
-                        </div>
-                    )}
-                </div>
+                        )}
+                        {P.numeros && <Fold label={t('sintese.foldNumbers', 'Os números do período')}><Lista itens={P.numeros.frases} /></Fold>}
+                        {P.acaso && (
+                            <Fold label={t('sintese.foldChance', { count: P.acaso.chips.reduce((s, c) => s + c.k, 0), defaultValue: 'O que não tem diferença clara ({{count}})' })}>
+                                <Lista itens={P.acaso.chips.map(c => `${c.label.charAt(0).toUpperCase()}${c.label.slice(1)} (${c.k})`)} />
+                                <p className="mt-2 text-xs text-gray-400">{t('sintese.p3Chips', 'O número é quantas perguntas foram testadas em cada área.')} {P.acaso.frases[1]}</p>
+                            </Fold>
+                        )}
+                        {P.naosei && <Fold label={t('sintese.foldFew', { count: nFalta, defaultValue: 'O que ainda não dá para saber ({{count}})' })}><Lista small itens={P.naosei.itens.map(f => `${f.charAt(0).toUpperCase()}${f.slice(1)}.`)} /></Fold>}
+                        <p className="text-xs text-gray-400 mt-3 pt-3 border-t border-gray-700">{t('sintese.foot', 'Andarem juntas não quer dizer que uma coisa cause a outra. Escrito no telemóvel, por regras, sem IA; nada sai daqui.')}</p>
+                    </div>
                 );
             })()}
 

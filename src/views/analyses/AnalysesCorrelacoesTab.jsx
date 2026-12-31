@@ -2,8 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     MIN_CORRELATION_N, VARS, GRUPOS, PERGUNTAS, MIN_DISPERSAO,
-    buildCorrelationData, testCorrelation,
+    buildCorrelationData, testCorrelation, splitByMiddle,
 } from '../../utils/correlationQuestions';
+import { CARD, CompareBars, ClearPill, Fold, VIOLET, GREY } from '../../components/ui/Visuals';
 import { useCrossMountMemo } from '../../hooks/useCrossMountMemo';
 
 // ===== CORRELAÇÕES: UMA PERGUNTA DE CADA VEZ =====
@@ -31,7 +32,7 @@ import { useCrossMountMemo } from '../../hooks/useCrossMountMemo';
 //
 // ⚠️ PERFORMANCE. Os pares de todas as perguntas montam-se uma vez (baratos).
 // O teste (os deslizes) só corre para a pergunta aberta (useMemo), não para
-// as ~28 — corre no telemóvel.
+// as outras — corre no telemóvel.
 
 // As perguntas (lista PERGUNTAS, ordem fixa), as variáveis, a montagem dos
 // pares e o teste estão em src/utils/correlationQuestions.js.
@@ -165,58 +166,66 @@ export const AnalysesCorrelacoesTab = React.memo(function AnalysesCorrelacoesTab
             </div>
         );
 
+        // Uma frase, duas barras (os dias com menos / com mais) e a etiqueta. As
+        // contas ficam guardadas em baixo. Se as duas metades não mostrarem o que
+        // o teste viu (acontece com valores muito altos ou baixos), não há barras.
         const sinal = r.estado === 'sinal';
+        const split = splitByMiddle(dados.pares, pergunta);
+        const bars = split && (!sinal || (split.high.m - split.low.m) * r.rho > 0) ? split : null;
+        const whole = (key, v) => (VARS[key].fmt === 'n1' && Number.isInteger(v) ? num(v, 0) + t(`correlations.v.${key}.unit`, VARS[key].unit) : fmtVar(key, v));
+        const nome = (key) => { const l = t(`correlations.v.${key}.label`, VARS[key].label); return l.charAt(0).toUpperCase() + l.slice(1); };
         return (
-            <div className="space-y-2">
-                {sinal ? (
-                    <p className="text-base text-white leading-snug">{tq(pergunta, r.rho > 0 ? 'pos' : 'neg')}</p>
-                ) : (
-                    <p className="text-base text-gray-400 leading-snug">
-                        {t('correlations.chance', 'Não se distingue do acaso.')}
-                    </p>
-                )}
-                {!sinal && (
-                    <p className="text-xs text-gray-500">
-                        {t('correlations.chanceHelp', 'Nestes dias, as duas coisas não andaram juntas mais do que o acaso costuma dar. Pode não haver ligação, ou ainda não haver dias para a ver.')}
-                    </p>
-                )}
-                <p className={'text-xs ' + (sinal ? 'text-gray-300' : 'text-gray-500')}>
-                    <span className="font-mono-theme">n = {r.n}</span> {t('correlations.days')} · <span className="font-mono-theme">ρ = {num(r.rho, 2)}</span> · {r.b === 0 ? fmtP(r) : <span className="font-mono-theme">{fmtP(r)}</span>}
+            <div>
+                <p className={'text-lg font-bold leading-snug ' + (sinal ? 'text-white' : 'text-gray-200')}>
+                    {sinal ? tq(pergunta, r.rho > 0 ? 'pos' : 'neg') : t('correlations.chance2', 'Não se vê diferença clara.')}
                 </p>
-                <p className="text-xs text-gray-500">
-                    {r.b === 0
-                        ? t('correlations.shiftExplainNone', { defaultValue: 'Deslizámos os teus dias uns contra os outros {{m}} vezes. Em nenhuma delas o acaso deu uma ligação tão forte como esta.', m: r.m })
-                        : t('correlations.shiftExplain', { defaultValue: 'Deslizámos os teus dias uns contra os outros {{m}} vezes. Em {{b}} delas, o acaso deu uma ligação tão forte como esta.', m: r.m, b: r.b })}
-                </p>
-                {pergunta.nota && <p className="text-xs text-gray-500">{tq(pergunta, 'nota')}</p>}
-                {sinal && (
-                    <p className="text-xs text-gray-500">
-                        {t('correlations.notCause', 'Andarem juntas não quer dizer que uma cause a outra — e não diz qual dos lados é melhor.')}
-                    </p>
+                {bars && (
+                    <div className="mt-3">
+                        <p className="text-sm font-semibold text-gray-100 mb-1.5">{t('correlations.avgOf', { what: nome(ky), defaultValue: '{{what}}, em média' })}</p>
+                        <CompareBars max={VARS[ky].unit === '/10' ? 10 : VARS[ky].unit === '/4' ? 4 : undefined} rows={[
+                            { label: t('correlations.upTo', { what: nome(kx), v: whole(kx, bars.cut), defaultValue: '{{what}} até {{v}}' }), v: bars.low.m, text: num(bars.low.m, VARS[ky].fmt === 'n0' ? 0 : 1), color: GREY },
+                            { label: t('correlations.above', { what: nome(kx), v: whole(kx, bars.cut), defaultValue: '{{what}} acima de {{v}}' }), v: bars.high.m, text: num(bars.high.m, VARS[ky].fmt === 'n0' ? 0 : 1), color: VIOLET },
+                        ]} />
+                    </div>
                 )}
-                {medias}
+                <div className="flex items-center justify-between gap-2 flex-wrap mt-3">
+                    <span className="text-xs text-gray-400">{bars
+                        ? t('correlations.nSides', { a: bars.low.n, b: bars.high.n, defaultValue: '{{a}} dias de um lado, {{b}} do outro' })
+                        : t('correlations.nDays', { n: r.n, defaultValue: '{{n}} dias' })}</span>
+                    <ClearPill sig={sinal} />
+                </div>
+                <Fold label={t('correlations.howFold', 'Como é que a app sabe')}>
+                    <div className="space-y-2 text-xs text-gray-400">
+                        {!sinal && <p>{t('correlations.chanceHelp', 'Nestes dias, as duas coisas não andaram juntas mais do que o acaso costuma dar. Pode não haver ligação, ou ainda não haver dias para a ver.')}</p>}
+                        <p>
+                            {r.b === 0
+                                ? t('correlations.shiftExplainNone', { defaultValue: 'Deslizámos os teus dias uns contra os outros {{m}} vezes. Em nenhuma delas o acaso deu uma ligação tão forte como esta.', m: r.m })
+                                : t('correlations.shiftExplain', { defaultValue: 'Deslizámos os teus dias uns contra os outros {{m}} vezes. Em {{b}} delas, o acaso deu uma ligação tão forte como esta.', m: r.m, b: r.b })}
+                        </p>
+                        {sinal && <p>{t('correlations.notCause', 'Andarem juntas não quer dizer que uma cause a outra — e não diz qual dos lados é melhor.')}</p>}
+                        <p><span className="font-mono-theme">n = {r.n}</span> {t('correlations.days')} · <span className="font-mono-theme">ρ = {num(r.rho, 2)}</span> · {r.b === 0 ? fmtP(r) : <span className="font-mono-theme">{fmtP(r)}</span>}</p>
+                    </div>
+                </Fold>
             </div>
         );
     };
 
     return (
         <div className="space-y-4">
-            {/* Como ler. Sem verde/vermelho: as setas mostram se duas coisas
-                andam juntas, não qual dos lados é o bom. */}
-            <div className="bg-blue-900/20 border-blue-700/50 rounded-lg p-4 border">
-                <h3 className="font-semibold mb-2 flex items-center gap-2 text-blue-300">
-                    {t('correlations.title')}
-                </h3>
-                <div className="text-sm space-y-1 text-gray-400">
-                    <p>{t('correlations.introOne', 'Escolhe uma pergunta de cada vez. A app olha para os teus dias e diz se as duas coisas andaram juntas — ou se isso não se distingue do acaso.')}</p>
-                    <p><span className="text-gray-300">{t('correlations.whyOne', '☝️ Uma de cada vez:')}</span> {t('correlations.whyOneText', 'com muitas perguntas abertas ao mesmo tempo, algumas pareceriam fortes só por acaso. E mesmo uma a uma: se fores ver muitas, espera que mais ou menos 1 em cada 20 pareça real só por acaso.')}</p>
-                    <p><span className="text-gray-300">{t('correlations.attention')}</span> {t('correlations.minDaysText', { min: MIN_CORRELATION_N, defaultValue: 'cada pergunta precisa de {{min}} dias com os dois valores. Antes disso, a app diz quantos faltam.' })}</p>
-                    <p className="text-xs italic pt-1">{t('correlations.note')}</p>
-                </div>
+            {/* Como ler, em uma linha; o resto fica guardado. */}
+            <div className={CARD}>
+                <h3 className="font-semibold text-white">{t('correlations.title')}</h3>
+                <p className="text-sm text-gray-300 mt-1">{t('correlations.introShort', 'Escolhe uma pergunta. A app diz se as duas coisas andam juntas nos teus dias.')}</p>
+                <Fold label={t('correlations.whyFold', 'Porquê uma de cada vez?')}>
+                    <div className="text-xs text-gray-400 space-y-1.5">
+                        <p>{t('correlations.whyOneShort', 'Com muitas perguntas à vista, algumas pareciam reais só por sorte: mais ou menos 1 em cada 20.')}</p>
+                        <p>{t('correlations.minDaysText2', { min: MIN_CORRELATION_N, defaultValue: 'Cada pergunta precisa de {{min}} dias com os dois valores. Antes disso, a app diz quantos faltam.' })}</p>
+                    </div>
+                </Fold>
             </div>
 
             {/* A pergunta (lista por ORDEM FIXA) e a resposta dela. */}
-            <div className="bg-gray-800 border-gray-700 rounded-xl p-4 border space-y-4">
+            <div className={CARD + ' space-y-4'}>
                 <div>
                     <label htmlFor="corr-pergunta" className="block text-xs text-gray-400 mb-1">
                         {t('correlations.pickQuestion', 'Pergunta')} <span className="font-mono-theme">{idx + 1}/{PERGUNTAS.length}</span>
@@ -254,7 +263,7 @@ export const AnalysesCorrelacoesTab = React.memo(function AnalysesCorrelacoesTab
                 </div>
 
                 <div className="border-t border-gray-700 pt-4 space-y-3">
-                    <h3 className="font-semibold text-white">{tq(pergunta, 'label')}</h3>
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-400">{tq(pergunta, 'label')}</h3>
                     {renderResposta()}
                 </div>
             </div>

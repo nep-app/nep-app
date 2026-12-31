@@ -4,13 +4,15 @@ import { safeToISODate } from '../utils/helpers';
 import { diffPermutation, MIN_PER_WINDOW } from '../utils/stats';
 import { INTENTION_KEYS, HOW_KEYS, HOW_GROUPS, OUTCOME_KEYS, intentionLabel, howLabel, hasIntentionData } from './Intention';
 import { ROUTE_KEYS, ROUTE_PT } from '../utils/substances';
+import { CARD, SegBar, Legend, ClearPill, Fold, BLUE, GREY, ORANGE } from './ui/Visuals';
 
 // ===== ANÁLISES · INTENÇÃO E "CORREU COMO QUERIAS?" =====
 // - Só aparece se houver dados (intenção, "como" ou avaliação).
 // - Só entram consumos AVALIADOS (sim / mais ou menos / não). Dispensados e
 //   sem resposta ficam de fora: a app não adivinha.
-// - "a de b" com b < 5 → "poucos registos (b)", sem barra nem número de taxa.
-// - Ordem FIXA da lista (nunca pela percentagem). Barras cinzentas.
+// - "a de b" com b < 5 → "poucos registos (b)", sem barra, na seta.
+// - Ordem FIXA da lista (nunca pela percentagem). Azul / cinzento / laranja são
+//   as respostas da própria pessoa (sim / mais ou menos / não).
 // - Comparação "com / sem" (só no "Como?") com teste de permutação; quando
 //   não se distingue do acaso, diz-se.
 
@@ -60,6 +62,9 @@ export function IntentionStats({ consumptions }) {
         && (grp ? c.how.some(x => grp.keys.includes(x)) : c.how.length > 0));
       const withoutArr = answeredHow.filter(c => !c.how.includes(k));
       row.without = count(withoutArr);
+      // Só duas respostas possíveis («à vontade» / «às escondidas»): a segunda é a
+      // primeira ao contrário. Uma comparação, não duas (igual à Reflexão Geral).
+      if (grp?.single && grp.keys.length === 2 && grp.keys[1] === k) return row;
       if (withArr.length >= MIN_PER_WINDOW && withoutArr.length >= MIN_PER_WINDOW) {
         const yes = (c) => (c.evaluation.outcome === 'yes' ? 1 : 0);
         row.p = diffPermutation(withoutArr.map(yes), withArr.map(yes), PERM_M).p;
@@ -95,94 +100,67 @@ export function IntentionStats({ consumptions }) {
   })();
 
   const pShown = (p) => Number(p.toFixed(3));
-  const fmtP = (p) => {
-    const b = Math.round(p * (PERM_M + 1)) - 1;
-    return b <= 0
-      ? t('estadoTab.pLessThan', { m: PERM_M, defaultValue: 'p: menos de 1 em {{m}}' })
-      : t('estadoTab.pValue', { p: pShown(p).toLocaleString(i18n.language), defaultValue: 'p = {{p}}' });
-  };
-  const verdict = (p) => pShown(p) < 0.05
-    ? t('estadoTab.notChance', { p: fmtP(p), defaultValue: 'dificilmente é só acaso ({{p}})' })
-    : t('estadoTab.chance', { p: fmtP(p), defaultValue: 'não se distingue do acaso ({{p}})' });
-
-  const Row = ({ label, r, extra }) => (
-    <div className="py-2.5 border-b border-gray-700/60 last:border-0">
-      <div className="flex justify-between items-baseline gap-3 text-sm">
-        <span className={r.n < MIN_N ? 'text-gray-500' : 'text-gray-200'}>{label}</span>
-        {r.n < MIN_N ? (
-          <span className="text-xs text-gray-500">{t('intentionStats.few', { n: r.n, defaultValue: 'poucos registos ({{n}})' })}</span>
-        ) : (
-          <span className="text-xs text-gray-300">
-            {t('intentionStats.aOfB', { a: r.yes, b: r.n, defaultValue: 'correu como querias: {{a}} de {{b}}' })}
-          </span>
-        )}
+  // Uma barra por linha: sim / mais ou menos / não, por ordem fixa. Com menos de
+  // MIN_N respostas não há barra: a linha vai para «Ver as outras».
+  const Row = ({ label, r, note }) => (
+    <div className="py-2">
+      <div className="flex justify-between items-baseline gap-3 text-sm mb-1">
+        <span className="text-gray-100">{label}</span>
+        {r.n < MIN_N
+          ? <span className="text-xs text-gray-400">{t('intentionStats.few', { n: r.n, defaultValue: 'poucos registos ({{n}})' })}</span>
+          : <span className="text-gray-400"><b className="font-mono-theme text-white">{r.yes}</b> {t('intentionStats.of', 'de')} <span className="font-mono-theme">{r.n}</span></span>}
       </div>
-      {r.n >= MIN_N && (
-        <>
-          <div className="h-1.5 rounded bg-gray-700 mt-1.5 overflow-hidden">
-            <div className="h-full bg-gray-400" style={{ width: `${(r.yes / r.n) * 100}%` }} />
-          </div>
-          <p className="text-[11px] text-gray-500 mt-1">
-            {t('intentionStats.breakdown', { yes: r.yes, partly: r.partly, no: r.no, defaultValue: 'sim {{yes}} · mais ou menos {{partly}} · não {{no}}' })}
-            {r.unsure > 0 && <> · {t('intentionStats.unsure', { n: r.unsure, defaultValue: 'não sei {{n}}' })}</>}
-          </p>
-        </>
-      )}
-      {extra}
+      {r.n >= MIN_N && <SegBar h={13} parts={[{ n: r.yes, color: BLUE }, { n: r.partly, color: GREY }, { n: r.no, color: ORANGE }]} />}
+      {note}
     </div>
   );
+  // Um grupo (intenção, via, «Como?»): as linhas com respostas que cheguem, e as
+  // outras na seta. `compare`: diz se a diferença para os outros é clara.
+  const Group = ({ title, rows, name, compare }) => {
+    const enough = rows.filter(r => r.n >= MIN_N), few = rows.filter(r => r.n < MIN_N);
+    if (!rows.length) return null;
+    return (
+      <div className={CARD}>
+        <h3 className="font-semibold text-white">{title}</h3>
+        <p className="text-sm text-gray-400 mb-1.5">{t('intentionStats.question', 'corre como eu queria?')}</p>
+        <Legend items={[[BLUE, t('intentionStats.yes', 'sim')], [GREY, t('intentionStats.partly', 'mais ou menos')], [ORANGE, t('intentionStats.no', 'não')]]} />
+        <div className="mt-1.5">
+          {enough.map(r => (
+            <Row key={r.key} label={name(r.key)} r={r} note={compare && r.p !== undefined ? (
+              <div className="flex items-center justify-between gap-2 flex-wrap mt-1.5">
+                <span className="text-xs text-gray-400">{t('intentionStats.others', { c: r.without.yes, d: r.without.n, defaultValue: 'nos outros: {{c}} de {{d}}' })}</span>
+                <ClearPill sig={pShown(r.p) < 0.05} />
+              </div>
+            ) : null} />
+          ))}
+          {enough.length === 0 && <p className="text-sm text-gray-400 py-2">{t('intentionStats.allFew', { min: MIN_N, defaultValue: 'Ainda há poucas respostas: são precisas {{min}} em cada linha.' })}</p>}
+        </div>
+        {few.length > 0 && (
+          <Fold label={t('intentionStats.seeOthers', { count: few.length, defaultValue: 'Ver as outras {{count}}, com poucos registos' })}>
+            {few.map(r => <Row key={r.key} label={name(r.key)} r={r} />)}
+          </Fold>
+        )}
+      </div>
+    );
+  };
 
-  const nCompared = data.howRows.filter(r => r.p !== undefined).length;
+  const sinceLine = t('intentionStats.since', { date: sinceDate, x: data.nEval, y: data.total, defaultValue: 'Desde {{date}} · {{x}} de {{y}} consumos avaliados' });
 
-  return (
-    <div className="bg-gray-800 border-gray-700 rounded-xl p-6 border">
-      <h3 className="text-lg font-semibold mb-1 text-white">{t('intentionStats.title', 'Intenção · correu como querias?')}</h3>
-      <p className="text-xs text-gray-400 mb-4">
-        {t('intentionStats.since', { date: sinceDate, x: data.nEval, y: data.total, defaultValue: 'Desde {{date}} · {{x}} de {{y}} consumos avaliados' })}
-      </p>
-
-      {data.nEval === 0 ? (
+  if (data.nEval === 0) {
+    return (
+      <div className={CARD}>
+        <h3 className="font-semibold mb-1 text-white">{t('intentionStats.title', 'Intenção · correu como querias?')}</h3>
+        <p className="text-xs text-gray-400 mb-3">{sinceLine}</p>
         <p className="text-sm text-gray-400">{t('intentionStats.noneEvaluated', 'Ainda não há consumos avaliados. A pergunta «correu como querias?» liga-se nas Definições; também se pode responder ao editar um consumo no Histórico.')}</p>
-      ) : (
-        <>
-          {data.intentionRows.length > 0 && (
-            <div className="mb-4">
-              <p className="text-sm font-medium text-gray-300 mb-1">{t('intentionStats.byIntention', 'Por intenção')}</p>
-              {data.intentionRows.map(r => <Row key={'i-' + r.key} label={intentionLabel(t, r.key)} r={r} />)}
-            </div>
-          )}
-          {data.routeRows.length > 0 && (
-            <div className="mb-4">
-              <p className="text-sm font-medium text-gray-300 mb-1">{t('intentionStats.byRoute', 'Por via')}</p>
-              {data.routeRows.map(r => (
-                <Row key={'r-' + r.key} label={t(`substances.route.${r.key}`, ROUTE_PT[r.key])} r={r} extra={r.p !== undefined ? (
-                  <p className="text-[11px] text-gray-400 mt-1">
-                    {t('intentionStats.compareRoute', { c: r.without.yes, d: r.without.n, verdict: verdict(r.p), defaultValue: 'Pelas outras vias: {{c}} de {{d}} — a diferença {{verdict}}.' })}
-                  </p>
-                ) : null} />
-              ))}
-            </div>
-          )}
-          {data.howRows.length > 0 && (
-            <div className="mb-4">
-              <p className="text-sm font-medium text-gray-300 mb-1">{t('intentionStats.byHow', 'Por «Como?»')}</p>
-              {data.howRows.map(r => (
-                <Row key={'h-' + r.key} label={howLabel(t, r.key)} r={r} extra={r.p !== undefined ? (
-                  <p className="text-[11px] text-gray-400 mt-1">
-                    {t('intentionStats.compare', { c: r.without.yes, d: r.without.n, verdict: verdict(r.p), defaultValue: 'Nos outros consumos com «Como?» respondido: {{c}} de {{d}} — a diferença {{verdict}}.' })}
-                  </p>
-                ) : null} />
-              ))}
-              {nCompared > 1 && (
-                <p className="text-[11px] text-gray-500 mt-2">{t('estadoTab.compareMultiple', { k: nCompared, defaultValue: 'São {{k}} comparações ao mesmo tempo: é normal uma ou outra parecer diferente só por acaso.' })}</p>
-              )}
-            </div>
-          )}
-          <p className="text-[11px] text-gray-500 leading-relaxed">
-            {t('intentionStats.note', { min: MIN_N, defaultValue: '«sim» = correu como querias. A cinzento: menos de {{min}} avaliações, ainda não se diz nada. Os consumos sem avaliação não entram — a app não adivinha. Nenhuma intenção é melhor do que outra: isto só mostra o que aconteceu.' })}
-          </p>
-        </>
-      )}
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-4">
+      <Group title={t('intentionStats.whenFor', 'Quando consumo para…')} rows={data.intentionRows} name={(k) => intentionLabel(t, k)} />
+      <Group title={t('intentionStats.whenRoute', 'Por via')} rows={data.routeRows} name={(k) => t(`substances.route.${k}`, ROUTE_PT[k])} compare />
+      <Group title={t('intentionStats.whenHow', 'Onde, com quem e como')} rows={data.howRows} name={(k) => howLabel(t, k)} compare />
+      <p className="px-1 text-xs text-gray-500">{sinceLine}. {t('intentionStats.note2', 'Os consumos sem avaliação não entram. Nenhuma intenção é melhor do que outra.')}</p>
     </div>
   );
 }

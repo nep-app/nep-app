@@ -159,9 +159,9 @@ const HeatmapChart = ({ consumptions, wellbeingLogs, days = 90 }) => {
             <div key={weekIdx} className="flex flex-col flex-shrink-0" style={{ gap: cellGap }}>
               {/* Month label on top of first week of month */}
               {(() => {
-                const firstDay = week.find(d => d !== null);
-                const isFirstWeek = weekIdx === 0;
-                const isNewMonth = firstDay && (weekIdx === 0 || !weeks[weekIdx - 1].find(d => d && d.date.slice(0, 7) === firstDay.date.slice(0, 7)));
+                // A semana em que o mês começa, mesmo que comece a meio dela.
+                const firstDay = week.find(d => d && d.date.endsWith('-01')) || (weekIdx === 0 ? week.find(d => d !== null) : null);
+                const isNewMonth = !!firstDay;
                 if (isNewMonth && firstDay) {
                   const date = new Date(firstDay.date + 'T12:00:00');
                   return (

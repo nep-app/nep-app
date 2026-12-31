@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import { getEmotionCategory, EMOTION_EN, applyWordForm, emotionLabel } from '../../constants/emotions';
 import { safeToISODate } from '../../utils/helpers';
-import { diffPermutation, MIN_PER_WINDOW, rangePermutation, compareLabelsByDay } from '../../utils/stats';
+import { diffPermutation, MIN_PER_WINDOW, rangePermutation, compareLabelsByDay, moreThanChance } from '../../utils/stats';
+import { sameText } from '../../utils/sameText';
+import { CARD, VIOLET, GREY, CompareBars, ClearPill, Conclusion, Fold, Ring, WeekColumns } from '../../components/ui/Visuals';
 import { IntentionStats } from '../../components/IntentionStats';
 
 // ===== "A APP TEM DE PODER DIZER NÃO SEI" (CLAUDE.md) =====
@@ -44,38 +46,33 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
     };
     const translateTrigger = (trigger) => i18n.language === 'en' ? (TRIGGER_EN[trigger] || trigger) : trigger;
 
-    // p como aparece no ecrã (3 casas). Com b = 0 diz-se "menos de 1 em m",
-    // nunca zero. A decisão usa o MESMO número que se mostra.
+    // p arredondado a 3 casas: a mesma regra da Reflexão Geral.
     const pShown = (p) => Number(p.toFixed(3));
-    const fmtP = (p, m = PERM_M) => {
-        const b = Math.round(p * (m + 1)) - 1;
-        return b <= 0
-            ? t('estadoTab.pLessThan', { m, defaultValue: 'p: menos de 1 em {{m}}' })
-            : t('estadoTab.pValue', { p: pShown(p).toLocaleString(i18n.language), defaultValue: 'p = {{p}}' });
-    };
-    const verdict = (p, m = PERM_M) => pShown(p) < 0.05
-        ? t('estadoTab.notChance', { p: fmtP(p, m), defaultValue: 'dificilmente é só acaso ({{p}})' })
-        : t('estadoTab.chance', { p: fmtP(p, m), defaultValue: 'não se distingue do acaso ({{p}})' });
     // Vírgula decimal em português, como no resto da app.
     const fmt1 = (v) => (i18n.language === 'en' ? v.toFixed(1) : v.toFixed(1).replace('.', ','));
 
-    // Duas listas de valores por DIA (com X / sem X) → uma linha de texto.
+    // Duas listas de valores por DIA (com X / sem X) → duas barras e a etiqueta.
     // Com menos de MIN_PER_WINDOW dias de um dos lados não há número nenhum:
     // diz quantos há e quantos são precisos.
-    const twoGroupLine = (withArr, withoutArr, key, fallback, fewWhat) => {
+    const twoGroup = (withArr, withoutArr, what, withLabel, max) => {
         if (withArr.length === 0 && withoutArr.length === 0) return null;
         if (withArr.length < MIN_PER_WINDOW || withoutArr.length < MIN_PER_WINDOW) {
             return (
-                <p className="text-xs text-gray-500">
-                    {t('estadoTab.fewDays', { what: fewWhat, nA: withArr.length, nB: withoutArr.length, min: MIN_PER_WINDOW, defaultValue: '{{what}}: poucos dias para comparar ({{nA}} com e {{nB}} sem; são precisos {{min}} de cada lado).' })}
+                <p key={what} className="text-xs text-gray-400">
+                    {t('estadoTab.fewDays', { what, nA: withArr.length, nB: withoutArr.length, min: MIN_PER_WINDOW, defaultValue: '{{what}}: poucos dias para comparar ({{nA}} com e {{nB}} sem; são precisos {{min}} de cada lado).' })}
                 </p>
             );
         }
         const r = diffPermutation(withoutArr, withArr);
         return (
-            <p className="text-xs text-gray-300">
-                {t(key, { a: fmt1(mean(withArr)), nA: withArr.length, b: fmt1(mean(withoutArr)), nB: withoutArr.length, verdict: verdict(r.p), defaultValue: fallback })}
-            </p>
+            <div key={what}>
+                <p className="text-sm font-semibold text-gray-100 mb-1.5">{what}</p>
+                <CompareBars max={max} rows={[
+                    { label: withLabel, v: mean(withArr), text: fmt1(mean(withArr)), color: VIOLET },
+                    { label: t('estadoTab.without', 'sem'), v: mean(withoutArr), text: fmt1(mean(withoutArr)), color: GREY },
+                ]} />
+                <div className="mt-2"><ClearPill sig={pShown(r.p) < 0.05} /></div>
+            </div>
         );
     };
 
@@ -116,47 +113,57 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     ), [analysisCycles, consCountByDate]);
 
-    // Lista "dias com X vs sem X". Sem nenhuma etiqueta com dias suficientes,
-    // diz o que falta em vez de ficar calada.
-    const renderCompare = (res, translateLabel) => {
+    // Primeiro a resposta, numa frase; a lista fica na seta. Com muitas
+    // comparações ao mesmo tempo, algumas passam só por sorte: só se diz que há
+    // ligação quando passam mais do que a sorte costuma dar (moreThanChance).
+    const renderCompare = (res, translateLabel, kind) => {
         if (res.rows.length === 0) {
             return (
-                <div className="text-center py-4 text-sm text-gray-400">
+                <p className="text-sm text-gray-400 mt-2">
                     {t('estadoTab.compareNone', { min: MIN_PER_WINDOW, n: res.nDays, defaultValue: 'Ainda não dá para comparar: cada uma precisa de pelo menos {{min}} dias com ela e {{min}} sem ela (há {{n}} dias com registo).' })}
-                </div>
+                </p>
             );
         }
         const sign = (v) => (Math.abs(v) < 0.05 ? '' : v > 0 ? '+' : '−') + Math.abs(v).toFixed(1).replace('.', i18n.language === 'en' ? '.' : ',');
+        const n = res.rows.length, passed = res.rows.filter(r => pShown(r.p) < 0.05), real = moreThanChance(passed.length, n);
+        const list = (rows) => rows.map(r => translateLabel(r.label)).join(', ');
+        const more = passed.filter(r => r.diff > 0), less = passed.filter(r => r.diff < 0);
         return (
             <div>
-                <p className="text-xs text-gray-400 mb-2">
-                    {t('estadoTab.compareIntroAdj', 'Consumos por dia a mais (+) ou a menos (−) nos dias com cada uma, comparando com dias em que registaste um número parecido.')}
+                {!real ? (
+                    <p className="text-lg font-bold leading-snug text-white mt-2">{kind === 'trigger'
+                        ? t('estadoTab.noneTrigger', 'Nenhum gatilho anda claramente com mais ou menos consumos')
+                        : t('estadoTab.noneEmotion', 'Nenhuma emoção anda claramente com mais ou menos consumos')}</p>
+                ) : (
+                    <div className="mt-2 space-y-1.5 text-[15px] leading-snug text-white">
+                        {more.length > 0 && <p><b>{t('estadoTab.withMore', 'Em dias com mais consumos:')}</b> {list(more)}</p>}
+                        {less.length > 0 && <p><b>{t('estadoTab.withLess', 'Em dias com menos consumos:')}</b> {list(less)}</p>}
+                    </div>
+                )}
+                <p className="text-sm text-gray-400 mt-2">
+                    {t('estadoTab.compared', { count: n, defaultValue: 'A app comparou {{count}}.' })}{' '}
+                    {passed.length > 0 && (real
+                        ? t('estadoTab.passedReal', { count: passed.length, e: fmt1(n / 20), defaultValue: '{{count}} têm diferença; a sorte sozinha daria cerca de {{e}}.' })
+                        : t('estadoTab.passedChance', { count: passed.length, list: list(passed), e: fmt1(n / 20), defaultValue: '{{count}} pareciam ligadas ({{list}}), mas com tantas comparações a sorte sozinha dá cerca de {{e}}.' }))}
+                    {passed.length === 0 && t('estadoTab.passedNone', 'Em nenhuma a diferença é maior do que a sorte costuma dar.')}
                 </p>
-                <div className="divide-y divide-gray-700/70">
-                    {res.rows.map(r => {
-                        const sinal = pShown(r.p) < 0.05;
-                        return (
+                <Fold label={t('estadoTab.seeList', 'Ver a lista')}>
+                    <p className="text-xs text-gray-400 mb-2">
+                        {t('estadoTab.compareIntroAdj', 'Consumos por dia a mais (+) ou a menos (−) nos dias com cada uma, comparando com dias em que registaste um número parecido.')}
+                    </p>
+                    <div className="divide-y divide-gray-700/70">
+                        {res.rows.map(r => (
                             <div key={r.label} className="py-1.5 flex items-center gap-2">
                                 <span className="flex-1 min-w-0 text-sm text-white truncate">
-                                    {translateLabel(r.label)} <span className="text-[11px] text-gray-500">· {r.nWith} d</span>
+                                    {translateLabel(r.label)} <span className="text-[11px] text-gray-400">· {t('estadoTab.inDays', { count: r.nWith, defaultValue: '{{count}} dias' })}</span>
                                 </span>
-                                <span className="font-mono-theme text-sm text-gray-100 w-12 text-right">{sign(r.diff)}</span>
-                                <span className={'text-[10px] px-2 py-0.5 rounded-full border whitespace-nowrap ' + (sinal ? 'border-sky-400/60 bg-sky-500/15 text-sky-100' : 'border-gray-600 text-gray-400')}>
-                                    {sinal ? t('estadoTab.pillSignal', 'dificilmente é acaso') : t('estadoTab.pillChance', 'pode ser acaso')}
-                                </span>
+                                <span className={'font-mono-theme text-sm w-12 text-right ' + (pShown(r.p) < 0.05 ? 'font-bold text-white' : 'text-gray-400')}>{sign(r.diff)}</span>
                             </div>
-                        );
-                    })}
-                </div>
-                <details className="mt-2 text-xs text-gray-500">
-                    <summary className="cursor-pointer text-gray-400">{t('estadoTab.compareMore', 'Como ler')}</summary>
-                    <div className="mt-1 space-y-1">
-                        <p>{t('estadoTab.compareWhyAdj', 'Porquê "número parecido": nos dias em que registas mais, cada uma tem mais hipóteses de aparecer, e esses dias também tinham mais consumos. Sem esta comparação, quase todas pareciam ir com mais consumos.')}</p>
-                        <p>{t('estadoTab.compareDays', '"d" = dias em que aparece.')} {res.rows.map(r => `${translateLabel(r.label)}: ${fmtP(r.p)}`).join(' · ')}</p>
-                        {res.rows.length >= 2 && <p>{t('estadoTab.compareMultiple', { k: res.rows.length, defaultValue: 'São {{k}} comparações ao mesmo tempo: é normal uma ou outra parecer diferente só por acaso.' })}</p>}
-                        {res.few > 0 && <p>{t('estadoTab.compareFew', { n: res.few, min: MIN_PER_WINDOW, defaultValue: 'Mais {{n}} com poucos dias para comparar (são precisos {{min}} dias com e {{min}} sem).' })}</p>}
+                        ))}
                     </div>
-                </details>
+                    <p className="text-xs text-gray-400 mt-2">{t('estadoTab.compareWhyAdj', 'Porquê "número parecido": nos dias em que registas mais, cada uma tem mais hipóteses de aparecer, e esses dias também tinham mais consumos. Sem esta comparação, quase todas pareciam ir com mais consumos.')}</p>
+                    {res.few > 0 && <p className="text-xs text-gray-400 mt-1">{t('estadoTab.compareFew', { n: res.few, min: MIN_PER_WINDOW, defaultValue: 'Mais {{n}} com poucos dias para comparar (são precisos {{min}} dias com e {{min}} sem).' })}</p>}
+                </Fold>
             </div>
         );
     };
@@ -180,7 +187,6 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
         allEmotions.forEach(e => { emotionFreq[e] = (emotionFreq[e] || 0) + 1; });
         const topEmotions = Object.entries(emotionFreq)
             .sort((a, b) => b[1] - a[1])
-            .slice(0, 10)
             .map(([emotion, count]) => ({
                 emotion,
                 count,
@@ -319,7 +325,7 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
             const t = raw.trim().toLowerCase();
             if (t) typeFreq[t] = (typeFreq[t] || 0) + 1;
         });
-        const topTypes = Object.entries(typeFreq).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        const topTypes = sameText(typeFreq).slice(0, 6);
 
         const exerciseDateSet = new Set(exerciseLogs.map(w => w.date || safeToISODate(w.timestamp)));
         const consWithExercise = [];
@@ -396,7 +402,7 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
 
         const symptomFreq = {};
         allSymptoms.forEach(s => { const k = s.trim().toLowerCase(); symptomFreq[k] = (symptomFreq[k] || 0) + 1; });
-        const topSymptoms = Object.entries(symptomFreq).sort((a, b) => b[1] - a[1]).slice(0, 8);
+        const topSymptoms = sameText(symptomFreq); // «narina ferida» = «feridas no nariz»
 
         const symptomDates = {};
         analysisWellbeing.forEach(w => {
@@ -482,145 +488,48 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
                 </div>
             ) : (
                 <div className="space-y-4">
-                    {/* Overview */}
-                    <div className={'bg-gray-800 border-gray-700' + ' rounded-xl p-6 border'}>
-                        <h3 className={'text-lg font-semibold mb-4 ' + ('text-white')}>
-                            {t('analyses.emotionalOverview')}
-                        </h3>
-                        {/* Números sem caixa, separados por linhas finas (como no Dashboard dos Padrões) */}
-                        <div className="grid grid-cols-3 divide-x divide-gray-700 border-y border-gray-700 py-2 mb-4">
-                            <div className="px-2 py-1 text-center">
-                                <div className="text-xs mb-1 text-gray-400 leading-tight min-h-[2rem] flex items-center justify-center">
-                                    {t('analyses.positive')}
-                                </div>
-                                <div className="text-2xl font-bold font-mono-theme text-white">
-                                    {emotionStats.positivePercent.toFixed(0)}%
-                                </div>
-                                <div className="text-xs mt-1 font-mono-theme text-gray-400">
-                                    {emotionStats.positiveEmotions.length}
-                                </div>
-                            </div>
-                            <div className="px-2 py-1 text-center">
-                                <div className="text-xs mb-1 text-gray-400 leading-tight min-h-[2rem] flex items-center justify-center">
-                                    {t('analyses.negative')}
-                                </div>
-                                <div className="text-2xl font-bold font-mono-theme text-white">
-                                    {emotionStats.negativePercent.toFixed(0)}%
-                                </div>
-                                <div className="text-xs mt-1 font-mono-theme text-gray-400">
-                                    {emotionStats.negativeEmotions.length}
-                                </div>
-                            </div>
-                            <div className="px-2 py-1 text-center">
-                                <div className="text-xs mb-1 text-gray-400 leading-tight min-h-[2rem] flex items-center justify-center">
-                                    {t('analyses.totalLogged')}
-                                </div>
-                                <div className="text-2xl font-bold font-mono-theme text-white">
-                                    {emotionStats.allEmotions.length}
-                                </div>
-                            </div>
-                        </div>
-                        <div className={'flex items-center h-4 rounded-full overflow-hidden ' + ('bg-gray-900')}>
-                            <div
-                                className="h-full transition-all duration-500"
-                                style={{width: emotionStats.positivePercent + '%', background: '#7c3aed'}}
-                            />
-                            <div
-                                className="h-full bg-gray-400 transition-all duration-500"
-                                style={{width: emotionStats.negativePercent + '%'}}
-                            />
-                        </div>
+                    <div className={CARD}>
+                        <h3 className="font-semibold text-white mb-3">{t('estadoTab.topTitle', '🎭 Emoções que mais registas')}</h3>
+                        {(() => {
+                            const top = emotionStats.topEmotions, max = top[0].count;
+                            const bars = (list) => <CompareBars max={max} rows={list.map(e => ({ label: translateEmotion(e.emotion), v: e.count, text: String(e.count) }))} />;
+                            return (
+                                <>
+                                    {bars(top.slice(0, 5))}
+                                    {top.length > 5 && <Fold label={t('estadoTab.seeAll', { count: top.length, defaultValue: 'Ver todas ({{count}})' })}>{bars(top.slice(5))}</Fold>}
+                                </>
+                            );
+                        })()}
                     </div>
-
-                    {/* Top Emoções + Padrões por Dia (compacto) */}
-                    <div className={'bg-gray-800 border-gray-700' + ' rounded-xl p-6 border'}>
-                        <h3 className={'text-lg font-semibold mb-4 ' + ('text-white')}>
-                            {t('analyses.topEmotionsPatterns')}
-                        </h3>
-                        <div className="grid md:grid-cols-2 gap-4">
-                            {/* Top 10 Emoções */}
-                            <div>
-                                <div className={'text-sm font-semibold mb-3 ' + ('text-gray-400')}>{t('analyses.topEmotions')}</div>
-                                <div className="divide-y divide-gray-700">
-                                    {emotionStats.topEmotions.slice(0, 10).map((item, idx) => (
-                                        <div key={idx} className="flex items-center justify-between py-2">
-                                            <div className="flex items-center gap-2 flex-1">
-                                                <span className={'text-sm truncate ' + (
-                                                    item.category === 'positive' ? ('text-green-400') :
-                                                    item.category === 'negative' ? ('text-gray-300') :
-                                                    ('text-gray-400')
-                                                )}>{translateEmotion(item.emotion)}</span>
-                                            </div>
-                                            <span className={'text-xs font-mono-theme ' + ('text-gray-400')}>
-                                                {item.count}× ({item.percent.toFixed(0)}%)
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Padrões por Dia da Semana */}
-                            {emotionStats.weekdayStats.length > 0 && (
-                                <div>
-                                    <div className={'text-sm font-semibold mb-3 ' + ('text-gray-400')}>{t('analyses.byWeekday')}</div>
-                                    <div className="divide-y divide-gray-700">
-                                        {/* Ordem fixa (segunda → domingo), nunca pela percentagem */}
-                                        {[...emotionStats.weekdayStats]
-                                            .sort((a, b) => WEEK_ORDER.indexOf(a.day) - WEEK_ORDER.indexOf(b.day))
-                                            .map((stat) => (
-                                            <div key={stat.day} className="flex items-center justify-between py-2">
-                                                <span className={'text-sm w-16 ' + ('text-white')}>{getWeekdayName(stat.day)}</span>
-                                                <div className="flex-1 mx-2">
-                                                    <div className={'h-1.5 rounded-full overflow-hidden ' + ('bg-gray-900')}>
-                                                        {/* Uma só cor de dados: a largura já mostra a proporção, a cor não julga */}
-                                                        <div
-                                                            className="h-full transition-all duration-500"
-                                                            style={{width: stat.positivePercent + '%', background: '#7c3aed'}}
-                                                        />
-                                                    </div>
-                                                </div>
-                                                <span className={'text-xs w-12 text-right font-mono-theme ' + ('text-white')}>
-                                                    {stat.positivePercent.toFixed(0)}%
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                    {emotionStats.weekdayStats.length >= 2 && (
-                                        <div className="border-t border-gray-700 pt-3 mt-1">
-                                            <p className={'text-xs ' + ('text-gray-400')}>
-                                                {emotionStats.weekdayTest
-                                                    ? t('estadoTab.weekdayRange', {
-                                                        best: getWeekdayName(emotionStats.weekdayTest.hi.day),
-                                                        bestPct: (emotionStats.weekdayTest.hi.mean * 100).toFixed(0),
-                                                        worst: getWeekdayName(emotionStats.weekdayTest.lo.day),
-                                                        worstPct: (emotionStats.weekdayTest.lo.mean * 100).toFixed(0),
-                                                        k: emotionStats.weekdayTest.k,
-                                                        verdict: verdict(emotionStats.weekdayTest.p, emotionStats.weekdayTest.m),
-                                                        defaultValue: 'Entre os {{k}} dias da semana com registos suficientes, as emoções positivas vão de {{bestPct}}% ({{best}}) a {{worstPct}}% ({{worst}}). Uma diferença destas entre dias da semana {{verdict}}.',
-                                                    })
-                                                    : t('estadoTab.weekdayFew', {
-                                                        min: MIN_PER_WINDOW,
-                                                        k: emotionStats.testedDaysCount,
-                                                        defaultValue: 'Para comparar dias da semana são precisos pelo menos {{min}} registos com emoções em cada dia (por agora só {{k}} dias da semana chegam lá).',
-                                                    })}
-                                            </p>
-                                        </div>
-                                    )}
+                    {emotionStats.totalCategorized > 0 && (
+                        <div className={CARD}>
+                            <h3 className="font-semibold text-white">{t('estadoTab.toneTitle', 'Emoções boas e difíceis')}</h3>
+                            <p className="text-sm text-gray-300 mt-1">{t('estadoTab.toneLine', { pct: emotionStats.positivePercent.toFixed(0), a: emotionStats.positiveEmotions.length, b: emotionStats.totalCategorized, defaultValue: '{{pct}}% das que registaste são boas ({{a}} de {{b}}).' })}</p>
+                            {emotionStats.weekdayStats.length >= 2 && (
+                                <div className="mt-2">
+                                    <p className="text-xs text-gray-400 mb-1">{t('estadoTab.toneWeek', 'Parte de emoções boas em cada dia da semana')}</p>
+                                    <WeekColumns
+                                        hi={emotionStats.weekdayTest && pShown(emotionStats.weekdayTest.p) < 0.05 ? [emotionStats.weekdayTest.hi.day, emotionStats.weekdayTest.lo.day].map(d => WEEK_ORDER.indexOf(d)) : []}
+                                        cols={WEEK_ORDER.map(d => {
+                                            const st = emotionStats.weekdayStats.find(x => x.day === d);
+                                            return { label: new Date(2024, 0, 7 + d).toLocaleDateString(i18n.language, { weekday: 'short' }).replace(/\.$/, ''), v: st ? st.positivePercent : null, text: st ? `${st.positivePercent.toFixed(0)}%` : '—' };
+                                        })} />
+                                    {emotionStats.weekdayTest
+                                        ? <Conclusion sig={pShown(emotionStats.weekdayTest.p) < 0.05} text={pShown(emotionStats.weekdayTest.p) < 0.05
+                                            ? t('estadoTab.weekdayHiLo', { hi: getWeekdayName(emotionStats.weekdayTest.hi.day).replace(/-feira$/, ''), lo: getWeekdayName(emotionStats.weekdayTest.lo.day).replace(/-feira$/, ''), defaultValue: 'Mais: {{hi}}. Menos: {{lo}}.' })
+                                            : t('patterns.temporal.weekdayChance', 'Nenhum dia da semana se destaca')} />
+                                        : <p className="text-xs text-gray-400 mt-2">{t('estadoTab.weekdayFew', {
+                                            min: MIN_PER_WINDOW, k: emotionStats.testedDaysCount,
+                                            defaultValue: 'Para comparar dias da semana são precisos pelo menos {{min}} registos com emoções em cada dia ({{k}} dos 7 já lá chegam).',
+                                        })}</p>}
                                 </div>
                             )}
                         </div>
-                    </div>
+                    )}
 
-                    {/* Correlação Emoções vs Consumo */}
-                    <div className={'bg-gray-800 border-gray-700' + ' rounded-xl p-6 border'}>
-                        <h3 className={'text-lg font-semibold mb-4 ' + ('text-white')}>
-                            {t('analyses.emotionsVsConsumption')}
-                        </h3>
-                        {/* ⚠️ ANTES: "média mais alta / mais baixa" — as 3 emoções com mais
-                            consumo e as 2 com menos, escolhidas pela diferença, com
-                            só 2 registos cada e sem teste. Ordenar pela força é
-                            escolher a resposta antes de a testar (CLAUDE.md). */}
-                        {renderCompare(emotionCompare, translateEmotion)}
+                    <div className={CARD}>
+                        <h3 className="font-semibold text-white">{t('analyses.emotionsVsConsumption')}</h3>
+                        {renderCompare(emotionCompare, translateEmotion, 'emotion')}
                     </div>
                 </div>
             )}
@@ -631,126 +540,12 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
                 <summary className="cursor-pointer select-none p-4 text-sm font-semibold text-gray-200">
                     {t('analyses.triggersOld')} <span className="font-normal text-gray-400">· {t('analyses.awarenessText')}</span>
                 </summary>
-                <div className="space-y-4 p-4 pt-0">
-                    {/* Overview */}
-                    <div className={'bg-gray-800 border-gray-700' + ' rounded-xl p-6 border'}>
-                        <h3 className={'text-lg font-semibold mb-4 ' + ('text-white')}>
-                            {t('analyses.triggerOverview')}
-                        </h3>
-                        {/* Números sem caixa nem cor de alarme (gatilhos não são "maus") */}
-                        <div className="grid grid-cols-3 divide-x divide-gray-700 border-y border-gray-700 py-2">
-                            <div className="px-2 py-1 text-center">
-                                <div className="text-xs mb-1 text-gray-400 leading-tight min-h-[2rem] flex items-center justify-center">
-                                    {t('analyses.totalTriggers')}
-                                </div>
-                                <div className="text-2xl font-bold font-mono-theme text-white">
-                                    {triggerStats.allTriggers.length}
-                                </div>
-                                <div className={'text-xs mt-1 ' + ('text-gray-500')}>
-                                    {t('analyses.identified')}
-                                </div>
-                            </div>
-                            <div className="px-2 py-1 text-center">
-                                <div className="text-xs mb-1 text-gray-400 leading-tight min-h-[2rem] flex items-center justify-center">
-                                    {t('analyses.differentTypes')}
-                                </div>
-                                <div className="text-2xl font-bold font-mono-theme text-white">
-                                    {triggerStats.topTriggers.length}
-                                </div>
-                                <div className={'text-xs mt-1 ' + ('text-gray-500')}>
-                                    {t('analyses.ofTriggers')}
-                                </div>
-                            </div>
-                            <div className="px-2 py-1 text-center">
-                                <div className="text-xs mb-1 text-gray-400 leading-tight min-h-[2rem] flex items-center justify-center">
-                                    {t('analyses.avgPerCycle')}
-                                </div>
-                                <div className="text-2xl font-bold font-mono-theme text-white">
-                                    {fmt1(triggerStats.allTriggers.length / analysisCycles.length)}
-                                </div>
-                                <div className={'text-xs mt-1 ' + ('text-gray-500')}>
-                                    {t('analyses.perCycle')}
-                                </div>
-                            </div>
-                        </div>
+                <div className="p-4 pt-0 space-y-4">
+                    <CompareBars rows={triggerStats.topTriggers.slice(0, 10).map(x => ({ label: translateTrigger(x.trigger), v: x.count, text: String(x.count) }))} />
+                    <div>
+                        <h3 className="font-semibold text-white">{t('analyses.triggersVsConsumption')}</h3>
+                        {renderCompare(triggerCompare, translateTrigger, 'trigger')}
                     </div>
-
-                    {/* Top Gatilhos + Padrões por Dia (compacto) */}
-                    <div className={'bg-gray-800 border-gray-700' + ' rounded-xl p-6 border'}>
-                        <h3 className={'text-lg font-semibold mb-4 ' + ('text-white')}>
-                            {t('analyses.topTriggersPatterns')}
-                        </h3>
-                        <div className="grid md:grid-cols-2 gap-4">
-                            {/* Top 10 Gatilhos */}
-                            <div>
-                                <div className={'text-sm font-semibold mb-3 ' + ('text-gray-400')}>{t('analyses.topTriggers')}</div>
-                                <div className="divide-y divide-gray-700">
-                                    {triggerStats.topTriggers.slice(0, 10).map((item, idx) => (
-                                        <div key={idx} className="flex items-center justify-between py-2">
-                                            <div className="flex items-center gap-2 flex-1">
-                                                <span className={'text-sm truncate ' + ('text-white')}>{translateTrigger(item.trigger)}</span>
-                                            </div>
-                                            <span className={'text-xs font-mono-theme ' + ('text-gray-400')}>
-                                                {item.count}× ({item.percent.toFixed(0)}%)
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Padrões por Dia da Semana */}
-                            {Object.values(triggerStats.triggersByWeekday).some(count => count > 0) && (
-                                <div>
-                                    <div className={'text-sm font-semibold mb-3 ' + ('text-gray-400')}>{t('analyses.byWeekday')}</div>
-                                    <div className="divide-y divide-gray-700">
-                                        {Object.entries(triggerStats.triggersByWeekday)
-                                            .map(([day, count]) => ({
-                                                day: parseInt(day),
-                                                count,
-                                                percent: triggerStats.allTriggers.length > 0 ? (count / triggerStats.allTriggers.length) * 100 : 0
-                                            }))
-                                            .filter(stat => stat.count > 0)
-                                            .sort((a, b) => WEEK_ORDER.indexOf(a.day) - WEEK_ORDER.indexOf(b.day))
-                                            .map((stat) => (
-                                            <div key={stat.day} className="flex items-center justify-between py-2">
-                                                <span className={'text-sm w-16 ' + ('text-white')}>{getWeekdayName(stat.day)}</span>
-                                                <div className="flex-1 mx-2">
-                                                    <div className={'h-1.5 rounded-full overflow-hidden ' + ('bg-gray-900')}>
-                                                        <div
-                                                            className="h-full transition-all duration-500"
-                                                            style={{width: stat.percent + '%', background: '#7c3aed'}}
-                                                        />
-                                                    </div>
-                                                </div>
-                                                <span className={'text-xs w-12 text-right font-mono-theme ' + ('text-white')}>
-                                                    {stat.count}
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                    {triggerStats.mostTriggersDay.count > 0 && (
-                                        <div className="border-t border-gray-700 pt-3 mt-1">
-                                            <p className={'text-xs ' + ('text-gray-400')}>
-                                                {t('analyses.mostTriggersDay', {
-                                                    day: getWeekdayName(triggerStats.mostTriggersDay.day),
-                                                    count: triggerStats.mostTriggersDay.count,
-                                                })}
-                                            </p>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Correlação Gatilhos vs Consumo */}
-                    <div className={'bg-gray-800 border-gray-700' + ' rounded-xl p-6 border'}>
-                        <h3 className={'text-lg font-semibold mb-4 ' + ('text-white')}>
-                            {t('analyses.triggersVsConsumption')}
-                        </h3>
-                        {renderCompare(triggerCompare, translateTrigger)}
-                    </div>
-
                 </div>
                 </details>
             )}
@@ -761,69 +556,26 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
                     <p className={'text-sm text-gray-400'}>{t('analyses.exerciseSection')}</p>
                 </div>
             ) : (
-                <div className="space-y-4">
-                    <div className={'bg-gray-800 border-gray-700 rounded-xl p-6 border'}>
-                        <h3 className={'text-lg font-semibold mb-4 text-white'}>{t('analyses.exerciseSection')}</h3>
-                        <div className="grid grid-cols-3 divide-x divide-gray-700 border-y border-gray-700 py-2 mb-4">
-                            <div className="px-2 py-1 text-center">
-                                <div className="text-xs mb-1 text-gray-400 leading-tight min-h-[2rem] flex items-center justify-center">{t('analyses.exerciseDays')}</div>
-                                <div className="text-2xl font-bold font-mono-theme text-white">{exerciseStats.daysWithExercise}</div>
-                            </div>
-                            <div className="px-2 py-1 text-center">
-                                <div className="text-xs mb-1 text-gray-400 leading-tight min-h-[2rem] flex items-center justify-center">{t('analyses.exerciseOfLoggedDays')}</div>
-                                <div className="text-2xl font-bold font-mono-theme text-white">{exerciseStats.exercisePercent.toFixed(0)}%</div>
-                            </div>
-                            <div className="px-2 py-1 text-center">
-                                <div className="text-xs mb-1 text-gray-400 leading-tight min-h-[2rem] flex items-center justify-center">{t('analyses.avgDuration')}</div>
-                                <div className="text-2xl font-bold font-mono-theme text-white">{exerciseStats.avgDuration != null ? `${Math.round(exerciseStats.avgDuration)}min` : '—'}</div>
-                            </div>
+                <div className={CARD}>
+                    <h3 className="font-semibold text-white mb-3">{t('analyses.exerciseSection')}</h3>
+                    <div className="flex items-start gap-5">
+                        <div className="w-24 shrink-0 flex">
+                            <Ring share={exerciseStats.exercisePercent / 100} emoji="🏃" big={`${exerciseStats.exercisePercent.toFixed(0)}%`}
+                                small={t('estadoTab.daysOf', { a: exerciseStats.daysWithExercise, b: exerciseStats.totalDays, defaultValue: '{{a}} de {{b}} dias' })} />
                         </div>
-
-                        {exerciseStats.topTypes.length > 0 && (
-                            <div className="mb-4">
-                                <p className={'text-sm font-medium text-gray-300 mb-2'}>{t('analyses.exerciseTypesLabel')}</p>
-                                <div className="space-y-1">
-                                    {exerciseStats.topTypes.map(([type, count]) => (
-                                        <div key={type} className="flex items-center gap-2">
-                                            <span className={'text-xs text-gray-300 w-24 truncate'}>{type}</span>
-                                            <div className="flex-1 bg-gray-700 rounded-full h-2">
-                                                <div
-                                                    className="bg-gray-400 h-2 rounded-full"
-                                                    style={{ width: `${(count / exerciseStats.topTypes[0][1]) * 100}%` }}
-                                                />
-                                            </div>
-                                            <span className={'text-xs font-mono-theme text-gray-400 w-6 text-right'}>{count}x</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* ⚠️ ANTES: "Impacto do exercício" (linguagem de causa), com 3 dias
-                            de cada lado, sem teste, e escondido quando a diferença era
-                            pequena — só aparecia o que parecia efeito. Agora: dias com e
-                            sem exercício, cada comparação com o seu teste. */}
-                        {(exerciseStats.consWithExercise.length + exerciseStats.consWithoutExercise.length) > 0 && (
-                            <div className="border-t border-gray-700 pt-4">
-                                <p className={'text-sm font-medium text-gray-300 mb-3'}>{t('analyses.exerciseImpact')}</p>
-                                <div className="grid grid-cols-1 gap-2">
-                                    {twoGroupLine(exerciseStats.consWithExercise, exerciseStats.consWithoutExercise, 'estadoTab.exCons',
-                                        '🔢 Consumos: {{a}} por dia nos dias com exercício ({{nA}} dias) e {{b}} nos outros ({{nB}} dias) — {{verdict}}.',
-                                        t('estadoTab.whatCons', 'Consumos'))}
-                                    {twoGroupLine(exerciseStats.moodWithExercise, exerciseStats.moodWithoutExercise, 'estadoTab.exMood',
-                                        '😊 Humor: {{a}}/10 nos dias com exercício ({{nA}} dias) e {{b}}/10 nos outros ({{nB}} dias) — {{verdict}}.',
-                                        t('estadoTab.whatMood', 'Humor'))}
-                                    {twoGroupLine(exerciseStats.energyWithExercise, exerciseStats.energyWithoutExercise, 'estadoTab.exEnergy',
-                                        '⚡ Energia: {{a}}/10 nos dias com exercício ({{nA}} dias) e {{b}}/10 nos outros ({{nB}} dias) — {{verdict}}.',
-                                        t('estadoTab.whatEnergy', 'Energia'))}
-                                    {[['consWithExercise', 'consWithoutExercise'], ['moodWithExercise', 'moodWithoutExercise'], ['energyWithExercise', 'energyWithoutExercise']]
-                                        .some(([a, b]) => exerciseStats[a].length >= MIN_PER_WINDOW && exerciseStats[b].length >= MIN_PER_WINDOW) && (
-                                        <p className="text-xs text-gray-500">{t('estadoTab.togetherNote', 'Andarem juntos não quer dizer que um cause o outro.')}</p>
-                                    )}
-                                </div>
-                            </div>
-                        )}
+                        <p className="flex-1 text-sm text-gray-300 pt-1">
+                            {exerciseStats.topTypes.length > 0 && exerciseStats.topTypes.map(([type, count], i) => <span key={type}>{i > 0 && ' · '}{i === 0 ? type.charAt(0).toUpperCase() + type.slice(1) : type} <span className="font-mono-theme text-gray-400">{count}×</span></span>)}
+                            {exerciseStats.avgDuration != null && <span className="block mt-1.5 text-gray-400">{t('estadoTab.avgMin', { m: Math.round(exerciseStats.avgDuration), defaultValue: 'Em média, {{m}} min de cada vez.' })}</span>}
+                        </p>
                     </div>
+                    {exerciseStats.daysWithExercise > 0 && (
+                        <div className="mt-4 space-y-4">
+                            {twoGroup(exerciseStats.moodWithExercise, exerciseStats.moodWithoutExercise, t('estadoTab.whatMood', 'Humor'), t('estadoTab.withExercise', 'com exercício'), 10)}
+                            {twoGroup(exerciseStats.energyWithExercise, exerciseStats.energyWithoutExercise, t('estadoTab.whatEnergy', 'Energia'), t('estadoTab.withExercise', 'com exercício'), 10)}
+                            {twoGroup(exerciseStats.consWithExercise, exerciseStats.consWithoutExercise, t('estadoTab.whatConsDay', 'Consumos por dia'), t('estadoTab.withExercise', 'com exercício'))}
+                            <p className="text-xs text-gray-400">{t('estadoTab.togetherNote', 'Andarem juntos não quer dizer que um cause o outro.')}</p>
+                        </div>
+                    )}
                 </div>
             )}
             {!symptomStats ? (
@@ -833,49 +585,31 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
                     <p className={'text-sm text-gray-400'}>{t('analyses.symptomsSection')}</p>
                 </div>
             ) : (
-                <div className="space-y-4">
-                    <div className={'bg-gray-800 border-gray-700 rounded-xl p-6 border'}>
-                        <h3 className={'text-lg font-semibold mb-4 text-white'}>{t('analyses.symptomsSection')}</h3>
-                        <div className="grid grid-cols-2 divide-x divide-gray-700 border-y border-gray-700 py-2 mb-4">
-                            <div className="px-2 py-1 text-center">
-                                <div className="text-xs mb-1 text-gray-400 leading-tight min-h-[2rem] flex items-center justify-center">{t('analyses.symptomRecords')}</div>
-                                <div className="text-2xl font-bold font-mono-theme text-white">{symptomStats.allSymptoms.length}</div>
+                <div className={CARD}>
+                    <h3 className="font-semibold text-white">{t('analyses.symptomsSection')}</h3>
+                    <p className="text-sm text-gray-400 mb-3">{t('estadoTab.symDays', { pct: symptomStats.totalDays > 0 ? Math.round((symptomStats.daysWithAnySymptom / symptomStats.totalDays) * 100) : 0, a: symptomStats.daysWithAnySymptom, b: symptomStats.totalDays, defaultValue: 'em {{pct}}% dos dias com registo ({{a}} de {{b}})' })}</p>
+                    {(() => {
+                        // Uma bolinha por registo; com mais de 12, uma barra.
+                        const max = symptomStats.topSymptoms[0][1];
+                        const line = ([symptom, count]) => (
+                            <div key={symptom} className="flex items-center gap-2.5 py-1">
+                                <span className="w-32 shrink-0 text-[13px] leading-tight text-gray-200">{symptom}</span>
+                                {max <= 12
+                                    ? <span className="flex-1 flex gap-1.5">{Array.from({ length: count }, (_, i) => <span key={i} className="w-2.5 h-2.5 rounded-full" style={{ background: VIOLET }} />)}</span>
+                                    : <span className="flex-1"><span className="block h-3 rounded" style={{ width: `${(count / max) * 100}%`, minWidth: 4, background: VIOLET }} /></span>}
+                                <span className="w-7 text-right text-[13px] font-bold font-mono-theme text-white">{count}</span>
                             </div>
-                            <div className="px-2 py-1 text-center">
-                                <div className="text-xs mb-1 text-gray-400 leading-tight min-h-[2rem] flex items-center justify-center">{t('analyses.symptomDaysLabel')}</div>
-                                <div className="text-2xl font-bold font-mono-theme text-white">{symptomStats.totalDays > 0 ? ((symptomStats.daysWithAnySymptom / symptomStats.totalDays) * 100).toFixed(0) : 0}%</div>
-                            </div>
-                        </div>
-
-                        <p className={'text-sm font-medium text-gray-300 mb-2'}>{t('analyses.mostFrequentSymptoms')}</p>
-                        <div className="space-y-1 mb-4">
-                            {symptomStats.topSymptoms.map(([symptom, count]) => (
-                                <div key={symptom} className="flex items-center gap-2">
-                                    <span className={'text-xs text-gray-300 w-32 truncate'}>{symptom}</span>
-                                    <div className="flex-1 bg-gray-700 rounded-full h-2">
-                                        <div
-                                            className="bg-gray-400 h-2 rounded-full"
-                                            style={{ width: `${(count / symptomStats.topSymptoms[0][1]) * 100}%` }}
-                                        />
-                                    </div>
-                                    <span className={'text-xs font-mono-theme text-gray-400 w-6 text-right'}>{count}x</span>
-                                </div>
-                            ))}
-                        </div>
-
-                        {(symptomStats.consWithSymptom.length + symptomStats.consWithoutSymptom.length) > 0 && (
-                            <div className="border-t border-gray-700 pt-4">
-                                <p className={'text-sm font-medium text-gray-300 mb-2'}>{t('analyses.symptomsVsPattern')}</p>
-                                <div className="space-y-2">
-                                    {twoGroupLine(symptomStats.consWithSymptom, symptomStats.consWithoutSymptom, 'estadoTab.symCons',
-                                        '🔢 Consumos: {{a}} por dia nos dias com sintomas ({{nA}} dias) e {{b}} nos outros ({{nB}} dias) — {{verdict}}.',
-                                        t('estadoTab.whatCons', 'Consumos'))}
-                                    {twoGroupLine(symptomStats.moodWithSymptom, symptomStats.moodWithoutSymptom, 'estadoTab.symMood',
-                                        '😊 Humor: {{a}}/10 nos dias com sintomas ({{nA}} dias) e {{b}}/10 nos outros ({{nB}} dias) — {{verdict}}.',
-                                        t('estadoTab.whatMood', 'Humor'))}
-                                </div>
-                            </div>
-                        )}
+                        );
+                        return (
+                            <>
+                                {symptomStats.topSymptoms.slice(0, 6).map(line)}
+                                {symptomStats.topSymptoms.length > 6 && <Fold label={t('estadoTab.seeAll', { count: symptomStats.topSymptoms.length, defaultValue: 'Ver todas ({{count}})' })}>{symptomStats.topSymptoms.slice(6).map(line)}</Fold>}
+                            </>
+                        );
+                    })()}
+                    <div className="mt-4 space-y-4">
+                        {twoGroup(symptomStats.moodWithSymptom, symptomStats.moodWithoutSymptom, t('estadoTab.whatMood', 'Humor'), t('estadoTab.withSymptoms', 'com sintomas'), 10)}
+                        {twoGroup(symptomStats.consWithSymptom, symptomStats.consWithoutSymptom, t('estadoTab.whatConsDay', 'Consumos por dia'), t('estadoTab.withSymptoms', 'com sintomas'))}
                     </div>
                 </div>
             )}
