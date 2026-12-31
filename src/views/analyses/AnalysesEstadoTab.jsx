@@ -126,7 +126,7 @@ export const AnalysesEstadoTab = React.memo(function AnalysesEstadoTab({
                 </div>
             );
         }
-        const sign = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', i18n.language === 'en' ? '.' : ',');
+        const sign = (v) => (Math.abs(v) < 0.05 ? '' : v > 0 ? '+' : '−') + Math.abs(v).toFixed(1).replace('.', i18n.language === 'en' ? '.' : ',');
         return (
             <div>
                 <p className="text-xs text-gray-400 mb-2">

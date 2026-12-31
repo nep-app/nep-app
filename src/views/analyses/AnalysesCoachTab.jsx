@@ -125,6 +125,7 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
     }, [_sigSintese, _sinteseCache]);
 
     const { t, i18n } = useTranslation();
+    const num1 = (v) => Number(v).toLocaleString(i18n.language === 'en' ? 'en-GB' : 'pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const paragrafos = useMemo(
         () => (sintese ? buildSynthesisParagraphs(sintese, { t, lang: i18n.language }) : null),
         [sintese, t, i18n.language]
@@ -219,7 +220,7 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
                             {sintese.numeros?.isolado && onOpenDay && (
                                 <button onClick={() => onOpenDay(sintese.numeros.isolado.dia)}
                                     className="mt-2 px-3 py-1.5 rounded-lg text-sm bg-gray-700 text-gray-100 hover:bg-gray-600">
-                                    {t('sintese.p1IsolatedOpen')}
+                                    {t('sintese.p1IsolatedOpen', { date: new Date(sintese.numeros.isolado.dia + 'T12:00:00').toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }) })}
                                 </button>
                             )}
                         </div>
@@ -405,8 +406,8 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
                             <p>
                                 📍 <strong className={('text-white')}>{t('coach.outliersLabel')}</strong>{' '}
                                 {topDays.length === 1
-                                    ? t('coach.outliersTopDay', { date: new Date(top1.date + 'T12:00:00').toLocaleDateString(i18n.language, { day: 'numeric', month: 'long' }), n: top1.count, diff: diffFromAvg, avg: avgDaily.toFixed(1) })
-                                    : t('coach.outliersTopDayN', { date: new Date(top1.date + 'T12:00:00').toLocaleDateString(i18n.language, { day: 'numeric', month: 'long' }), n: top1.count, diff: diffFromAvg, avg: avgDaily.toFixed(1), k: topDays.length })}
+                                    ? t('coach.outliersTopDay', { date: new Date(top1.date + 'T12:00:00').toLocaleDateString(i18n.language, { day: 'numeric', month: 'long' }), n: top1.count, diff: diffFromAvg, avg: num1(avgDaily) })
+                                    : t('coach.outliersTopDayN', { date: new Date(top1.date + 'T12:00:00').toLocaleDateString(i18n.language, { day: 'numeric', month: 'long' }), n: top1.count, diff: diffFromAvg, avg: num1(avgDaily), k: topDays.length })}
                                 {top1Emotions.length > 0 && (
                                     <> <strong className={('text-white')}>{top1Emotions.join(', ')}</strong>{top1Mood && <> ({top1Mood}/10)</>}.</>
                                 )}
@@ -656,7 +657,7 @@ export const AnalysesCoachTab = React.memo(function AnalysesCoachTab({
                                                 {iv
                                                     ? t('coach.gapRow', {
                                                         n: iv.n,
-                                                        gap: iv.horas.toFixed(1),
+                                                        gap: num1(iv.horas),
                                                         from: hm(iv.inicio),
                                                         to: hm(iv.fim)
                                                     })

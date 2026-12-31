@@ -1,6 +1,6 @@
 import { getTodayKey, safeToISODate, formatDateShort, subtractDays, getDateDaysAgo, getDateKeyFromItem, bedtimeMeetsTarget, limitLastDeadline, meetsGoal, datesInRange, isKeepGoal, keepGoalZone, goalToleranceForDay, readTolerance, goalNearMargin, goalShortfall, isNearMiss, nightClockMinutes } from '../utils/helpers';
 import i18n from '../i18n';
-import { isUnknownLongCycle } from '../utils/mgDerivation';
+import { isUnknownLongCycle, MAX_SLEEP_CYCLE_MS } from '../utils/mgDerivation';
 
 // ===== HELPER FUNCTIONS =====
 
@@ -394,7 +394,11 @@ export const getGoalAchievement = (goal, consumptions = [], dailyLogs = [], cycl
                 }
                 if (lastMs == null || deadlineMs == null || deadlineMs >= endMs) continue;
                 // Para a média, a hora do ÚLTIMO consumo medida em relação ao alvo de agora.
-                const nowDeadline = limitLastDeadline(startMs, goal.target);
+                // Mais de 36h entre acordares: a hora do último consumo é de outro
+                // dia (dava "+24h" numa noite e puxava a média horas para a frente).
+                // Fica fora da MÉDIA, antes e depois de existir o "Não dormi":
+                // senão comparava-se o início com agora por regras diferentes.
+                const nowDeadline = endMs - startMs > MAX_SLEEP_CYCLE_MS ? null : limitLastDeadline(startMs, goal.target);
                 count(firstLateMs == null, wakes[i].d, firstLateMs == null ? { last: hhmm(lastMs) } : { late: hhmm(firstLateMs) }, {
                     n: nowDeadline == null ? null : nightClockMinutes(goal.target) + (lastMs - nowDeadline) / 60000,
                     miss: Math.max(0, (lastMs - deadlineMs) / 60000),

@@ -578,7 +578,7 @@ export const AnalysesImpactoTab = React.memo(function AnalysesImpactoTab({
                                                                 <div className="px-2 py-1 text-center">
                                                                     <div className="text-xs mb-1 text-gray-400 leading-tight min-h-[2rem] flex items-center justify-center">{t('analyses.impactImprovementLabel')}</div>
                                                                     <div className="text-2xl font-bold font-mono-theme text-white">
-                                                                        {sat.avgImprovement > 0 ? '+' : ''}{sat.avgImprovement}
+                                                                        {sat.avgImprovement > 0 ? '+' : sat.avgImprovement < 0 ? '−' : ''}{String(Math.abs(sat.avgImprovement).toFixed(1)).replace('.', i18n.language === 'en' ? '.' : ',')}
                                                                     </div>
                                                                     <div className={'text-xs ' + ('text-gray-500')}>pts</div>
                                                                 </div>

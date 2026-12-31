@@ -5,7 +5,7 @@ import * as analyticsService from '../services/analyticsService';
 import { useData } from '../contexts/DataContext';
 import { useMetrics } from '../contexts/MetricsContext';
 import { useUI } from '../contexts/UIContext';
-import { safeToISODate, isDayMarkLog } from '../utils/helpers';
+import { strayFirstDay, safeToISODate, isDayMarkLog } from '../utils/helpers';
 import { AnalysesCoachTab } from './analyses/AnalysesCoachTab';
 import { AnalysesEstadoTab } from './analyses/AnalysesEstadoTab';
 import { AnalysesCorrelacoesTab } from './analyses/AnalysesCorrelacoesTab';
@@ -49,7 +49,10 @@ export function AnalysesView({
         // aquilo"): um dia "não registei os consumos" teria consumo 0 falso. Por
         // isso aqui esses dias saem por inteiro (antes entravam como dias a zero).
         const unl = unloggedDates || new Set();
-        const out = (x) => { const d = x.date || safeToISODate(x.timestamp); return atypicalDates.has(d) || unl.has(d); };
+        // O registo mais antigo, se estiver sozinho (data mal escrita?), também não
+        // entra: contava como uma noite e um dia de 0 consumos.
+        const stray = strayFirstDay([consumptions, wellbeingLogs, cycles, dailyLogs.filter(l => !isDayMarkLog(l))].flat().map(x => x.date || safeToISODate(x.timestamp)));
+        const out = (x) => { const d = x.date || safeToISODate(x.timestamp); return atypicalDates.has(d) || unl.has(d) || (stray != null && d === stray); };
 
         return {
             dateRange,

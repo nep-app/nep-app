@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.17.3**
+**Versão actual: v9.17.4**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -257,6 +257,13 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   sono principal depois da meia-noite) deixava de contar. Agora soma-se ao sono
   que fechou esse dia: no Início, no «Mudou?», nas Correlações, na Reflexão Geral
   e nos Sinais de hoje. A meta de sono continua a olhar só para a noite.
+- **v9.17.4:** correções de contas. (1) Meta do último consumo: um "dia" com mais de
+  36h entre acordares (ciclo por criar) empurrava a média do princípio horas para a
+  frente e podia dar um «mais perto da tua meta» falso; agora fica fora da média dos
+  dois lados. (2) O registo antigo sozinho deixou de contar como um dia de 0 consumos
+  nos Padrões e como uma noite nas Análises (`strayFirstDay`). (3) «À vontade» e «às
+  escondidas» são a mesma pergunta ao contrário: a Reflexão Geral conta-a uma vez.
+  (4) «No início» passou a dizer o mês. Vírgulas em vez de pontos; «−0,0» saiu.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·

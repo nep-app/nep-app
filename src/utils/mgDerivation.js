@@ -374,7 +374,7 @@ export function deriveDoseMg(weighings = [], consumptions = [], opts = {}) {
   return out;
 }
 
-const MAX_SLEEP_CYCLE_MS = 36 * 3600000;
+export const MAX_SLEEP_CYCLE_MS = 36 * 3600000;
 // O botão "Não dormi" só existe desde a v6.58.0 (1 out 2026). Antes disso, não
 // dormir era simplesmente não registar ciclo — um acordar a mais de 36h do
 // anterior queria dizer "não dormi". Só depois desta data é que um buraco

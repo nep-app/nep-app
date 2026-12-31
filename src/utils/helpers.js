@@ -60,6 +60,21 @@ export const getDateKeyFromItem = (item) => {
   return safeToISODate(item.timestamp);
 };
 
+// O registo mais antigo, se estiver sozinho (o seguinte só 60+ dias depois):
+// costuma ser uma data mal escrita. Não conta como dia em lado nenhum — nem
+// como "0 consumos", nem no sono. Devolve o dia dele, ou null.
+export const STRAY_GAP_DAYS = 60;
+export const strayFirstDay = (days) => {
+  let a = null, b = null; // os dois dias mais antigos
+  for (const d of new Set(days)) {
+    if (!d) continue;
+    if (a == null || d < a) { b = a; a = d; } else if (b == null || d < b) b = d;
+  }
+  if (a == null || b == null) return null;
+  const gap = Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 86400000);
+  return gap >= STRAY_GAP_DAYS ? a : null;
+};
+
 // ===== SESTAS: A QUE SONO SE JUNTAM =====
 // Minutos de sesta por dia, já no dia em que contam. Uma sesta soma-se ao sono
 // do próprio dia (o dia em que se acordou do sono principal). Se nesse dia não

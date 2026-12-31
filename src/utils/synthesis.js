@@ -22,7 +22,7 @@
 
 import { PERGUNTAS, MIN_CORRELATION_N, buildCorrelationData, testCorrelation, temValor } from './correlationQuestions';
 import { diffPermutation, blockPermutation, BLOCK_MIN_SIDE, BLOCK_MIN_TOTAL, rangePermutation, MIN_PER_WINDOW, compareLabelsByDay } from './stats';
-import { safeToISODate, napMinutesByDay, getTodayKey, datesInRange, keepGoalZone, readTolerance, isDayMarkLog } from './helpers';
+import { safeToISODate, napMinutesByDay, strayFirstDay, getTodayKey, datesInRange, keepGoalZone, readTolerance, isDayMarkLog } from './helpers';
 import { getDateRangeForPeriod, filterByDateRange } from '../services/analyticsService';
 import { getEmotionCategory, emotionLabel } from '../constants/emotions';
 import { HOW_KEYS, HOW_GROUPS, OUTCOME_KEYS, hasIntentionData, howLabel } from '../components/Intention';
@@ -89,14 +89,11 @@ export function computeSynthesis({
     // data mal escrita. Não marca o início do período nem conta como dia; diz-se
     // qual é e de que tipo, para a pessoa o poder ver e corrigir.
     let isolado = null;
-    if (ordenados.length >= 2) {
-        const gap = Math.round((new Date(`${ordenados[1]}T12:00:00`) - new Date(`${ordenados[0]}T12:00:00`)) / 86400000);
-        if (gap >= 60) {
-            const tipos = Object.keys(fontes).filter(k => fontes[k].some(x => diaDe(x) === ordenados[0]));
-            isolado = { dia: ordenados[0], seguinte: ordenados[1], tipos };
-            comRegisto.delete(ordenados[0]);
-            ordenados.shift();
-        }
+    if (strayFirstDay(ordenados)) {
+        const tipos = Object.keys(fontes).filter(k => fontes[k].some(x => diaDe(x) === ordenados[0]));
+        isolado = { dia: ordenados[0], seguinte: ordenados[1], tipos };
+        comRegisto.delete(ordenados[0]);
+        ordenados.shift();
     }
     const primeiroRegisto = ordenados[0] || null;
     const diasConhecidos = (de, ate, fora = foraDias) => {
@@ -404,6 +401,9 @@ export function computeSynthesis({
                 const com = avaliados.filter(c => Array.isArray(c.how) && c.how.includes(k) && c.evaluation.outcome !== 'unsure');
                 if (!com.length) return;
                 const grp = HOW_GROUPS.find(g => g.keys.includes(k));
+                // Só duas respostas possíveis («à vontade» / «às escondidas»): a
+                // segunda é a primeira ao contrário. Uma pergunta, não duas.
+                if (grp?.single && grp.keys.length === 2 && grp.keys[1] === k) return;
                 const respondidos = avaliados.filter(c => Array.isArray(c.how) && c.evaluation.outcome !== 'unsure'
                     && (grp ? c.how.some(x => grp.keys.includes(x)) : c.how.length > 0));
                 const sem = respondidos.filter(c => !c.how.includes(k));

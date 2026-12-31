@@ -6,7 +6,7 @@ import { useData } from '../contexts/DataContext';
 import { useMetrics } from '../contexts/MetricsContext';
 import { useUI } from '../contexts/UIContext';
 import { themeClasses } from '../utils/classNames';
-import { safeToISODate, getTodayKey, subtractDays, getDateKeyFromItem, napMinutesByDay, datesInRange, goalCountsFrom, goalFirstDay, goalTargetForDay, gapCrossesDays, isDayMarkLog, meetsGoal, GOAL_DIRECTION, bedtimeMeetsTarget, isKeepGoal, keepGoalZone, readTolerance, goalToleranceForDay, goalNearMargin, NEAR_IN_MINUTES, durationText, clockFromMinutes } from '../utils/helpers';
+import { safeToISODate, getTodayKey, subtractDays, getDateKeyFromItem, napMinutesByDay, strayFirstDay, datesInRange, goalCountsFrom, goalFirstDay, goalTargetForDay, gapCrossesDays, isDayMarkLog, meetsGoal, GOAL_DIRECTION, bedtimeMeetsTarget, isKeepGoal, keepGoalZone, readTolerance, goalToleranceForDay, goalNearMargin, NEAR_IN_MINUTES, durationText, clockFromMinutes } from '../utils/helpers';
 import { getEmotionCategory, EMOTION_CATEGORIES, EMOTION_EN, applyWordForm, emotionLabel } from '../constants/emotions';
 import HeatmapChart from '../components/HeatmapChart';
 import { PeriodBar, ViewTabs } from '../components/ui/PeriodBar';
@@ -171,6 +171,9 @@ export function PatternsView({
         dailyLogs.forEach(l => { if (!isDayMarkLog(l)) see(getDateKeyFromItem(l)); });
         // Resumos por dia: no arranque podem ter dias que os registos ainda não carregaram.
         Object.keys(metrics?.consumptionDailyRollup || {}).forEach(see);
+        // Um registo antigo sozinho não é um dia de "0 consumos" (igual à Reflexão Geral).
+        const stray = strayFirstDay(set);
+        if (stray) set.delete(stray);
         return set;
     }, [consumptions, wellbeingLogs, cycles, dailyLogs, metrics?.consumptionDailyRollup]);
     const firstRecordDay = useMemo(() => {
@@ -1365,7 +1368,7 @@ export function PatternsView({
                                                                     const nearMargin = goalNearMargin(goal);
                                                                     const subParts = [
                                                                         goal.nearCount > 0 && <span key="n" className="font-semibold text-sky-300">{t('patterns.goals.nearCount', { count: goal.nearCount })}</span>,
-                                                                        prox && goal.totalPossible > 0 && <span key="p">{prox.status === 'few' ? t('patterns.goals.proxFew') : t('patterns.goals.proxNumbers', { a: showVal(prox.before), b: showVal(prox.now) }) + (prox.status === 'chance' && prox.before !== prox.now ? t('patterns.goals.proxChance') : '')}</span>,
+                                                                        prox && goal.totalPossible > 0 && <span key="p">{prox.status === 'few' ? t('patterns.goals.proxFew') : t('patterns.goals.proxNumbers', { when: new Date(`${prox.beforeFrom}T12:00:00`).toLocaleDateString(i18n.language, { month: 'short', year: 'numeric' }), a: showVal(prox.before), b: showVal(prox.now) }) + (prox.status === 'chance' && prox.before !== prox.now ? t('patterns.goals.proxChance') : '')}</span>,
                                                                     ].filter(Boolean);
                                                                     return (
                                                                         <div key={goal.id}>
