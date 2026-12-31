@@ -7,7 +7,7 @@ import { SelfNotesModal } from '../components/modals/SelfNotesModal';
 import { useSelfNotesAvailable } from '../hooks/useSelfNotes';
 import { SubstancesModal } from '../components/modals/SubstancesModal';
 import { formatSubstances } from '../utils/substances';
-import { getTodayKey, safeToISODate, getDateKeyFromItem, bedtimeMeetsTarget, limitLastDeadline, getDateDaysAgo, meetsGoal, gapCrossesDays, keepGoalZone, readTolerance, goalNearMargin, goalShortfall, isNearMiss, durationText } from '../utils/helpers';
+import { getTodayKey, safeToISODate, getDateKeyFromItem, napMinutesByDay, bedtimeMeetsTarget, limitLastDeadline, getDateDaysAgo, meetsGoal, gapCrossesDays, keepGoalZone, readTolerance, goalNearMargin, goalShortfall, isNearMiss, durationText } from '../utils/helpers';
 import { getUserStats } from '../utils/userStats';
 import { useMetrics } from '../contexts/MetricsContext';
 import { emotionLabel, FAMILY_OF } from '../constants/emotions';
@@ -170,7 +170,7 @@ export function HomeRelogio({ onMarkConsumption, onLogPast, onOpenPause, current
       // Sestas do dia do ciclo: somam-se e aparecem ao lado (nas Análises contam
       // junto com o sono da noite). A meta continua a olhar só para a noite.
       const cycDay = lastCycle.date || safeToISODate(lastCycle.timestamp);
-      const napMin = wellbeingLogs.filter(w => (w.date || safeToISODate(w.timestamp)) === cycDay && w.napDuration > 0).reduce((a, w) => a + w.napDuration, 0);
+      const napMin = napMinutesByDay(wellbeingLogs, cycles)[cycDay] || 0;
       out.sleep.push({
         label: t('home2.slept'),
         value: (h === 0 ? t('home2.noSleep') : fmtH(h)) + (napMin > 0 ? ` + ${t('home2.napShort', { min: napMin })}` : '') + staleNote,

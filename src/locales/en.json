@@ -1207,7 +1207,7 @@
     "atypicalBanner_other": "{{count}} atypical days excluded from analyses and goals.",
     "atypicalTag": "Atypical",
     "napToday": "{{count}} nap(s) · {{min}} min in total",
-    "napHint": "Just the minutes of this nap. If you nap again later, log it separately: naps on the same day add up, and in Analyses they count together with the night's sleep.",
+    "napHint": "Just the minutes of this nap. If you nap again, log it separately: they add up. They count together with that day's sleep; if you only wake from your main sleep after midnight, they count with that one.",
     "otherLogsThisDay": "In this day's other logs (not this one):",
     "thisDayAlreadyLogged": "On this day you already logged:",
     "ofWater": "of water"

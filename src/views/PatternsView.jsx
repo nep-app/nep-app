@@ -6,7 +6,7 @@ import { useData } from '../contexts/DataContext';
 import { useMetrics } from '../contexts/MetricsContext';
 import { useUI } from '../contexts/UIContext';
 import { themeClasses } from '../utils/classNames';
-import { safeToISODate, getTodayKey, subtractDays, getDateKeyFromItem, datesInRange, goalCountsFrom, goalFirstDay, goalTargetForDay, gapCrossesDays, isDayMarkLog, meetsGoal, GOAL_DIRECTION, bedtimeMeetsTarget, isKeepGoal, keepGoalZone, readTolerance, goalToleranceForDay, goalNearMargin, NEAR_IN_MINUTES, durationText, clockFromMinutes } from '../utils/helpers';
+import { safeToISODate, getTodayKey, subtractDays, getDateKeyFromItem, napMinutesByDay, datesInRange, goalCountsFrom, goalFirstDay, goalTargetForDay, gapCrossesDays, isDayMarkLog, meetsGoal, GOAL_DIRECTION, bedtimeMeetsTarget, isKeepGoal, keepGoalZone, readTolerance, goalToleranceForDay, goalNearMargin, NEAR_IN_MINUTES, durationText, clockFromMinutes } from '../utils/helpers';
 import { getEmotionCategory, EMOTION_CATEGORIES, EMOTION_EN, applyWordForm, emotionLabel } from '../constants/emotions';
 import HeatmapChart from '../components/HeatmapChart';
 import { PeriodBar, ViewTabs } from '../components/ui/PeriodBar';
@@ -208,7 +208,7 @@ export function PatternsView({
             if (!dailyData[date]) dailyData[date] = { sleep: null, mood: null, energy: null, water: false, rest: false, food: false, social: false, consumptions: 0, mg: null };
         };
         const emotionsByDay = {};
-        const napByDay = {};
+        const napByDay = napMinutesByDay(wellbeingLogs.filter(w => !atypical.has(keyOf(w))), cycles);
         wellbeingLogs.forEach(w => {
             const date = keyOf(w);
             if (!date || atypical.has(date)) return;
@@ -227,7 +227,6 @@ export function PatternsView({
             if (w.rest || (w.exercise && w.exercise.trim()) || w.exerciseType || (w.exerciseDuration > 0)) dailyData[date].rest = true;
             if (w.food) dailyData[date].food = true;
             if (w.social) dailyData[date].social = true;
-            if (w.napDuration > 0) napByDay[date] = (napByDay[date] || 0) + w.napDuration;
             (emotionsByDay[date] = emotionsByDay[date] || []).push(...(w.emotions || []));
         });
         cycles.forEach(c => {
@@ -1631,15 +1630,16 @@ export function PatternsView({
                                             // Metas) + as sestas. Regras iguais às das Correlações:
                                             //  - sono 0 = "Não dormi", uma noite real: CONTA. Até à v9.17.1 era deitada
                                             //    fora aqui, e a média ficava mais alta do que o que a pessoa dormiu;
-                                            //  - sem noite registada não se sabe: uma sesta sozinha não é o sono do dia.
+                                            //  - sem noite registada não se sabe: uma sesta sozinha não é o sono do dia
+                                            //    (vai com o ciclo do dia seguinte, se houver: napMinutesByDay).
                                             // Registos antigos guardavam o sono no bem-estar: só se não houver ciclo.
+                                            const napMin = napMinutesByDay(wellbeingLogs.filter(w => !progAtypical.has(getDateKeyFromItem(w))), cycles);
                                             const sleepSeries = (cyc, wb) => {
                                                 const num = (x) => { const v = parseFloat(x.sleep); return isNaN(v) || v < 0 ? null : v; };
-                                                const night = {}, cycleMs = {}, napMin = {};
+                                                const night = {}, cycleMs = {};
                                                 wb.forEach(w => {
                                                     const d = getDateKeyFromItem(w);
                                                     if (!d) return;
-                                                    if (w.napDuration > 0) napMin[d] = (napMin[d] || 0) + Number(w.napDuration);
                                                     const v = num(w);
                                                     if (v != null) night[d] = v;
                                                 });

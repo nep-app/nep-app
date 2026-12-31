@@ -8,7 +8,7 @@
 
 import { MIN_CORRELATION_N } from '../services/analyticsService';
 import { getEmotionCategory } from '../constants/emotions';
-import { safeToISODate } from './helpers';
+import { safeToISODate, napMinutesByDay } from './helpers';
 import { spearmanPermutation } from './stats';
 
 export { MIN_CORRELATION_N };
@@ -234,7 +234,7 @@ export const P_LIMIAR = 0.05;
 // ===== DADOS POR DIA + PARES DE CADA PERGUNTA (baratos; sem testes) =====
 // Devolve null sem consumos; senão { pares, dispersao, temBemEstar, dias, datas }.
 // (dias/datas: a tabela por dia de calendário, para quem quiser médias.)
-export function buildCorrelationData({ analysisConsumptions = [], analysisWellbeing = [], analysisCycles = [], analysisMgDays = [] }) {
+export function buildCorrelationData({ analysisConsumptions = [], analysisWellbeing = [], analysisCycles = [], analysisMgDays = [], sestas = null }) {
     if (analysisConsumptions.length < 1) return null;
 
     // Um registo por dia de CALENDÁRIO com tudo o que as perguntas usam.
@@ -271,12 +271,10 @@ export function buildCorrelationData({ analysisConsumptions = [], analysisWellbe
         if (d && !(d in cicloPorDia)) cicloPorDia[d] = c;
     });
 
-    // Sestas somam ao sono da noite.
-    const sestaMin = {};
-    analysisWellbeing.forEach(w => {
-        const d = w.date || safeToISODate(w.timestamp);
-        if (d) sestaMin[d] = (sestaMin[d] || 0) + (w.napDuration || 0);
-    });
+    // Sestas somam ao sono da noite (napMinutesByDay: a que dia pertence cada
+    // uma). `sestas` = o mapa já feito com todos os registos, para não perder
+    // uma sesta da véspera do 1.º dia do período.
+    const sestaMin = sestas || napMinutesByDay(analysisWellbeing, analysisCycles);
 
     Object.entries(cicloPorDia).forEach(([d, c]) => {
         const x = dia(d);

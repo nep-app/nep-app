@@ -60,6 +60,34 @@ export const getDateKeyFromItem = (item) => {
   return safeToISODate(item.timestamp);
 };
 
+// ===== SESTAS: A QUE SONO SE JUNTAM =====
+// Minutos de sesta por dia, já no dia em que contam. Uma sesta soma-se ao sono
+// do próprio dia (o dia em que se acordou do sono principal). Se nesse dia não
+// houve ciclo nenhum, a pessoa ainda ia no mesmo dia comprido: a sesta vai com
+// o sono que o fechou, o ciclo do dia seguinte (ex.: sesta à 1:30 de dia 31 e
+// acordar já no dia 1). Sem ciclo também no dia seguinte, não se sabe a que
+// noite pertence e fica no seu dia, onde ninguém a soma.
+export const napMinutesByDay = (wellbeingLogs = [], cycles = []) => {
+  const temSono = (x) => !isNaN(parseFloat(x.sleep));
+  const comCiclo = new Set(cycles.map(getDateKeyFromItem).filter(Boolean));
+  const comSono = new Set(cycles.filter(temSono).map(getDateKeyFromItem).filter(Boolean));
+  wellbeingLogs.filter(temSono).forEach(w => { const d = getDateKeyFromItem(w); if (d) { comCiclo.add(d); comSono.add(d); } });
+  const out = {};
+  wellbeingLogs.forEach(w => {
+    const min = Number(w.napDuration);
+    let d = getDateKeyFromItem(w);
+    if (!d || !(min > 0)) return;
+    if (!comCiclo.has(d)) {
+      const n = new Date(`${d}T12:00:00`); // meio-dia local: a mudança da hora não troca o dia
+      n.setDate(n.getDate() + 1);
+      const seguinte = localDateKey(n);
+      if (comSono.has(seguinte)) d = seguinte;
+    }
+    out[d] = (out[d] || 0) + min;
+  });
+  return out;
+};
+
 export const formatDateTime = (date) => {
   if (!date) return '';
   const d = safeDate(date);

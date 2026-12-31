@@ -3,7 +3,7 @@
 > Aplicação web de redução de danos para consumo de substâncias psicoativas
 
 <!-- Fonte única da versão: package.json. Atualizar lá; este número deve acompanhar. -->
-**Versão actual: v9.17.2**
+**Versão actual: v9.17.3**
 
 A app começou como um tracker simples e evoluiu para uma plataforma completa de redução de danos — agnóstica à substância, que funciona para estimulantes, dissociativos, empatogénios ou qualquer outra substância que o utilizador queira monitorizar.
 
@@ -253,6 +253,10 @@ Barra de baixo: **Início · Padrões · Análises · Histórico · Config**.
   sesta contava como noite. Corrigido, com as regras das Metas e das Correlações.
   Os avisos do sono também saltavam a noite sem dormir e falavam da anterior. O
   texto do «Mudou?» diz agora «últimos 30 dias» em vez de «este mês».
+- **v9.17.3:** uma sesta num dia em que não houve ciclo nenhum (só se acordou do
+  sono principal depois da meia-noite) deixava de contar. Agora soma-se ao sono
+  que fechou esse dia: no Início, no «Mudou?», nas Correlações, na Reflexão Geral
+  e nos Sinais de hoje. A meta de sono continua a olhar só para a noite.
 - **Intenção (opcional):** registar continua a ser um toque; depois aparece
   durante 5 s "＋ intenção" (ou "↺ igual" à última vez). "O que querias?" e,
   à volta do consumo: Onde · À vontade ou às escondidas · Com quem · Mistura ·

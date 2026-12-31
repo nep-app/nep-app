@@ -22,7 +22,7 @@
 
 import { PERGUNTAS, MIN_CORRELATION_N, buildCorrelationData, testCorrelation, temValor } from './correlationQuestions';
 import { diffPermutation, blockPermutation, BLOCK_MIN_SIDE, BLOCK_MIN_TOTAL, rangePermutation, MIN_PER_WINDOW, compareLabelsByDay } from './stats';
-import { safeToISODate, getTodayKey, datesInRange, keepGoalZone, readTolerance, isDayMarkLog } from './helpers';
+import { safeToISODate, napMinutesByDay, getTodayKey, datesInRange, keepGoalZone, readTolerance, isDayMarkLog } from './helpers';
 import { getDateRangeForPeriod, filterByDateRange } from '../services/analyticsService';
 import { getEmotionCategory, emotionLabel } from '../constants/emotions';
 import { HOW_KEYS, HOW_GROUPS, OUTCOME_KEYS, hasIntentionData, howLabel } from '../components/Intention';
@@ -147,7 +147,9 @@ export function computeSynthesis({
 
     // A tabela por dia das Correlações (sono com sestas, humor, energia, mg…).
     const analysisMgDays = Object.entries(mgByDate || {}).map(([date, mg]) => ({ date, mg }));
-    const corrData = buildCorrelationData({ analysisConsumptions, analysisWellbeing, analysisCycles, analysisMgDays });
+    const semAtipicos = allWellbeing.filter(w => !w.isAtypical);
+    const sestas = napMinutesByDay(semAtipicos, allCycles);
+    const corrData = buildCorrelationData({ analysisConsumptions, analysisWellbeing, analysisCycles, analysisMgDays, sestas });
     const sonoDias = corrData ? corrData.datas.filter(d => corrData.dias[d].sleep != null) : [];
     if (sonoDias.length) numeros.sono = { media: media(sonoDias.map(d => corrData.dias[d].sleep)), n: sonoDias.length };
     const humorRegs = analysisWellbeing.filter(w => temValor(w.mood)).map(w => parseFloat(w.mood));
@@ -201,7 +203,7 @@ export function computeSynthesis({
         const mgAnt = diasAnt.filter(d => consAntPorDia[d] && dailySummary?.[d]?.mg > 0).map(d => dailySummary[d].mg);
         if (mgAtual.length || mgAnt.length) comparar('mg', mgAtual, mgAnt);
         // Sono: as noites registadas (a mesma tabela por dia das Correlações).
-        const corrAnt = buildCorrelationData({ analysisConsumptions: consAnt, analysisWellbeing: bemAnt, analysisCycles: ciclosAnt, analysisMgDays: [] });
+        const corrAnt = buildCorrelationData({ analysisConsumptions: consAnt, analysisWellbeing: bemAnt, analysisCycles: ciclosAnt, analysisMgDays: [], sestas });
         const sonoAnt = corrAnt ? corrAnt.datas.map(d => corrAnt.dias[d].sleep).filter(v => v != null) : [];
         const sonoAtual = sonoDias.map(d => corrData.dias[d].sleep);
         if (sonoAtual.length || sonoAnt.length) comparar('sleep', sonoAtual, sonoAnt);

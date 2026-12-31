@@ -1207,7 +1207,7 @@
     "atypicalBanner_other": "{{count}} dias atípicos excluídos das análises e metas.",
     "atypicalTag": "Atípico",
     "napToday": "{{count}} sesta(s) · {{min}} min no total",
-    "napHint": "Põe só os minutos desta sesta. Se dormires outra mais tarde, regista-a à parte: as do mesmo dia somam-se, e nas Análises contam junto com o sono da noite.",
+    "napHint": "Põe só os minutos desta sesta. Se dormires outra, regista-a à parte: somam-se. Contam junto com o sono desse dia; se só acordares do sono a sério depois da meia-noite, contam com esse.",
     "otherLogsThisDay": "Nos outros registos deste dia (não neste):",
     "thisDayAlreadyLogged": "Neste dia já registaste:",
     "ofWater": "de água"
